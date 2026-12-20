@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "카드최저가",
+    "slug": "card-price-app",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#FFFFFF" },
+    "android": {
+      "package": "io.github.allback100.cardprice",
+      "versionCode": 1,
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#2F5BEA" }
+    }
+  }
+}

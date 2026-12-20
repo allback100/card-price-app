@@ -3,14 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2F5BEA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="카드최저가">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>카드 맞춤 최저가 — 통합 프로토타입</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#E9EBF0}
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-#frame{width:390px;height:844px;flex-shrink:0;transform-origin:center center;box-shadow:0 10px 40px rgba(22,24,29,.18);border-radius:28px;overflow:hidden;background:#fff}
-@media (max-width:480px){#frame{border-radius:0;box-shadow:none}html,body{background:#fff}}
+#frame{width:390px;transform-origin:center center;height:844px;flex-shrink:0;transform-origin:center center;box-shadow:0 10px 40px rgba(22,24,29,.18);border-radius:28px;overflow:hidden;background:#fff}
+#frame.phone{transform-origin:top left;border-radius:0;box-shadow:none;position:absolute;left:0;top:0}
+#frame.phone>div{height:100%!important}
+@media (max-width:599px){html,body{background:#fff}}
 body{margin:0}
 body{margin:0}
 a{color:#2F5BEA}a:hover{color:#1E3FB0}
@@ -831,10 +840,32 @@ function render() {
 }
 function fit() {
   const fr = document.getElementById('frame');
-  const s = Math.min(1, window.innerWidth / 390, window.innerHeight / 844);
-  fr.style.transform = 'scale(' + s + ')';
-  fr.style.margin = ((844 * s - 844) / 2) + 'px ' + ((390 * s - 390) / 2) + 'px';
+  const W = window.innerWidth, H = window.innerHeight;
+  if (W < 600) {
+    const s = W / 390;
+    fr.classList.add('phone');
+    fr.style.transform = 'scale(' + s + ')';
+    fr.style.height = (H / s) + 'px';
+    fr.style.margin = '0';
+  } else {
+    const s = Math.min(1, W / 390, H / 844);
+    fr.classList.remove('phone');
+    fr.style.height = '844px';
+    fr.style.transform = 'scale(' + s + ')';
+    fr.style.margin = ((844 * s - 844) / 2) + 'px ' + ((390 * s - 390) / 2) + 'px';
+  }
 }
+// 내 카드 저장 (버전 붙인 키, 읽을 때 검증)
+const MINE_KEY = 'card-price-app-v1:mine';
+const KNOWN_CARDS = ['삼성카드', '신한카드', '현대카드', 'KB국민카드', '네이버페이'];
+function loadMine(def) {
+  try {
+    const v = JSON.parse(localStorage.getItem(MINE_KEY));
+    if (Array.isArray(v) && v.every((x) => KNOWN_CARDS.includes(x))) return Array.from(new Set(v));
+  } catch (e) {}
+  return def;
+}
+function saveMine(m) { try { localStorage.setItem(MINE_KEY, JSON.stringify(m)); } catch (e) {} }
 function start(name) {
   ROOT = name; live = document.getElementById('frame');
   render(); fit(); window.addEventListener('resize', fit);
@@ -849,7 +880,7 @@ SCREENS["App"]=(function(DCLogic){
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { screen: 'home', prev: 'home', mine: ['삼성카드', '신한카드'], toast: false };
+    this.state = { screen: 'home', prev: 'home', mine: loadMine(['삼성카드', '신한카드']), toast: false };
     this.scroller = null;
     this.timer = null;
   }
@@ -869,7 +900,7 @@ class Component extends DCLogic {
         if (this.scroller) this.scroller.scrollTop = 0;
       },
       setMine: (m) => {
-        this.setState({ mine: m, toast: true });
+        saveMine(m); this.setState({ mine: m, toast: true });
         if (this.timer) clearTimeout(this.timer);
         this.timer = setTimeout(() => this.setState({ toast: false }), 2400);
       },
@@ -1793,6 +1824,7 @@ class Component extends DCLogic {
 
 return Component;})(DCLogic);
 start('App');
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>

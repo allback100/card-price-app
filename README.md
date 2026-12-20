@@ -8,3 +8,23 @@
 실결제가 = 판매가 − 쿠폰 − 카드할인 − 적립 + 배송비
 
 화면 속 가격·혜택은 모두 **예시 데이터**입니다.
+
+## 폰에 설치하기
+
+1. 저장소 Settings → General 맨 아래 **Change visibility → Public** (무료 계정은 공개 저장소만 Pages 사용 가능)
+2. Settings → Pages → Branch: `main` / `/ (root)` → Save
+3. 1~2분 뒤 폰 Chrome으로 https://allback100.github.io/card-price-app/ 열기 → 메뉴(⋮) → **앱 설치** 또는 **홈 화면에 추가**
+
+## 안드로이드 앱(APK) 만들기 — `app/` 폴더
+
+Expo WebView 앱이 위 웹 주소를 띄워요(패키지 `io.github.allback100.cardprice`, `textZoom=100`).
+
+```
+cd app
+npm install
+npx expo install --fix
+npx eas-cli login
+npx eas-cli build -p android --profile preview
+```
+
+빌드가 끝나면 나오는 링크를 폰에서 열어 APK를 설치해요.
