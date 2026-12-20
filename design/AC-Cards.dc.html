@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>A+C 내 카드 관리</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#FFFFFF;color:#16181D;font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:4px;padding:12px 12px 4px">
+    <a href="{{nav.back.href}}" onClick="{{nav.back.click}}" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1 style="flex:1;margin:0;font-size:17px;font-weight:700">내 카드 · 페이</h1>
+  </div>
+
+  <div style="flex:1;padding:8px 20px 24px;display:flex;flex-direction:column;gap:18px">
+    <p style="margin:0;font-size:14px;line-height:1.6;color:#3A3F4B">여기서 고른 카드·페이로 <b style="color:#16181D">모든 화면</b>의 실결제가를 계산해요. 카드 번호는 받지 않고 종류만 골라요.</p>
+
+    <div style="display:flex;flex-direction:column">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="5">
+        <button onClick="{{c.toggle}}" role="switch" aria-checked="{{c.on}}" aria-label="{{c.name}} 사용" style="display:flex;align-items:center;gap:12px;min-height:66px;border:0;border-bottom:1px solid #EEF0F4;background:transparent;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%">
+          <span style="width:34px;height:24px;border-radius:5px;background:{{c.chip}};flex-shrink:0"></span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <b style="font-size:15px">{{c.name}}</b>
+            <span style="font-size:12px;color:#5B6170;line-height:1.45">{{c.perk}}</span>
+          </span>
+          <span aria-hidden="true" style="flex-shrink:0;width:52px;height:30px;border-radius:15px;background:{{c.track}};position:relative">
+            <span style="position:absolute;top:3px;left:{{c.knob}}px;width:24px;height:24px;border-radius:12px;background:#FFFFFF"></span>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="background:#EEF2FE;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:12px;font-weight:700;color:#1E3FB0">바로 반영돼요 · 예시 데이터</span>
+      <span style="font-size:14px;color:#16181D;line-height:1.55">에어팟 프로 2 (USB-C)는 지금 <b>{{preview.where}}</b>에서 <b style="color:{{accent}}">{{preview.price}}원</b></span>
+      <span style="font-size:13px;color:#3A3F4B">카드 없이 사는 것보다 {{preview.save}}원 절약</span>
+    </div>
+
+    <a href="{{nav.done.href}}" onClick="{{nav.done.click}}" style="margin-top:auto;height:56px;border-radius:16px;background:{{accent}};color:#FFFFFF;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none">완료 · {{count}}개 사용 중</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#2F5BEA","options":["#2F5BEA","#0F766E","#C2410C"]},"go":{"editor":null},"mine":{"editor":null},"setMine":{"editor":null},"back":{"editor":null},"$preview":{"width":390,"height":844}}'>
+const DEFAULT_MINE = ['삼성카드', '신한카드'];
+const ALL_CARDS = [
+  { name: '삼성카드', chip: '#16181D', perk: '쿠팡 · SSG 5% 청구할인, G마켓 2%' },
+  { name: '신한카드', chip: '#5B6170', perk: '11번가 즉시할인 10,000원' },
+  { name: '현대카드', chip: '#9AA0AC', perk: 'G마켓 · SSG 3% 청구할인' },
+  { name: 'KB국민카드', chip: '#C9CDD6', perk: '11번가 즉시할인 8,000원, 쿠팡 3%' },
+  { name: '네이버페이', chip: '#2F5BEA', perk: '네이버쇼핑 5% 적립' },
+];
+const AIRPODS = [
+  { store: '네이버쇼핑', base: 307000, offers: { '네이버페이': { amt: 15600, point: true } } },
+  { store: '11번가', base: 305000, offers: { '신한카드': { amt: 10000 }, 'KB국민카드': { amt: 8000 } } },
+  { store: 'G마켓', base: 308000, offers: { '현대카드': { amt: 9750 }, '삼성카드': { amt: 6500 } } },
+  { store: '쿠팡', base: 319000, offers: { '삼성카드': { amt: 15950 }, 'KB국민카드': { amt: 9570 } } },
+  { store: 'SSG.COM', base: 329000, offers: { '삼성카드': { amt: 16450 }, '현대카드': { amt: 9870 } } },
+  { store: '다나와', base: 312000, offers: {} },
+];
+const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
+function bestOf(opts, mine) {
+  let best = null;
+  opts.forEach((o) => {
+    let off = null;
+    mine.forEach((nm) => { const x = o.offers[nm]; if (x && (!off || x.amt > off.amt)) off = { ...x, card: nm }; });
+    const final = o.base - (off ? off.amt : 0);
+    if (!best || final < best.final) best = { store: o.store, final, off };
+  });
+  return best;
+}
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mine: DEFAULT_MINE }; }
+  link(file, key) {
+    const go = this.props.go;
+    return go ? { href: '#', click: (e) => { if (e && e.preventDefault) e.preventDefault(); go(key); } } : { href: file, click: null };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#2F5BEA';
+    const mine = this.props.mine || this.state.mine;
+    const setMine = (m) => (this.props.setMine ? this.props.setMine(m) : this.setState({ mine: m }));
+    const b = bestOf(AIRPODS, mine);
+    const noCard = Math.min(...AIRPODS.map((o) => o.base));
+    const backKey = this.props.back || 'home';
+    const backFile = { home: 'A-Home.dc.html', result: 'A-Result.dc.html', detail: 'AC-Detail.dc.html', alert: 'AC-Alert.dc.html', wish: 'AC-Wish.dc.html', alerts: 'AC-Alerts.dc.html' }[backKey] || 'A-Home.dc.html';
+    return {
+      accent, count: mine.length,
+      nav: { back: this.link(backFile, backKey), done: this.link(backFile, backKey) },
+      cards: ALL_CARDS.map((c) => {
+        const on = mine.includes(c.name);
+        return {
+          name: c.name, chip: c.chip, perk: c.perk, on,
+          track: on ? accent : '#C9CDD6', knob: on ? 25 : 3,
+          toggle: () => setMine(on ? mine.filter((x) => x !== c.name) : [...mine, c.name]),
+        };
+      }),
+      preview: {
+        where: b.off ? b.store + ' + ' + b.off.card : b.store,
+        price: fmt(b.final), save: fmt(Math.max(0, noCard - b.final)),
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>최저픽 기획 초안</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F5BEA}a:hover{color:#1E3FB0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E3E6EC;border-radius:12px;font-size:14px;line-height:1.55}
+.t th,.t td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid #E3E6EC}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="width:1200px;height:2300px;box-sizing:border-box;padding:64px;background:#FFFFFF;color:#16181D;font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column;gap:48px">
+
+  <header style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;border-bottom:2px solid #16181D;padding-bottom:28px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:14px;font-weight:700;color:{{accent}};letter-spacing:0.04em">기획 초안 v0.1 · 2026.12.20</div>
+      <h1 style="margin:0;font-size:56px;font-weight:900;letter-spacing:-0.03em;line-height:1.1">최저픽 <span style="font-size:28px;font-weight:500;color:#5B6170">(가칭)</span></h1>
+      <p style="margin:0;font-size:20px;line-height:1.5;color:#3A3F4B;max-width:720px">사고 싶은 물건 이름만 입력하면, 네이버·다나와·쿠팡 등 여러 쇼핑몰을 한 번에 찾아 <b>카드할인·쿠폰·이벤트까지 반영한 실제 결제 금액</b>으로 어디서 사는 게 가장 좋은지 알려주는 앱.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;font-size:14px;color:#5B6170;text-align:right">
+      <span>오른쪽 보드: 화면 시안 A · B · C</span>
+      <span>화면 속 가격·혜택은 모두 예시 데이터</span>
+    </div>
+  </header>
+
+  <section style="display:flex;flex-direction:column;gap:20px">
+    <h2 style="margin:0;font-size:26px;font-weight:900">1. 핵심 기능</h2>
+    <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:16px">
+      <div style="background:#F4F6FA;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:13px;font-weight:700;color:{{accent}}">01</div>
+        <div style="font-size:19px;font-weight:700">통합 검색</div>
+        <div style="font-size:14px;line-height:1.6;color:#3A3F4B">상품명 한 번 입력으로 네이버쇼핑, 다나와, 쿠팡, 11번가, G마켓, SSG 등 가격을 모아 같은 상품끼리 묶어 보여줌.</div>
+      </div>
+      <div style="background:#F4F6FA;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:13px;font-weight:700;color:{{accent}}">02</div>
+        <div style="font-size:19px;font-weight:700">실결제가 계산</div>
+        <div style="font-size:14px;line-height:1.6;color:#3A3F4B">판매가가 아니라 쿠폰·카드할인·적립·배송비를 반영한 "내가 실제로 내는 돈"으로 순위를 매김. 포함/제외는 사용자가 선택.</div>
+      </div>
+      <div style="background:#F4F6FA;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:13px;font-weight:700;color:{{accent}}">03</div>
+        <div style="font-size:19px;font-weight:700">가격 차트</div>
+        <div style="font-size:14px;line-height:1.6;color:#3A3F4B">1주 · 2주 · 1개월 · 3개월 · 6개월 · 1년 기간별 가격 추이와 최저·평균가. 지금 가격이 싼 편인지 한눈에.</div>
+      </div>
+      <div style="background:#F4F6FA;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:13px;font-weight:700;color:{{accent}}">04</div>
+        <div style="font-size:19px;font-weight:700">구매 추천 · 알림</div>
+        <div style="font-size:14px;line-height:1.6;color:#3A3F4B">"지금 사세요 / 조금 기다려 보세요" 판단과, 목표가 이하로 떨어지면 푸시 알림.</div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px">
+    <h2 style="margin:0;font-size:26px;font-weight:900">2. 실결제가 계산식</h2>
+    <div style="display:flex;align-items:stretch;gap:10px;font-size:15px">
+      <div style="flex:1;border:1px solid #E3E6EC;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">판매가</b><span style="color:#5B6170">쇼핑몰 표시 가격</span></div>
+      <div style="align-self:center;font-size:24px;font-weight:700;color:#5B6170">−</div>
+      <div style="flex:1;border:1px solid #E3E6EC;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">쿠폰 · 이벤트</b><span style="color:#5B6170">상품쿠폰, 장바구니 쿠폰, 기획전</span></div>
+      <div style="align-self:center;font-size:24px;font-weight:700;color:#5B6170">−</div>
+      <div style="flex:1;border:1px solid #E3E6EC;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">카드 할인</b><span style="color:#5B6170">즉시할인 · 청구할인 (내 카드 기준)</span></div>
+      <div style="align-self:center;font-size:24px;font-weight:700;color:#5B6170">−</div>
+      <div style="flex:1;border:1px solid #E3E6EC;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">적립</b><span style="color:#5B6170">페이 포인트 등 (선택 포함)</span></div>
+      <div style="align-self:center;font-size:24px;font-weight:700;color:#5B6170">+</div>
+      <div style="flex:1;border:1px solid #E3E6EC;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">배송비</b><span style="color:#5B6170">무료배송 조건 반영</span></div>
+      <div style="align-self:center;font-size:24px;font-weight:700;color:#5B6170">=</div>
+      <div style="flex:1.2;background:{{accent}};color:#FFFFFF;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">실결제가</b><span>이 금액으로 순위 결정</span></div>
+    </div>
+    <p style="margin:0;font-size:14px;color:#5B6170;line-height:1.6">각 항목 옆에 "포함 / 제외" 스위치를 두어, 예를 들어 "적립은 돈이 아니니 빼고 보기", "카드 없이 현금가로 보기"를 바로 비교할 수 있게 함. 무이자 할부·멤버십 가입 조건은 금액 대신 태그로 표시.</p>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px">
+    <h2 style="margin:0;font-size:26px;font-weight:900">3. 화면 흐름</h2>
+    <div style="display:flex;align-items:center;gap:14px">
+      <div style="flex:1;border:1.5px solid #16181D;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">홈</b><span style="font-size:14px;color:#3A3F4B;line-height:1.5">검색창 · 최근 검색 · 내 카드 등록 · 관심상품 가격 변동</span></div>
+      <svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8h22M18 2l6 6-6 6" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div style="flex:1;border:1.5px solid #16181D;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">검색 결과</b><span style="font-size:14px;color:#3A3F4B;line-height:1.5">추천 구매처 1곳 + 실결제가 순 리스트 · 포함 옵션</span></div>
+      <svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8h22M18 2l6 6-6 6" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div style="flex:1;border:1.5px solid #16181D;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">상품 상세</b><span style="font-size:14px;color:#3A3F4B;line-height:1.5">혜택 분해표 · 기간별 가격 차트 · 구매 판단</span></div>
+      <svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8h22M18 2l6 6-6 6" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div style="flex:1;border:1.5px solid #16181D;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">구매 이동 / 알림</b><span style="font-size:14px;color:#3A3F4B;line-height:1.5">쇼핑몰 앱·웹으로 이동 · 목표가 알림 설정</span></div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px">
+    <h2 style="margin:0;font-size:26px;font-weight:900">4. 데이터는 어디서 가져오나</h2>
+    <table class="t">
+      <thead><tr style="background:#F4F6FA">
+        <th scope="col" style="width:18%">출처</th>
+        <th scope="col" style="width:26%">가져오는 방법</th>
+        <th scope="col" style="width:26%">얻는 정보</th>
+        <th scope="col" style="width:30%">주의할 점</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row">네이버쇼핑</th><td>네이버 검색 API (쇼핑)</td><td>상품명, 최저가, 판매처, 링크</td><td>카드할인·쿠폰은 응답에 없음 → 별도 수집</td></tr>
+        <tr><th scope="row">쿠팡</th><td>쿠팡 파트너스 API</td><td>상품, 가격, 링크</td><td>파트너스 가입과 광고 고지 필요</td></tr>
+        <tr><th scope="row">11번가 · G마켓 · SSG 등</th><td>각 사 오픈 API 또는 제휴</td><td>가격, 쿠폰, 배송비</td><td>사마다 제공 범위·승인 조건이 다름, 하나씩 확인</td></tr>
+        <tr><th scope="row">다나와</th><td>제휴 문의 (공개 API 확인 안 됨)</td><td>가격 비교, 가격 이력</td><td>허락 없는 크롤링은 약관 위반·차단 위험</td></tr>
+        <tr><th scope="row">카드 · 이벤트 혜택</th><td>카드사·쇼핑몰 이벤트 페이지를 반자동 정리 + 검수</td><td>즉시/청구할인, 한도, 기간, 무이자</td><td>기간·한도가 자주 바뀜 → 매일 갱신 필요</td></tr>
+        <tr><th scope="row">가격 이력 (차트)</th><td>매일 자체 수집해 저장</td><td>1주 ~ 1년 차트, 최저·평균가</td><td>1년 차트는 수집 시작 후 1년이 지나야 완성 (그 전엔 제휴 데이터로 보완)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px">
+    <h2 style="margin:0;font-size:26px;font-weight:900">5. 시안 비교</h2>
+    <table class="t">
+      <thead><tr style="background:#F4F6FA">
+        <th scope="col" style="width:16%">항목</th>
+        <th scope="col" style="width:28%">A · 클린 리스트</th>
+        <th scope="col" style="width:28%">B · 차트 중심 (다크)</th>
+        <th scope="col" style="width:28%">C · 내 카드 맞춤</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row">첫눈에 보이는 것</th><td>추천 구매처 1곳과 실결제가 순위</td><td>가격 차트와 "지금 사도 될까?" 판단</td><td>내 카드로 결제 시 가장 싼 곳</td></tr>
+        <tr><th scope="row">혜택 포함 선택</th><td>상단 칩: 쿠폰 · 카드 · 적립</td><td>요약 카드 안 스위치</td><td>보유 카드 선택 + 포함 스위치</td></tr>
+        <tr><th scope="row">강점</th><td>가장 익숙하고 빠름</td><td>구매 타이밍 판단에 강함</td><td>개인화로 체감 할인이 큼</td></tr>
+        <tr><th scope="row">약점</th><td>차별점이 덜 보임</td><td>정보량이 많아 처음엔 낯섦</td><td>카드 등록이 첫 진입 장벽</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:24px">
+    <div style="border:1px solid #E3E6EC;border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:14px">
+      <h2 style="margin:0;font-size:22px;font-weight:900">6. 단계별 개발 (제안)</h2>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.55">
+        <div><b style="color:{{accent}}">1단계 MVP</b> — 네이버쇼핑 + 쿠팡 검색, 쿠폰·배송비 반영 실결제가, 1주~1개월 차트</div>
+        <div><b style="color:{{accent}}">2단계</b> — 카드·이벤트 혜택 DB, 내 카드 등록, 목표가 알림</div>
+        <div><b style="color:{{accent}}">3단계</b> — 쇼핑몰 확대(11번가·G마켓·SSG, 다나와 제휴), 6개월·1년 차트, 구매 타이밍 예측</div>
+      </div>
+    </div>
+    <div style="border:1px solid #E3E6EC;border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:14px">
+      <h2 style="margin:0;font-size:22px;font-weight:900">7. 구조 · 정해야 할 것</h2>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.55">
+        <div><b>앱</b> — 웹앱을 만들고 Expo WebView로 감싸 안드로이드/iOS 배포</div>
+        <div><b>서버</b> — 매일 가격 수집 스케줄러 + 가격 이력 DB + 혜택 DB</div>
+        <div><b>결정 필요</b> — 앱 이름, 수익 모델(쇼핑몰 제휴 수수료 등), 카드 등록 방식(목록에서 선택 vs 직접 입력)</div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#2F5BEA","options":["#2F5BEA","#0F766E","#C2410C"]},"$preview":{"width":1200,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#2F5BEA' };
+  }
+}
+</script>
+</body>
+</html>

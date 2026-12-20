@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시안 A 검색 결과</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F5BEA}a:hover{color:#1E3FB0}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width:390px;height:1820px;box-sizing:border-box;background:#FFFFFF;color:#16181D;font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:6px;padding:12px 12px 8px;border-bottom:1px solid #EEF0F4">
+    <a href="{{nav.home.href}}" onClick="{{nav.home.click}}" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div style="flex:1;height:42px;background:#F4F6FA;border-radius:12px;display:flex;align-items:center;padding:0 14px;font-size:15px">에어팟 프로 2 (USB-C)</div>
+    <button aria-label="관심상품 추가" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg></button>
+  </div>
+
+  <div style="padding:16px 20px 32px;display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:13px;color:#5B6170">가격에 포함할 혜택</div>
+      <div style="display:flex;gap:8px">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+          <button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" style="height:38px;padding:0 14px;border-radius:19px;border:1px solid {{c.bd}};background:{{c.bg}};color:{{c.fg}};font:inherit;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px">{{c.mark}} {{c.label}}</button>
+        </sc-for>
+      </div>
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:#3A3F4B">
+        <sc-for list="{{mineChips}}" as="m" hint-placeholder-count="2">
+          <span style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:10px;border-radius:2px;background:{{m.chip}}"></span>{{m.name}}</span>
+        </sc-for>
+        <span style="color:#5B6170">{{mineSuffix}}</span>
+        <a href="{{nav.cards.href}}" onClick="{{nav.cards.click}}" style="margin-left:auto;font-weight:700;text-decoration:none;white-space:nowrap">내 카드 변경</a>
+      </div>
+    </div>
+
+    <div style="border:2px solid {{accent}};border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="background:{{accent}};color:#FFFFFF;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px">내 카드 추천 구매처</span>
+        <span style="font-size:12px;color:#5B6170">예시 데이터</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <div style="font-size:16px;font-weight:700">{{best.name}} <span style="font-weight:400;color:#5B6170">+</span> <span style="color:{{accent}}">{{best.card}}</span> <span style="font-weight:400;color:#5B6170;font-size:13px">· {{best.seller}}</span></div>
+        <div class="num" style="font-size:34px;font-weight:900;letter-spacing:-0.02em">{{best.finalText}}<span style="font-size:18px;font-weight:700">원</span></div>
+        <div style="font-size:14px;color:{{accent}};font-weight:700">판매가보다 {{best.saveText}}원 저렴</div>
+      </div>
+      <div style="background:#F4F6FA;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:14px">
+        <sc-for list="{{best.rows}}" as="r" hint-placeholder-count="5">
+          <div style="display:flex;justify-content:space-between;color:{{r.color}}"><span>{{r.label}}</span><span class="num">{{r.value}}</span></div>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:8px">
+        <a href="{{nav.detail.href}}" onClick="{{nav.detail.click}}" style="flex:1;height:52px;border-radius:14px;border:1.5px solid {{accent}};color:{{accent}};font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none">상세 보기</a>
+        <a href="#" style="flex:1.6;height:52px;border-radius:14px;background:{{accent}};color:#FFFFFF;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none">{{best.name}}에서 구매</a>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <h2 style="margin:0;font-size:18px;font-weight:900">실결제가 순위</h2>
+        <span style="font-size:12px;color:#5B6170">{{count}}곳 비교 · 누르면 상세</span>
+      </div>
+      <sc-for list="{{list}}" as="s" hint-placeholder-count="6">
+        <a href="{{s.href}}" onClick="{{s.click}}" aria-label="{{s.name}} 상세 보기" style="display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #EEF0F4;align-items:flex-start;color:#16181D;text-decoration:none">
+          <div class="num" style="width:16px;font-size:15px;font-weight:900;color:{{s.rankColor}};padding-top:10px">{{s.rank}}</div>
+          <div style="width:40px;height:40px;border-radius:10px;background:#F4F6FA;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#3A3F4B;flex-shrink:0">{{s.initial}}</div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+            <div style="font-size:15px;font-weight:700">{{s.name}}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px">
+              <sc-for list="{{s.tags}}" as="t" hint-placeholder-count="2">
+                <span style="font-size:11px;color:#3A3F4B;background:#F4F6FA;border-radius:6px;padding:3px 6px">{{t}}</span>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0">
+            <b class="num" style="font-size:16px">{{s.finalText}}원</b>
+            <span class="num" style="font-size:12px;color:#5B6170;text-decoration:line-through">{{s.priceText}}</span>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#9AA0AC" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;margin-top:12px"><path d="m9 5 7 7-7 7"/></svg>
+        </a>
+      </sc-for>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <h2 style="margin:0;font-size:18px;font-weight:900">최저 실결제가 추이</h2>
+        <span style="font-size:12px;color:#5B6170">예시 데이터</span>
+      </div>
+      <div style="display:flex;gap:4px;background:#F4F6FA;border-radius:12px;padding:4px">
+        <sc-for list="{{periods}}" as="p" hint-placeholder-count="6">
+          <button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="flex:1;height:36px;border:0;border-radius:9px;background:{{p.bg}};color:{{p.fg}};font:inherit;font-size:13px;font-weight:700;cursor:pointer">{{p.label}}</button>
+        </sc-for>
+      </div>
+      <div style="position:relative;height:190px">
+        <svg width="350" height="190" viewBox="0 0 350 190" role="img" aria-label="{{chart.aria}}" style="display:block">
+          <line x1="0" x2="350" y1="{{chart.yMin}}" y2="{{chart.yMin}}" stroke="#E3E6EC" stroke-dasharray="3 4"></line>
+          <line x1="0" x2="350" y1="{{chart.yMax}}" y2="{{chart.yMax}}" stroke="#E3E6EC" stroke-dasharray="3 4"></line>
+          <path d="{{chart.area}}" fill="{{accent}}" fill-opacity="0.08"></path>
+          <path d="{{chart.line}}" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
+          <circle cx="{{chart.minX}}" cy="{{chart.minY}}" r="4" fill="#FFFFFF" stroke="{{accent}}" stroke-width="2"></circle>
+          <circle cx="{{chart.endX}}" cy="{{chart.endY}}" r="5" fill="{{accent}}" stroke="#FFFFFF" stroke-width="2"></circle>
+          <sc-if value="{{hov.show}}" hint-placeholder-val="{{ false }}">
+            <line x1="{{hov.x}}" x2="{{hov.x}}" y1="8" y2="170" stroke="#16181D" stroke-width="1"></line>
+            <circle cx="{{hov.x}}" cy="{{hov.y}}" r="5" fill="#16181D" stroke="#FFFFFF" stroke-width="2"></circle>
+          </sc-if>
+        </svg>
+        <div style="position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;font-size:11px;color:#5B6170"><span>{{chart.startLabel}}</span><span>오늘</span></div>
+        <div onMouseMove="{{onMove}}" onMouseLeave="{{onLeave}}" onClick="{{onMove}}" style="position:absolute;left:0;top:0;width:350px;height:172px;cursor:crosshair"></div>
+        <sc-if value="{{hov.show}}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;top:-6px;left:{{hov.tipLeft}}px;width:108px;background:#16181D;color:#FFFFFF;border-radius:8px;padding:6px 8px;font-size:12px;pointer-events:none;display:flex;flex-direction:column;gap:1px">
+            <span style="color:#C9CDD6">{{hov.date}}</span><b class="num">{{hov.price}}원</b>
+          </div>
+        </sc-if>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
+        <div style="background:#F4F6FA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6170">기간 최저</span><b class="num" style="font-size:15px">{{chart.minText}}</b></div>
+        <div style="background:#F4F6FA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6170">평균</span><b class="num" style="font-size:15px">{{chart.avgText}}</b></div>
+        <div style="background:#F4F6FA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6170">기간 최고</span><b class="num" style="font-size:15px">{{chart.maxText}}</b></div>
+      </div>
+      <div style="font-size:14px;line-height:1.55;color:#3A3F4B">지금 가격은 이 기간 평균보다 <b style="color:{{accent}}">{{chart.vsAvg}}</b> 수준이에요.</div>
+    </div>
+
+    <a href="{{nav.alert.href}}" onClick="{{nav.alert.click}}" style="height:52px;box-sizing:border-box;border-radius:14px;border:1.5px solid #16181D;background:#FFFFFF;font-size:16px;font-weight:700;color:#16181D;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>목표가 알림 받기
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#2F5BEA","options":["#2F5BEA","#0F766E","#C2410C"]},"go":{"editor":null},"mine":{"editor":null},"setMine":{"editor":null},"$preview":{"width":390,"height":1820}}'>
+const DEFAULT_MINE = ['삼성카드', '신한카드'];
+const CARD_CHIPS = { '삼성카드': '#16181D', '신한카드': '#5B6170', '현대카드': '#9AA0AC', 'KB국민카드': '#C9CDD6', '네이버페이': '#2F5BEA' };
+const STORES = [
+  { name: '네이버쇼핑', seller: '공식 스마트스토어', price: 312000, coupon: 5000, couponL: '스토어 쿠폰', ship: 0,
+    offers: { '네이버페이': { amt: 15600, point: true, l: '네이버페이 5% 적립' } } },
+  { name: '11번가', seller: '오픈마켓', price: 335000, coupon: 30000, couponL: '연말 기획전', ship: 0,
+    offers: { '신한카드': { amt: 10000, l: '신한카드 즉시할인' }, 'KB국민카드': { amt: 8000, l: 'KB국민카드 즉시할인' } } },
+  { name: 'G마켓', seller: '오픈마켓', price: 325000, coupon: 20000, couponL: '중복 쿠폰', ship: 3000,
+    offers: { '현대카드': { amt: 9750, l: '현대카드 3%' }, '삼성카드': { amt: 6500, l: '삼성카드 2%' } } },
+  { name: '쿠팡', seller: '로켓배송', price: 319000, coupon: 0, couponL: '', ship: 0,
+    offers: { '삼성카드': { amt: 15950, l: '삼성카드 5% 청구할인' }, 'KB국민카드': { amt: 9570, l: 'KB국민카드 3%' } } },
+  { name: 'SSG.COM', seller: '쓱배송', price: 329000, coupon: 0, couponL: '', ship: 0,
+    offers: { '삼성카드': { amt: 16450, l: '삼성카드 5%' }, '현대카드': { amt: 9870, l: '현대카드 3%' } } },
+  { name: '다나와', seller: '최저가 판매처 경유', price: 309000, coupon: 0, couponL: '', ship: 3000, offers: {} },
+];
+const PERIODS = [
+  { k: '1w', label: '1주', days: 7, n: 8, vol: 1800 },
+  { k: '2w', label: '2주', days: 14, n: 15, vol: 1800 },
+  { k: '1m', label: '1개월', days: 30, n: 31, vol: 2000 },
+  { k: '3m', label: '3개월', days: 90, n: 46, vol: 3000 },
+  { k: '6m', label: '6개월', days: 180, n: 61, vol: 3600 },
+  { k: '1y', label: '1년', days: 365, n: 53, vol: 4600 },
+];
+const W = 350, TOP = 14, BOT = 166;
+const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
+function daily(end) {
+  let s = 4242;
+  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  const out = new Array(366);
+  let v = end;
+  for (let i = 365; i >= 0; i--) {
+    out[i] = Math.round(v / 100) * 100;
+    v = Math.max(end * 0.97, v + (rnd() - 0.45) * 1300);
+  }
+  return out;
+}
+function series(p, end) { return daily(end).slice(365 - p.days); }
+function dateLabel(daysAgo) {
+  const d = new Date(2026, 11, 20 - daysAgo);
+  return (d.getMonth() + 1) + '/' + d.getDate();
+}
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { coupon: true, card: true, point: true, period: '1m', hi: null, mine: DEFAULT_MINE }; }
+  link(file, key) {
+    const go = this.props.go;
+    return go ? { href: '#', click: (e) => { if (e && e.preventDefault) e.preventDefault(); go(key); } } : { href: file, click: null };
+  }
+  getMine() { return this.props.mine || (this.state && this.state.mine) || DEFAULT_MINE; }
+  putMine(m) { if (this.props.setMine) this.props.setMine(m); else this.setState({ mine: m }); }
+  renderVals() {
+    const accent = this.props.accent ?? '#2F5BEA';
+    const st = this.state;
+    const MINE = this.getMine();
+    const calc = STORES.map((s) => {
+      let o = null;
+      MINE.forEach((nm) => {
+        const x = s.offers[nm];
+        if (!x) return;
+        if (x.point ? !st.point : !st.card) return;
+        if (!o || x.amt > o.amt) o = { ...x, card: nm };
+      });
+      const hasCard = MINE.some((nm) => s.offers[nm] && !s.offers[nm].point);
+      const final = s.price - (st.coupon ? s.coupon : 0) - (o ? o.amt : 0) + s.ship;
+      return { ...s, o, hasCard, final };
+    }).sort((a, b) => a.final - b.final);
+    const b = calc[0];
+    const grey = '#7A808C', ink = '#16181D';
+    const cardRow = b.o && !b.o.point
+      ? { label: b.o.l, value: '− ' + fmt(b.o.amt), color: ink }
+      : { label: '카드 할인', value: b.hasCard && !st.card ? '제외' : '내 카드 해당 없음', color: grey };
+    const pointRow = b.o && b.o.point
+      ? { label: b.o.l, value: '− ' + fmt(b.o.amt), color: ink }
+      : { label: '적립', value: '없음', color: grey };
+    const best = {
+      name: b.name, seller: b.seller, card: b.o ? b.o.card : '카드 무관',
+      finalText: fmt(b.final), saveText: fmt(Math.max(0, b.price - b.final)),
+      rows: [
+        { label: '판매가', value: fmt(b.price), color: ink },
+        { label: '쿠폰 · 이벤트', value: !b.coupon ? '없음' : st.coupon ? '− ' + fmt(b.coupon) : '제외', color: b.coupon && st.coupon ? ink : grey },
+        cardRow,
+        pointRow,
+        { label: '배송비', value: b.ship ? '+ ' + fmt(b.ship) : '무료', color: ink },
+      ],
+    };
+    const list = calc.map((s, i) => {
+      const tags = [];
+      if (s.coupon && st.coupon) tags.push(s.couponL + ' −' + fmt(s.coupon));
+      tags.push(s.o ? s.o.l : s.hasCard && !st.card ? '카드할인 제외' : '내 카드 혜택 없음');
+      tags.push(s.ship ? '배송비 ' + fmt(s.ship) : '무료배송');
+      const l = this.link('AC-Detail.dc.html', 'detail');
+      return { rank: i + 1, rankColor: i === 0 ? accent : '#5B6170', initial: s.name[0], name: s.name, tags, finalText: fmt(s.final), priceText: fmt(s.price), href: l.href, click: l.click };
+    });
+    const chip = (key, label) => ({
+      label, on: st[key], mark: st[key] ? '✓' : '+',
+      bg: st[key] ? accent : '#FFFFFF', fg: st[key] ? '#FFFFFF' : '#3A3F4B', bd: st[key] ? accent : '#D5D9E0',
+      toggle: () => this.setState({ [key]: !st[key] }),
+    });
+    const p = PERIODS.find((x) => x.k === st.period);
+    const data = series(p, b.final);
+    const n = data.length;
+    const mn = Math.min(...data), mx = Math.max(...data);
+    const avg = data.reduce((a, c) => a + c, 0) / data.length;
+    const pad = (mx - mn) * 0.1 || 1000;
+    const lo = mn - pad, hiV = mx + pad;
+    const xs = (i) => (i / (n - 1)) * (W - 10) + 5;
+    const ys = (v) => TOP + (1 - (v - lo) / (hiV - lo)) * (BOT - TOP);
+    const pts = data.map((v, i) => xs(i).toFixed(1) + ' ' + ys(v).toFixed(1));
+    const line = 'M' + pts.join(' L');
+    const area = line + ' L' + xs(n - 1).toFixed(1) + ' ' + BOT + ' L' + xs(0).toFixed(1) + ' ' + BOT + ' Z';
+    const minI = data.indexOf(mn);
+    const diff = (b.final - avg) / avg * 100;
+    const chart = {
+      line, area, yMin: ys(mn).toFixed(1), yMax: ys(mx).toFixed(1),
+      minX: xs(minI).toFixed(1), minY: ys(mn).toFixed(1),
+      endX: xs(n - 1).toFixed(1), endY: ys(data[n - 1]).toFixed(1),
+      minText: fmt(mn), maxText: fmt(mx), avgText: fmt(avg),
+      startLabel: dateLabel(p.days),
+      vsAvg: Math.abs(diff).toFixed(1) + '% ' + (diff <= 0 ? '저렴한' : '비싼'),
+      aria: p.label + ' 최저 실결제가 추이, 최저 ' + fmt(mn) + '원, 최고 ' + fmt(mx) + '원',
+    };
+    const hi = st.hi;
+    const hov = hi == null || hi >= n ? { show: false } : {
+      show: true, x: xs(hi).toFixed(1), y: ys(data[hi]).toFixed(1),
+      tipLeft: Math.max(0, Math.min(W - 108, xs(hi) - 54)),
+      date: dateLabel(Math.round(p.days * (n - 1 - hi) / (n - 1))), price: fmt(data[hi]),
+    };
+    return {
+      accent, best, list, count: list.length, chart, hov,
+      mineChips: MINE.map((n) => ({ name: n, chip: CARD_CHIPS[n] || '#E3E6EC' })),
+      mineSuffix: MINE.length ? '기준' : '등록한 카드 없음',
+      nav: {
+        home: this.link('A-Home.dc.html', 'home'), cards: this.link('AC-Cards.dc.html', 'cards'),
+        detail: this.link('AC-Detail.dc.html', 'detail'), alert: this.link('AC-Alert.dc.html', 'alert'),
+      },
+      chips: [chip('coupon', '쿠폰·이벤트'), chip('card', '카드할인'), chip('point', '적립')],
+      periods: PERIODS.map((x) => ({
+        label: x.label, on: x.k === st.period,
+        bg: x.k === st.period ? '#FFFFFF' : 'transparent', fg: x.k === st.period ? '#16181D' : '#5B6170',
+        pick: () => this.setState({ period: x.k, hi: null }),
+      })),
+      onMove: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        this.setState({ hi: Math.round(f * (n - 1)) });
+      },
+      onLeave: () => this.setState({ hi: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

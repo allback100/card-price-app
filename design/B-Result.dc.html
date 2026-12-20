@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시안 B 차트 중심</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C6F432}a:hover{color:#E2FA8C}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width:390px;height:1380px;box-sizing:border-box;background:#0F1115;color:#F2F3F5;font-family:'IBM Plex Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:6px;padding:12px 12px 4px">
+    <a href="A-Home.dc.html" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#F2F3F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div style="flex:1;font-size:16px;font-weight:500">에어팟 프로 2 (USB-C)</div>
+    <button aria-label="공유" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#F2F3F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 14v6h14v-6"/></svg></button>
+  </div>
+
+  <div style="padding:8px 20px 32px;display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span style="font-size:13px;color:#A3A9B6">오늘 최저 실결제가 · {{bestName}}</span>
+      <div class="num" style="font-size:42px;font-weight:700;letter-spacing:-0.02em;line-height:1.1">{{bestText}}<span style="font-size:20px">원</span></div>
+      <span style="font-size:12px;color:#A3A9B6">예시 데이터</span>
+    </div>
+
+    <div style="background:#1A1D24;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:14px;color:#A3A9B6">지금 사도 될까?</span>
+        <span style="background:#C6F432;color:#0F1115;font-size:13px;font-weight:700;padding:5px 10px;border-radius:8px">{{verdict.label}}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="position:relative;height:10px;border-radius:5px;background:#2A2E37">
+          <div style="position:absolute;top:-5px;left:{{verdict.pos}}%;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:#C6F432"></div>
+        </div>
+        <div class="num" style="display:flex;justify-content:space-between;font-size:12px;color:#A3A9B6"><span>1년 최저 {{verdict.min}}</span><span>1년 최고 {{verdict.max}}</span></div>
+      </div>
+      <div style="font-size:14px;line-height:1.6;color:#D9DCE2">{{verdict.text}}</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:4px;background:#1A1D24;border-radius:12px;padding:4px">
+        <sc-for list="{{periods}}" as="p" hint-placeholder-count="6">
+          <button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="flex:1;height:36px;border:0;border-radius:9px;background:{{p.bg}};color:{{p.fg}};font:inherit;font-size:13px;font-weight:700;cursor:pointer">{{p.label}}</button>
+        </sc-for>
+      </div>
+      <div style="position:relative;height:236px">
+        <svg width="350" height="236" viewBox="0 0 350 236" role="img" aria-label="{{chart.aria}}" style="display:block">
+          <line x1="0" x2="350" y1="70" y2="70" stroke="#2A2E37"></line>
+          <line x1="0" x2="350" y1="130" y2="130" stroke="#2A2E37"></line>
+          <line x1="0" x2="350" y1="190" y2="190" stroke="#2A2E37"></line>
+          <path d="{{chart.area}}" fill="#C6F432" fill-opacity="0.12"></path>
+          <path d="{{chart.line}}" fill="none" stroke="#C6F432" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
+          <circle cx="{{chart.minX}}" cy="{{chart.minY}}" r="4" fill="#0F1115" stroke="#C6F432" stroke-width="2"></circle>
+          <circle cx="{{chart.maxX}}" cy="{{chart.maxY}}" r="4" fill="#0F1115" stroke="#A3A9B6" stroke-width="2"></circle>
+          <sc-if value="{{hov.show}}" hint-placeholder-val="{{ false }}">
+            <line x1="{{hov.x}}" x2="{{hov.x}}" y1="30" y2="212" stroke="#F2F3F5" stroke-width="1"></line>
+            <circle cx="{{hov.x}}" cy="{{hov.y}}" r="5" fill="#C6F432" stroke="#0F1115" stroke-width="2"></circle>
+          </sc-if>
+        </svg>
+        <div class="num" style="position:absolute;top:{{chart.maxLabelTop}}px;left:{{chart.maxLabelLeft}}px;width:110px;font-size:11px;color:#A3A9B6;text-align:center">최고 {{chart.maxText}}</div>
+        <div class="num" style="position:absolute;top:{{chart.minLabelTop}}px;left:{{chart.minLabelLeft}}px;width:110px;font-size:11px;color:#C6F432;text-align:center">최저 {{chart.minText}}</div>
+        <div style="position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;font-size:11px;color:#A3A9B6"><span>{{chart.startLabel}}</span><span>오늘</span></div>
+        <div onMouseMove="{{onMove}}" onMouseLeave="{{onLeave}}" onClick="{{onMove}}" style="position:absolute;left:0;top:0;width:350px;height:216px;cursor:crosshair"></div>
+        <sc-if value="{{hov.show}}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;top:0;left:{{hov.tipLeft}}px;width:108px;background:#F2F3F5;color:#0F1115;border-radius:8px;padding:5px 8px;font-size:12px;pointer-events:none;display:flex;justify-content:space-between">
+            <span style="color:#3A3F4B">{{hov.date}}</span><b class="num">{{hov.price}}</b>
+          </div>
+        </sc-if>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
+        <div style="background:#1A1D24;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#A3A9B6">기간 평균</span><b class="num" style="font-size:14px">{{chart.avgText}}</b></div>
+        <div style="background:#1A1D24;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#A3A9B6">기간 변동</span><b class="num" style="font-size:14px">{{chart.changeText}}</b></div>
+        <div style="background:#1A1D24;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#A3A9B6">평균 대비</span><b class="num" style="font-size:14px;color:#C6F432">{{chart.vsAvg}}</b></div>
+      </div>
+    </div>
+
+    <div style="background:#1A1D24;border-radius:20px;padding:6px 18px;display:flex;flex-direction:column">
+      <sc-for list="{{switches}}" as="w" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;justify-content:space-between;min-height:52px;border-bottom:1px solid #2A2E37">
+          <span style="font-size:15px">{{w.label}} 포함</span>
+          <button onClick="{{w.toggle}}" aria-pressed="{{w.on}}" aria-label="{{w.label}} 포함" style="width:52px;height:30px;border-radius:15px;border:0;background:{{w.track}};position:relative;cursor:pointer;padding:0">
+            <span style="position:absolute;top:3px;left:{{w.knob}}px;width:24px;height:24px;border-radius:12px;background:#FFFFFF"></span>
+          </button>
+        </div>
+      </sc-for>
+      <div style="font-size:12px;color:#A3A9B6;padding:10px 0 8px">스위치를 바꾸면 위 금액·차트·아래 순위가 함께 다시 계산돼요</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-size:17px;font-weight:700">구매처 TOP 3</h2>
+      <sc-for list="{{top}}" as="s" hint-placeholder-count="3">
+        <a href="#" style="display:flex;align-items:center;gap:12px;background:#1A1D24;border-radius:16px;padding:14px 16px;text-decoration:none;color:#F2F3F5">
+          <span class="num" style="font-size:20px;font-weight:700;color:{{s.rankColor}};width:18px">{{s.rank}}</span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><b style="font-size:15px">{{s.name}}</b><span style="font-size:12px;color:#A3A9B6">{{s.note}}</span></span>
+          <b class="num" style="font-size:16px">{{s.finalText}}원</b>
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#A3A9B6" stroke-width="2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg>
+        </a>
+      </sc-for>
+    </div>
+
+    <button style="height:54px;border-radius:16px;border:0;background:#C6F432;color:#0F1115;font:inherit;font-size:16px;font-weight:700;cursor:pointer">목표가 정하고 알림 받기</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1380}}'>
+const STORES = [
+  { name: '네이버쇼핑', price: 312000, coupon: 5000, card: 0, cardL: '', point: 15600, ship: 0 },
+  { name: '11번가', price: 335000, coupon: 30000, card: 10000, cardL: '신한카드', point: 0, ship: 0 },
+  { name: 'G마켓', price: 325000, coupon: 20000, card: 9750, cardL: '현대카드', point: 0, ship: 3000 },
+  { name: '쿠팡', price: 319000, coupon: 0, card: 15950, cardL: '삼성카드', point: 0, ship: 0 },
+  { name: 'SSG.COM', price: 329000, coupon: 0, card: 16450, cardL: '삼성카드', point: 3290, ship: 0 },
+  { name: '다나와', price: 309000, coupon: 0, card: 0, cardL: '', point: 0, ship: 3000 },
+];
+const PERIODS = [
+  { k: '1w', label: '1주', days: 7, n: 8, vol: 1800 },
+  { k: '2w', label: '2주', days: 14, n: 15, vol: 1800 },
+  { k: '1m', label: '1개월', days: 30, n: 31, vol: 2000 },
+  { k: '3m', label: '3개월', days: 90, n: 46, vol: 3000 },
+  { k: '6m', label: '6개월', days: 180, n: 61, vol: 3600 },
+  { k: '1y', label: '1년', days: 365, n: 53, vol: 4600 },
+];
+const W = 350, TOP = 34, BOT = 208;
+const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
+function daily(end) {
+  let s = 4242;
+  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  const out = new Array(366);
+  let v = end;
+  for (let i = 365; i >= 0; i--) {
+    out[i] = Math.round(v / 100) * 100;
+    v = Math.max(end * 0.97, v + (rnd() - 0.45) * 1300);
+  }
+  return out;
+}
+function series(p, end) { return daily(end).slice(365 - p.days); }
+function dateLabel(daysAgo) {
+  const d = new Date(2026, 11, 20 - daysAgo);
+  return (d.getMonth() + 1) + '/' + d.getDate();
+}
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { coupon: true, card: true, point: false, period: '3m', hi: null }; }
+  renderVals() {
+    const st = this.state;
+    const calc = STORES.map((s) => ({ ...s, final: s.price - (st.coupon ? s.coupon : 0) - (st.card ? s.card : 0) - (st.point ? s.point : 0) + s.ship }))
+      .sort((a, b) => a.final - b.final);
+    const b = calc[0];
+    const year = series(PERIODS[5], b.final);
+    const yMin = Math.min(...year), yMax = Math.max(...year);
+    const yAvg = year.reduce((a, c) => a + c, 0) / year.length;
+    const pos = Math.max(0, Math.min(100, (b.final - yMin) / ((yMax - yMin) || 1) * 100));
+    const label = pos < 25 ? '지금 사기 좋아요' : pos < 60 ? '보통이에요' : '조금 기다려 보세요';
+    const verdict = {
+      label, pos: pos.toFixed(1), min: fmt(yMin), max: fmt(yMax),
+      text: '1년 최저가와 ' + fmt(b.final - yMin) + '원 차이, 1년 평균보다 ' + Math.abs((b.final - yAvg) / yAvg * 100).toFixed(1) + '% ' + (b.final <= yAvg ? '낮은' : '높은') + ' 가격이에요.',
+    };
+    const p = PERIODS.find((x) => x.k === st.period);
+    const data = series(p, b.final);
+    const n = data.length;
+    const mn = Math.min(...data), mx = Math.max(...data);
+    const avg = data.reduce((a, c) => a + c, 0) / data.length;
+    const pad = (mx - mn) * 0.08 || 1000;
+    const lo = mn - pad, hiV = mx + pad;
+    const xs = (i) => (i / (n - 1)) * (W - 10) + 5;
+    const ys = (v) => TOP + (1 - (v - lo) / (hiV - lo)) * (BOT - TOP);
+    const line = 'M' + data.map((v, i) => xs(i).toFixed(1) + ' ' + ys(v).toFixed(1)).join(' L');
+    const area = line + ' L' + xs(n - 1).toFixed(1) + ' ' + BOT + ' L' + xs(0).toFixed(1) + ' ' + BOT + ' Z';
+    const minI = data.indexOf(mn), maxI = data.indexOf(mx);
+    const clampL = (x) => Math.max(0, Math.min(W - 110, x - 55));
+    const change = data[n - 1] - data[0];
+    const vs = (b.final - avg) / avg * 100;
+    const chart = {
+      line, area,
+      minX: xs(minI).toFixed(1), minY: ys(mn).toFixed(1), maxX: xs(maxI).toFixed(1), maxY: ys(mx).toFixed(1),
+      minText: fmt(mn), maxText: fmt(mx), avgText: fmt(avg),
+      maxLabelTop: Math.max(0, ys(mx) - 24), maxLabelLeft: clampL(xs(maxI)),
+      minLabelTop: Math.min(BOT - 4, ys(mn) + 8), minLabelLeft: clampL(xs(minI) - 40),
+      changeText: (change > 0 ? '+' : change < 0 ? '−' : '') + fmt(Math.abs(change)),
+      vsAvg: (vs <= 0 ? '−' : '+') + Math.abs(vs).toFixed(1) + '%',
+      startLabel: dateLabel(p.days),
+      aria: p.label + ' 가격 추이, 최저 ' + fmt(mn) + '원, 최고 ' + fmt(mx) + '원',
+    };
+    const hi = st.hi;
+    const hov = hi == null || hi >= n ? { show: false } : {
+      show: true, x: xs(hi).toFixed(1), y: ys(data[hi]).toFixed(1),
+      tipLeft: Math.max(0, Math.min(W - 108, xs(hi) - 54)),
+      date: dateLabel(Math.round(p.days * (n - 1 - hi) / (n - 1))), price: fmt(data[hi]),
+    };
+    const sw = (key, label) => ({
+      label, on: st[key], track: st[key] ? '#C6F432' : '#3A3F4B', knob: st[key] ? 25 : 3,
+      toggle: () => this.setState({ [key]: !st[key] }),
+    });
+    const top = calc.slice(0, 3).map((s, i) => {
+      const parts = [];
+      if (st.coupon && s.coupon) parts.push('쿠폰 −' + fmt(s.coupon));
+      if (st.card && s.card) parts.push(s.cardL + ' −' + fmt(s.card));
+      if (st.point && s.point) parts.push('적립 −' + fmt(s.point));
+      if (!parts.length) parts.push('추가 혜택 없음');
+      return { rank: i + 1, rankColor: i === 0 ? '#C6F432' : '#A3A9B6', name: s.name, note: parts.join(' · '), finalText: fmt(s.final) };
+    });
+    return {
+      bestName: b.name, bestText: fmt(b.final), verdict, chart, hov, top,
+      switches: [sw('coupon', '쿠폰·이벤트'), sw('card', '카드할인'), sw('point', '적립')],
+      periods: PERIODS.map((x) => ({
+        label: x.label, on: x.k === st.period,
+        bg: x.k === st.period ? '#F2F3F5' : 'transparent', fg: x.k === st.period ? '#0F1115' : '#A3A9B6',
+        pick: () => this.setState({ period: x.k, hi: null }),
+      })),
+      onMove: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        this.setState({ hi: Math.round(f * (n - 1)) });
+      },
+      onLeave: () => this.setState({ hi: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

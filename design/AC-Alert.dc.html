@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>A+C 알림 설정</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F5BEA}a:hover{color:#1E3FB0}
+.num{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#2F5BEA;height:28px;margin:0}
+</style>
+</helmet>
+<div style="width:390px;height:1900px;box-sizing:border-box;background:#FFFFFF;color:#16181D;font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
+
+  <div style="display:flex;align-items:center;gap:4px;padding:12px 12px 4px">
+    <a href="{{nav.detail.href}}" onClick="{{nav.detail.click}}" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1 style="flex:1;margin:0;font-size:17px;font-weight:700">가격 알림 설정</h1>
+  </div>
+
+  <div style="padding:8px 20px 32px;display:flex;flex-direction:column;gap:26px">
+
+    <div style="display:flex;gap:14px;align-items:center;background:#F4F6FA;border-radius:16px;padding:14px">
+      <div style="width:52px;height:52px;border-radius:14px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#3A3F4B" stroke-width="1.6" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></div>
+      <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+        <b style="font-size:15px">에어팟 프로 2 (USB-C)</b>
+        <span style="font-size:13px;color:#3A3F4B">지금 {{base.short}} <b class="num">{{base.valueText}}원</b></span>
+        <span style="font-size:12px;color:#5B6170">{{base.note}} · 예시 데이터</span>
+      </div>
+    </div>
+
+    <section style="display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-size:16px;font-weight:900">어떤 가격으로 볼까요?</h2>
+      <div style="display:flex;gap:4px;background:#F4F6FA;border-radius:12px;padding:4px">
+        <sc-for list="{{bases}}" as="b" hint-placeholder-count="3">
+          <button onClick="{{b.pick}}" aria-pressed="{{b.on}}" style="flex:1;height:40px;border:0;border-radius:9px;background:{{b.bg}};color:{{b.fg}};font:inherit;font-size:13px;font-weight:700;cursor:pointer">{{b.label}}</button>
+        </sc-for>
+      </div>
+      <div style="font-size:12px;color:#5B6170;line-height:1.5">{{base.help}}</div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:14px">
+      <h2 style="margin:0;font-size:16px;font-weight:900">목표가</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <button onClick="{{dec}}" aria-label="1,000원 내리기" style="width:48px;height:48px;border-radius:14px;border:1px solid #DDE1E8;background:#FFFFFF;font:inherit;font-size:22px;cursor:pointer;color:#16181D">−</button>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
+          <div class="num" style="font-size:34px;font-weight:900;letter-spacing:-0.02em;color:{{accent}}">{{t.text}}<span style="font-size:18px;color:#16181D">원</span></div>
+          <span class="num" style="font-size:13px;color:#5B6170">지금보다 {{t.gapText}}원 ({{t.pct}}%) 낮게</span>
+        </div>
+        <button onClick="{{inc}}" aria-label="1,000원 올리기" style="width:48px;height:48px;border-radius:14px;border:1px solid #DDE1E8;background:#FFFFFF;font:inherit;font-size:22px;cursor:pointer;color:#16181D">+</button>
+      </div>
+      <label for="tgt" style="font-size:12px;color:#5B6170;display:flex;flex-direction:column;gap:4px">목표가 조절
+        <input id="tgt" type="range" min="{{t.min}}" max="{{t.max}}" step="1000" value="{{t.value}}" onChange="{{onRange}}">
+      </label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
+          <button onClick="{{q.pick}}" style="height:34px;padding:0 12px;border-radius:17px;border:1px solid {{q.bd}};background:{{q.bg}};font:inherit;font-size:13px;color:#16181D;cursor:pointer">{{q.label}}</button>
+        </sc-for>
+      </div>
+
+      <div style="background:#F4F6FA;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px">
+        <div style="font-size:13px;font-weight:700">최근 1년 가격 범위에서 보면</div>
+        <div style="position:relative;height:44px">
+          <div style="position:absolute;left:0;right:0;top:18px;height:8px;border-radius:4px;background:#DDE1E8"></div>
+          <div style="position:absolute;top:12px;left:{{t.pos}}%;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:{{accent}}"></div>
+          <div style="position:absolute;top:12px;left:{{base.pos}}%;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:#16181D"></div>
+          <div style="position:absolute;top:-2px;left:{{t.labelLeft}}%;transform:translateX(-50%);font-size:11px;font-weight:700;color:{{accent}};white-space:nowrap">목표</div>
+          <div style="position:absolute;top:32px;left:{{base.labelLeft}}%;transform:translateX(-50%);font-size:11px;font-weight:700;color:#16181D;white-space:nowrap">지금</div>
+        </div>
+        <div class="num" style="display:flex;justify-content:space-between;font-size:12px;color:#5B6170"><span>1년 최저 {{year.minText}}</span><span>1년 최고 {{year.maxText}}</span></div>
+        <div style="font-size:14px;line-height:1.6;color:#16181D">최근 1년 중 이 가격 이하였던 날은 <b class="num">{{t.days}}일</b>이에요. {{t.chance}}</div>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column">
+      <h2 style="margin:0 0 4px;font-size:16px;font-weight:900">이럴 때 알려주세요</h2>
+      <sc-for list="{{conds}}" as="w" hint-placeholder-count="4">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;border-bottom:1px solid #EEF0F4">
+          <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px">{{w.label}}</span><span style="font-size:12px;color:#5B6170">{{w.sub}}</span></span>
+          <button onClick="{{w.toggle}}" aria-pressed="{{w.on}}" aria-label="{{w.label}}" style="flex-shrink:0;width:52px;height:30px;border-radius:15px;border:0;background:{{w.track}};position:relative;cursor:pointer;padding:0">
+            <span style="position:absolute;top:3px;left:{{w.knob}}px;width:24px;height:24px;border-radius:12px;background:#FFFFFF"></span>
+          </button>
+        </div>
+      </sc-for>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <h2 style="margin:0;font-size:16px;font-weight:900">알림 받을 쇼핑몰</h2>
+        <span class="num" style="font-size:12px;color:#5B6170">{{storeCount}}곳 선택</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{stores}}" as="s" hint-placeholder-count="6">
+          <button onClick="{{s.toggle}}" aria-pressed="{{s.on}}" style="height:38px;padding:0 12px;border-radius:10px;border:1.5px solid {{s.bd}};background:{{s.bg}};font:inherit;font-size:14px;color:#16181D;cursor:pointer">{{s.mark}} {{s.name}}</button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-size:16px;font-weight:900">알림 기간 · 방법</h2>
+      <div style="display:flex;gap:4px;background:#F4F6FA;border-radius:12px;padding:4px">
+        <sc-for list="{{durations}}" as="d" hint-placeholder-count="3">
+          <button onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="flex:1;height:38px;border:0;border-radius:9px;background:{{d.bg}};color:{{d.fg}};font:inherit;font-size:13px;font-weight:700;cursor:pointer">{{d.label}}</button>
+        </sc-for>
+      </div>
+      <sc-for list="{{methods}}" as="w" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid #EEF0F4">
+          <span style="font-size:15px">{{w.label}}</span>
+          <button onClick="{{w.toggle}}" aria-pressed="{{w.on}}" aria-label="{{w.label}}" style="flex-shrink:0;width:52px;height:30px;border-radius:15px;border:0;background:{{w.track}};position:relative;cursor:pointer;padding:0">
+            <span style="position:absolute;top:3px;left:{{w.knob}}px;width:24px;height:24px;border-radius:12px;background:#FFFFFF"></span>
+          </button>
+        </div>
+      </sc-for>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-size:16px;font-weight:900">이렇게 알려드려요</h2>
+      <div style="background:#F4F6FA;border-radius:18px;padding:14px">
+        <div style="background:#FFFFFF;border-radius:14px;padding:12px 14px;display:flex;gap:12px;box-shadow:0 1px 3px rgba(22,24,29,0.08)">
+          <div style="width:36px;height:36px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0">픽</div>
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:0">
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:#5B6170"><span>최저픽</span><span>지금</span></div>
+            <b style="font-size:14px;line-height:1.45">에어팟 프로 2가 목표가에 도달했어요</b>
+            <span class="num" style="font-size:13px;color:#3A3F4B;line-height:1.5">{{preview}}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <sc-if value="{{saved}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="background:#EEF2FE;border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <span style="font-size:14px;color:#16181D"><b>알림을 저장했어요.</b> 조건이 맞으면 바로 알려드릴게요.</span>
+        <a href="{{nav.detail.href}}" onClick="{{nav.detail.click}}" style="font-size:14px;font-weight:700;white-space:nowrap;text-decoration:none">상세로</a>
+      </div>
+    </sc-if>
+    <button onClick="{{save}}" style="height:56px;border-radius:16px;border:0;background:{{accent}};color:#FFFFFF;font:inherit;font-size:16px;font-weight:700;cursor:pointer">{{saveLabel}}</button>
+    <button style="height:44px;border:0;background:transparent;font:inherit;font-size:14px;color:#5B6170;text-decoration:underline;cursor:pointer">이 상품 알림 끄기</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#2F5BEA","options":["#2F5BEA","#0F766E","#C2410C"]},"go":{"editor":null},"mine":{"editor":null},"setMine":{"editor":null},"$preview":{"width":390,"height":1900}}'>
+const DEFAULT_MINE = ['삼성카드', '신한카드'];
+const CARD_CHIPS = { '삼성카드': '#16181D', '신한카드': '#5B6170', '현대카드': '#9AA0AC', 'KB국민카드': '#C9CDD6', '네이버페이': '#2F5BEA' };
+const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
+function bestOf(opts, mine, useCard, usePoint) {
+  let best = null;
+  opts.forEach((o) => {
+    let off = null;
+    mine.forEach((nm) => {
+      const x = o.offers[nm];
+      if (!x) return;
+      if (x.point ? usePoint === false : useCard === false) return;
+      if (!off || x.amt > off.amt) off = { ...x, card: nm };
+    });
+    const final = o.base - (off ? off.amt : 0);
+    if (!best || final < best.final) best = { store: o.store, base: o.base, final, off };
+  });
+  return best;
+}
+const AIRPODS = [
+  { store: '네이버쇼핑', base: 307000, offers: { '네이버페이': { amt: 15600, point: true } } },
+  { store: '11번가', base: 305000, offers: { '신한카드': { amt: 10000 }, 'KB국민카드': { amt: 8000 } } },
+  { store: 'G마켓', base: 308000, offers: { '현대카드': { amt: 9750 }, '삼성카드': { amt: 6500 } } },
+  { store: '쿠팡', base: 319000, offers: { '삼성카드': { amt: 15950 }, 'KB국민카드': { amt: 9570 } } },
+  { store: 'SSG.COM', base: 329000, offers: { '삼성카드': { amt: 16450 }, '현대카드': { amt: 9870 } } },
+  { store: '다나와', base: 312000, offers: {} },
+];
+function makeBases(mine) {
+  const b = bestOf(AIRPODS, mine);
+  const nc = AIRPODS.reduce((a, o) => (o.base < a.base ? o : a));
+  return [
+    { k: 'my', label: '내 카드 실결제가', short: '내 카드 최저', pv: '실결제가', value: b.final, note: b.off ? b.store + ' + ' + b.off.card : b.store + ' · 내 카드 혜택 없음', help: '등록한 카드·페이 혜택과 쿠폰까지 반영한 가격이 목표가 이하가 되면 알려드려요.' },
+    { k: 'nocard', label: '카드 없는 최저가', short: '카드 없이 최저', pv: '쿠폰 반영가', value: nc.base, note: nc.store + ' · 쿠폰 포함', help: '카드 혜택은 빼고, 쿠폰·배송비만 반영한 가격으로 비교해요.' },
+    { k: 'list', label: '판매가 최저', short: '판매가 최저', pv: '판매가', value: 309000, note: '다나와 경유 판매처', help: '쇼핑몰에 표시된 판매가 그대로 비교해요.' },
+  ];
+}
+const STORES = ['네이버쇼핑', '11번가', 'G마켓', '쿠팡', 'SSG.COM', '다나와'];
+const r1k = (v) => Math.round(v / 1000) * 1000;
+function daily(end) {
+  let s = 4242;
+  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  const out = new Array(366);
+  let v = end;
+  for (let i = 365; i >= 0; i--) {
+    out[i] = Math.round(v / 100) * 100;
+    v = Math.max(end * 0.97, v + (rnd() - 0.45) * 1300);
+  }
+  return out;
+}
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      base: 'my', target: 288000, saved: false, duration: 'reach',
+      c_target: true, c_card: true, c_coupon: false, c_low: true,
+      m_push: true, m_mail: false, m_quiet: true,
+      stores: ['네이버쇼핑', '11번가', 'G마켓', '쿠팡', 'SSG.COM'], mine: DEFAULT_MINE,
+    };
+  }
+  link(file, key) {
+    const go = this.props.go;
+    return go ? { href: '#', click: (e) => { if (e && e.preventDefault) e.preventDefault(); go(key); } } : { href: file, click: null };
+  }
+  getMine() { return this.props.mine || (this.state && this.state.mine) || DEFAULT_MINE; }
+  putMine(m) { if (this.props.setMine) this.props.setMine(m); else this.setState({ mine: m }); }
+  renderVals() {
+    const accent = this.props.accent ?? '#2F5BEA';
+    const st = this.state;
+    const set = (o) => this.setState({ ...o, saved: false });
+    const mine = this.getMine();
+    const BASES = makeBases(mine);
+    const B = BASES.find((b) => b.k === st.base);
+    const year = daily(B.value);
+    const yMin = Math.min(...year), yMax = Math.max(...year);
+    const yAvg = year.reduce((a, c) => a + c, 0) / year.length;
+    const tMin = r1k(B.value * 0.85), tMax = B.value;
+    const target = Math.max(tMin, Math.min(tMax, st.target));
+    const lo = Math.min(yMin, target), span = (yMax - lo) || 1;
+    const pct = (v) => Math.max(0, Math.min(100, (v - lo) / span * 100));
+    const days = year.filter((v) => v <= target).length;
+    const chance = days === 0 ? '최근 1년엔 없던 가격이라 오래 걸릴 수 있어요.'
+      : days < 15 ? '가끔 오는 가격이에요. 기다려 볼 만해요.'
+      : '자주 오는 가격이라 곧 알림이 갈 수 있어요.';
+    const tp = pct(target), bp = pct(B.value);
+    const close = Math.abs(tp - bp) < 8;
+    const t = {
+      value: target, min: tMin, max: tMax, text: fmt(target),
+      gapText: fmt(B.value - target), pct: ((B.value - target) / B.value * 100).toFixed(1),
+      pos: tp.toFixed(1), labelLeft: Math.max(4, Math.min(96, tp)).toFixed(1), days, chance,
+    };
+    const base = {
+      short: B.short, valueText: fmt(B.value), note: B.note, help: B.help,
+      pos: bp.toFixed(1), labelLeft: Math.max(4, Math.min(96, bp + (close ? 6 : 0))).toFixed(1),
+    };
+    const sw = (key, label, sub) => ({
+      label, sub, on: st[key], track: st[key] ? accent : '#C9CDD6', knob: st[key] ? 25 : 3,
+      toggle: () => set({ [key]: !st[key] }),
+    });
+    const quickList = [
+      { label: '지금보다 −2%', v: r1k(B.value * 0.98) },
+      { label: '−5%', v: r1k(B.value * 0.95) },
+      { label: '1년 최저가', v: r1k(yMin) },
+      { label: '1년 평균가', v: r1k(Math.min(yAvg, B.value)) },
+    ];
+    return {
+      accent, base, t, year: { minText: fmt(yMin), maxText: fmt(yMax) },
+      nav: { detail: this.link('AC-Detail.dc.html', 'detail') },
+      bases: BASES.map((b) => ({
+        label: b.label, on: b.k === st.base,
+        bg: b.k === st.base ? '#FFFFFF' : 'transparent', fg: b.k === st.base ? '#16181D' : '#5B6170',
+        pick: () => set({ base: b.k, target: r1k(b.value * 0.976) }),
+      })),
+      dec: () => set({ target: Math.max(tMin, target - 1000) }),
+      inc: () => set({ target: Math.min(tMax, target + 1000) }),
+      onRange: (e) => set({ target: Number(e.target.value) }),
+      quick: quickList.map((q) => ({
+        label: q.label, bg: q.v === target ? '#EEF2FE' : '#FFFFFF', bd: q.v === target ? accent : '#DDE1E8',
+        pick: () => set({ target: Math.max(tMin, Math.min(tMax, q.v)) }),
+      })),
+      conds: [
+        sw('c_target', '목표가 이하로 떨어지면', '선택한 가격 기준으로 확인해요'),
+        sw('c_card', '내 카드 새 할인이 시작되면', mine.length ? mine.join(' · ') + ' 이벤트' : '등록한 카드가 없어요'),
+        sw('c_coupon', '쿠폰 · 특가 이벤트가 열리면', '목표가와 상관없이 알려드려요'),
+        sw('c_low', '1년 최저가를 새로 찍으면', '역대급 가격을 놓치지 않게'),
+      ],
+      stores: STORES.map((nm) => {
+        const on = st.stores.includes(nm);
+        return {
+          name: nm, on, mark: on ? '✓' : '+', bg: on ? '#EEF2FE' : '#FFFFFF', bd: on ? accent : '#DDE1E8',
+          toggle: () => set({ stores: on ? st.stores.filter((x) => x !== nm) : [...st.stores, nm] }),
+        };
+      }),
+      storeCount: st.stores.length,
+      durations: [['1m', '1개월'], ['3m', '3개월'], ['reach', '목표 도달까지']].map(([k, label]) => ({
+        label, on: st.duration === k,
+        bg: st.duration === k ? '#FFFFFF' : 'transparent', fg: st.duration === k ? '#16181D' : '#5B6170',
+        pick: () => set({ duration: k }),
+      })),
+      methods: [
+        sw('m_push', '푸시 알림'),
+        sw('m_mail', '이메일로도 받기'),
+        sw('m_quiet', '밤 10시 ~ 아침 8시엔 조용히'),
+      ],
+      preview: B.note + ' · ' + B.pv + ' ' + fmt(target) + '원. 지금 확인해 보세요.',
+      saved: st.saved,
+      saveLabel: st.saved ? '저장됨' : '알림 저장',
+      save: () => this.setState({ saved: true }),
+    };
+  }
+}
+</script>
+</body>
+</html>
