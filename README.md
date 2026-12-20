@@ -28,3 +28,6 @@ npx eas-cli build -p android --profile preview
 ```
 
 빌드가 끝나면 나오는 링크를 폰에서 열어 APK를 설치해요.
+
+## 설정 메뉴 만들 때
+다른 세션에서 설정 메뉴를 만들 때는 `.claude/skills/settings-menu/SKILL.md`를 기본 규칙으로 따라요(화면색, 글자크기 4단계, 글자·버튼·사진 자동 크기 조절, 필요한 설정 항목).
