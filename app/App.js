@@ -14,7 +14,7 @@ export default function App() {
   const system = useColorScheme();
   const [webDark, setWebDark] = useState(null);
   const dark = webDark === null ? system === 'dark' : webDark;
-  const bg = dark ? '#14161B' : '#FFFFFF';
+  const bg = dark ? '#0D0E10' : '#F6F3EC';
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {

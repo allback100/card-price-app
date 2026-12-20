@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>최저픽</title>
-<meta name="theme-color" content="#F4F5F2">
+<meta name="theme-color" content="#F6F3EC">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="최저픽">
@@ -32,7 +32,7 @@
     var r = resolved(s), h = document.documentElement;
     h.setAttribute('data-theme', r); h.setAttribute('data-size', s.size);
     var m = document.querySelector('meta[name=theme-color]');
-    if (m) m.setAttribute('content', r === 'dark' ? '#0E100F' : '#F4F5F2');
+    if (m) m.setAttribute('content', r === 'dark' ? '#0D0E10' : '#F6F3EC');
     try { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'theme', dark: r === 'dark' })); } catch (e) {}
     if (window.CPA && window.CPA.onApply) window.CPA.onApply();
   }
@@ -46,27 +46,30 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* 가격표와 영수증: 잉크색 글씨, 노란 가격표 스티커(최저), 절약은 초록. 모든 크기는 rem → 글자 크기 설정에 함께 커짐 */
+/* 블랙카드: 짙은 차콜 위 샴페인 골드, 숫자는 명조(함렛). 밝게는 아이보리 + 진한 골드. 모든 크기는 rem → 글자 크기 설정에 함께 커짐 */
 :root{
-  --bg:#F4F5F2; --surface:#FFFFFF; --sunken:#ECEEEA; --line:#E2E5E0; --line-strong:#C9CEC8;
-  --ink:#15171C; --text:#15171C; --text2:#3D423F; --sub:#565C58; --mute:#626864;
-  --on-ink:#FFFFFF; --sticker:#FFD43B; --on-sticker:#15171C;
-  --save:#0A7D50; --save-bg:#E2F4EA; --up:#C2362F; --up-bg:#FBE9E7;
-  --hero:#15171C; --hero-text:#F4F5F2; --hero-sub:#A9B0AB;
-  --shadow:0 1px 2px rgba(21,23,28,.06),0 6px 20px rgba(21,23,28,.06);
-  --sans:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;
-  --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+  --bg:#F6F3EC; --surface:#FFFFFF; --sunken:#EEEAE1; --line:#E3DED2; --line-strong:#CFC8B8;
+  --ink:#16151A; --text:#16151A; --text2:#3B3833; --sub:#5F5A51; --mute:#6A655C;
+  --on-ink:#F6F3EC; --sticker:#D9B877; --on-sticker:#1A1508;
+  --gold-ink:#86662A; --gold-line:#C9A96A; --gold-bg:rgba(201,169,106,.15);
+  --save:#86662A; --save-bg:rgba(201,169,106,.16); --up:#A8432D; --up-bg:rgba(168,67,45,.1);
+  --luxe:linear-gradient(160deg,#1E1F24,#121317); --luxe-text:#F2EFE8; --luxe-sub:#A6A29A; --luxe-gold:#D9B877; --luxe-line:rgba(217,184,119,.38);
+  --cta:linear-gradient(135deg,#F0D49A,#C2A05A); --on-cta:#1A1508;
+  --shadow:0 1px 2px rgba(22,21,26,.05),0 8px 24px rgba(22,21,26,.07);
+  --sans:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --serif:'Hahmlet','Nanum Myeongjo','AppleMyungjo',serif;
+  --mono:var(--serif);
   --fs:1; color-scheme:light;
 }
 :root[data-theme=dark]{
-  --bg:#0E100F; --surface:#171A19; --sunken:#121413; --line:#2A2F2C; --line-strong:#3A403C;
-  --ink:#EEF0EE; --text:#EEF0EE; --text2:#CBD1CD; --sub:#A1A8A4; --mute:#8C938F;
-  --on-ink:#0E100F; --sticker:#FFD43B; --on-sticker:#15171C;
-  --save:#43D38E; --save-bg:#143024; --up:#FF8A80; --up-bg:#3A1A18;
-  --hero:#1E2321; --hero-text:#F4F5F2; --hero-sub:#A1A8A4;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
+  --bg:#0D0E10; --surface:#17181C; --sunken:#121316; --line:#2A2B30; --line-strong:#3A3B40;
+  --ink:#F2EFE8; --text:#F2EFE8; --text2:#D6D1C6; --sub:#A6A29A; --mute:#8E8A82;
+  --on-ink:#0D0E10;
+  --gold-ink:#D9B877; --gold-line:rgba(217,184,119,.45); --gold-bg:rgba(217,184,119,.12);
+  --save:#D9B877; --save-bg:rgba(217,184,119,.12); --up:#E59A88; --up-bg:rgba(229,154,136,.12);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
   color-scheme:dark;
 }
 :root[data-size=small]{--fs:.9} :root[data-size=large]{--fs:1.15} :root[data-size=xlarge]{--fs:1.3}
@@ -79,7 +82,7 @@ button{cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:.5rem}
 .num{font-variant-numeric:tabular-nums}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.mono{font-family:var(--serif);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em;font-weight:500}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* 앱 틀: 폰은 꽉 차게, 넓은 화면은 가운데 기둥 */
@@ -88,26 +91,29 @@ a{color:inherit}
 .screen{flex:1;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + .5rem) 1.25rem 1.75rem;gap:1.5rem}
 .top{display:flex;align-items:center;gap:.5rem;min-height:3rem}
 .top h1{flex:1;margin:0;font-size:1.0625rem;font-weight:600;min-width:0}
-.title{margin:0;font-size:1.625rem;font-weight:700;letter-spacing:-.02em;line-height:1.3;text-wrap:balance}
+.title{margin:0;font-family:var(--serif);font-size:1.75rem;font-weight:500;letter-spacing:-.02em;line-height:1.3;text-wrap:balance}
 .h2{margin:0;font-size:1.0625rem;font-weight:700;letter-spacing:-.01em}
 .sec{display:flex;flex-direction:column;gap:.75rem}
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
 .cap{font-size:.8125rem;color:var(--sub);line-height:1.5}
-.eyebrow{font-size:.75rem;font-weight:600;color:var(--sub);letter-spacing:.04em}
+.eyebrow{font-size:.75rem;font-weight:500;color:var(--gold-ink);letter-spacing:.14em}
 
 /* 버튼 기준(한 곳): 일반 2.75rem, 칩 2.5rem, 큰 버튼 3.25rem, 아이콘 버튼 2.75rem */
 .icon-btn{width:2.75rem;height:2.75rem;flex-shrink:0;display:grid;place-items:center;border:0;background:transparent;border-radius:.875rem;color:var(--text);position:relative;text-decoration:none}
 .icon-btn:active{background:var(--sunken)}
+.icon-btn.ring{border:1px solid var(--line-strong);border-radius:999px}
 .ico{width:1.375rem;height:1.375rem;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ico.sm{width:1.125rem;height:1.125rem}
 .btn{min-height:2.75rem;white-space:nowrap;padding:.5rem 1rem;border-radius:.875rem;border:1px solid var(--line-strong);background:var(--surface);font-weight:600;font-size:.9375rem;display:inline-flex;align-items:center;justify-content:center;gap:.375rem;text-decoration:none;color:var(--text)}
-.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.btn.primary{background:var(--cta);border-color:transparent;color:var(--on-cta);font-weight:700}
+.btn.pill{border-radius:999px}
 .btn.big{min-height:3.25rem;font-size:1rem;border-radius:1rem;width:100%;white-space:normal;text-align:center}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--sub);padding:.5rem .5rem}
 .link{border:0;background:none;padding:0 .25rem;min-height:2.75rem;display:inline-flex;align-items:center;font-size:.875rem;font-weight:600;color:var(--text);text-decoration:underline;text-underline-offset:.25em;text-decoration-color:var(--line-strong)}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem}
 .chip{min-height:2.5rem;padding:.375rem .875rem;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);font-size:.875rem;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:.375rem;color:var(--text2)}
-.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.chip[aria-pressed=true]{background:var(--gold-bg);border-color:var(--gold-line);color:var(--text);font-weight:600}
+.chip[aria-pressed=true] .ico{color:var(--gold-ink)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.25rem;padding:.25rem;background:var(--sunken);border-radius:.875rem}
 .seg button{min-height:2.5rem;border:0;border-radius:.625rem;background:transparent;font-size:.875rem;font-weight:600;color:var(--sub);padding:.25rem .5rem;line-height:1.25}
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -117,10 +123,10 @@ a{color:inherit}
 .cta2{display:flex;flex-wrap:wrap;gap:.5rem}
 .cta2>:first-child{flex:1 1 7rem}.cta2>:last-child{flex:1.6 1 11rem}
 .choice button{min-height:2.75rem;padding:.5rem .625rem;border-radius:.875rem;border:1px solid var(--line-strong);background:var(--surface);font-weight:600;font-size:.9375rem;color:var(--text2);line-height:1.3}
-.choice button[aria-pressed=true]{border:2px solid var(--ink);color:var(--text);padding:calc(.5rem - 1px) calc(.625rem - 1px)}
+.choice button[aria-pressed=true]{background:var(--gold-bg);border:2px solid var(--gold-line);color:var(--text);padding:calc(.5rem - 1px) calc(.625rem - 1px)}
 .switch{flex-shrink:0;width:3.25rem;height:2rem;border-radius:1rem;border:0;background:var(--line-strong);position:relative;padding:0}
 .switch::before{content:'';position:absolute;top:.25rem;left:.25rem;width:1.5rem;height:1.5rem;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
-.switch[aria-checked=true]{background:var(--save)}
+.switch[aria-checked=true]{background:#B8954F}
 .switch[aria-checked=true]::before{transform:translateX(1.25rem)}
 .switch::after{content:'';position:absolute;inset:-.375rem -.25rem}
 
@@ -133,29 +139,46 @@ a{color:inherit}
 .list>*+*{border-top:1px solid var(--line)}
 
 /* 가격표 스티커 */
-.sticker{display:inline-flex;align-items:center;gap:.375rem;background:var(--sticker);color:var(--on-sticker);font-weight:700;font-size:.8125rem;padding:.25rem .625rem .25rem .5rem;border-radius:.375rem .75rem .75rem .375rem;transform:rotate(-2deg);box-shadow:0 1px 0 rgba(0,0,0,.15);white-space:nowrap}
-.sticker::before{content:'';width:.375rem;height:.375rem;border-radius:50%;background:var(--hero);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.sticker{display:inline-flex;align-items:center;gap:.375rem;border:1px solid var(--gold-line);background:var(--gold-bg);color:var(--gold-ink);font-weight:600;font-size:.75rem;letter-spacing:.1em;padding:.25rem .625rem;border-radius:999px;white-space:nowrap}
+.sticker::before{content:'';width:.3125rem;height:.3125rem;border-radius:50%;background:currentColor}
 .tag{display:inline-flex;align-items:center;gap:.25rem;font-size:.75rem;font-weight:600;padding:.125rem .5rem;border-radius:.375rem;background:var(--sunken);color:var(--text2);white-space:nowrap}
 .tag.save{background:var(--save-bg);color:var(--save)}
 .tag.up{background:var(--up-bg);color:var(--up)}
 .save-t{color:var(--save)} .up-t{color:var(--up)}
 
 /* 홈 */
-.brand{display:flex;align-items:center;gap:.125rem;font-weight:700;font-size:1.375rem;letter-spacing:-.04em}
-.brand b{background:var(--sticker);color:var(--on-sticker);padding:0 .25rem;border-radius:.375rem;transform:rotate(-3deg);display:inline-block;margin-left:.0625rem}
-.badge{position:absolute;top:.375rem;right:.375rem;min-width:1.125rem;height:1.125rem;padding:0 .25rem;border-radius:.5625rem;background:#D0362D;color:#fff;font-size:.6875rem;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg)}
-.search{display:flex;align-items:center;gap:.5rem;background:var(--surface);border:1.5px solid var(--ink);border-radius:1rem;padding:.25rem .25rem .25rem .875rem;min-height:3.5rem}
+.brand{display:flex;align-items:center;font-family:var(--serif);font-weight:600;font-size:1.375rem;letter-spacing:-.02em}
+.brand b{color:var(--gold-ink);font-weight:600}
+.badge{position:absolute;top:.375rem;right:.375rem;min-width:1.125rem;height:1.125rem;padding:0 .25rem;border-radius:.5625rem;background:#D9B877;color:#1A1508;font-size:.6875rem;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg)}
+.search{display:flex;align-items:center;gap:.5rem;background:var(--surface);border:1px solid var(--line-strong);border-radius:999px;padding:.25rem .25rem .25rem 1rem;min-height:3.5rem}
 .search input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:1rem;padding:.5rem 0;color:var(--text)}
 .search input::placeholder{color:var(--mute)}
-.search .btn{flex-shrink:0;min-height:2.875rem;padding:.5rem 1.125rem;white-space:nowrap}
-.hero{background:var(--hero);color:var(--hero-text);border-radius:1.5rem;padding:1.25rem 1.25rem 1.125rem;display:flex;flex-direction:column;gap:.875rem;text-decoration:none;position:relative;overflow:hidden;border:1px solid var(--line)}
-.hero .hsub{color:var(--hero-sub);font-size:.8125rem}
-.hero .price{font-size:2.25rem;font-weight:700;letter-spacing:-.03em;line-height:1.1}
-.hero .price small{font-size:1rem;font-weight:600;margin-left:.125rem}
-.hero .via{display:flex;flex-wrap:wrap;gap:.375rem;align-items:center;font-size:.875rem}
-.hero .pill{background:rgba(255,255,255,.1);border-radius:.5rem;padding:.25rem .5rem;font-weight:600}
-.hero .save-line{color:#7CE2AE;font-weight:600;font-size:.9375rem}
-.hero::after{content:'';position:absolute;right:-2.5rem;top:-2.5rem;width:8rem;height:8rem;border-radius:50%;border:1.5rem solid rgba(255,212,59,.08)}
+.search .btn{flex-shrink:0;min-height:2.875rem;padding:.5rem 1.25rem;white-space:nowrap;border-radius:999px}
+.stack{position:relative;display:block;height:12rem;text-decoration:none;color:#F2EFE8;margin-top:.25rem}
+.stack .bk{position:absolute;height:9rem;border-radius:1rem;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.stack .bk1{left:2rem;right:2rem;top:0;opacity:.5}
+.stack .bk2{left:1rem;right:1rem;top:1.125rem;opacity:.8}
+.stack .front{position:absolute;left:0;right:0;top:2.25rem;height:9.75rem;border-radius:1.125rem;background:linear-gradient(140deg,#2A2C33 0%,#14151A 55%,#2E2A22 100%);border:1px solid var(--luxe-line);padding:1.125rem 1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1.25rem 2.5rem rgba(0,0,0,.35)}
+.stack .chipg{width:2.25rem;height:1.625rem;border-radius:.3125rem;background:linear-gradient(135deg,#F0D49A,#A88646)}
+.stack .lbl{font-size:.6875rem;letter-spacing:.2em;color:#A6A29A}
+.stack .nm{font-size:1.0625rem;font-weight:700}
+.stack .pk{font-size:.75rem;color:#D9B877;text-align:right;min-width:0}
+.stack.empty .front{background:transparent;border:1.5px dashed var(--line-strong);color:var(--sub);box-shadow:none;align-items:center;justify-content:center;gap:.5rem;flex-direction:row}
+.today{display:flex;flex-direction:column;gap:.5rem;text-decoration:none;color:var(--text);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1.125rem 0}
+.today .big{font-size:2.5rem;line-height:1.1}
+.today .big small{font-size:1.125rem;margin-left:.1875rem}
+.hair>*{border-top:1px solid var(--line)}
+.hair>*:first-child{border-top:0}
+.luxe{background:var(--luxe);color:var(--luxe-text);border:1px solid var(--luxe-line);border-radius:1.25rem;padding:1.375rem 1.25rem 1.125rem;display:flex;flex-direction:column;gap:.75rem;box-shadow:var(--shadow)}
+.luxe .eyebrow{color:var(--luxe-gold)}
+.luxe .sub{color:var(--luxe-sub);font-size:.875rem}
+.luxe .gold{color:var(--luxe-gold);font-weight:600;font-size:.9375rem}
+.luxe .receipt{border-top:1px solid rgba(255,255,255,.1);padding-top:.75rem;margin-top:.25rem}
+.luxe .rline span:first-child{color:var(--luxe-sub)}
+.luxe .rline .mono{color:var(--luxe-text)}
+.luxe .rline.off .mono{color:var(--luxe-gold)}
+.luxe .rline.na span{color:#8E8A82}
+.luxe .rtotal{border-color:rgba(255,255,255,.18);color:var(--luxe-text)}
 .wallet{display:flex;gap:.625rem;overflow-x:auto;scroll-padding-inline:1.25rem;padding:.25rem .125rem .5rem;margin:0 -1.25rem;padding-left:1.25rem;padding-right:1.25rem;scroll-snap-type:x mandatory;scrollbar-width:none}
 .wallet::-webkit-scrollbar{display:none}
 .wallet>*{scroll-snap-align:start;flex-shrink:0}
@@ -172,7 +195,7 @@ a{color:inherit}
 .pick{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:.375rem;border-radius:.875rem;color:var(--text)}
 .pick .plate{transition:transform .15s,opacity .15s}
 .pick[aria-pressed=false] .plate{opacity:.72;filter:saturate(.75)}
-.pick[aria-pressed=true] .plate{box-shadow:0 0 0 2.5px var(--bg),0 0 0 4.5px var(--ink)}
+.pick[aria-pressed=true] .plate{box-shadow:0 0 0 2.5px var(--bg),0 0 0 4.5px #C9A35E}
 .pick .ck{position:absolute;right:.5rem;bottom:.5rem;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--sticker);color:var(--on-sticker);display:grid;place-items:center;z-index:1}
 .pick .perk{font-size:.75rem;color:var(--sub);line-height:1.4;padding:0 .125rem}
 
@@ -182,15 +205,14 @@ a{color:inherit}
 .thumb.lg .ico{width:2rem;height:2rem}
 
 /* 영수증 */
-.receipt{background:var(--surface);border-radius:1rem 1rem 0 0;padding:1rem 1.125rem 1.25rem;position:relative;border:1px solid var(--line);border-bottom:0;
-  -webkit-mask:radial-gradient(circle at .5rem 100%,transparent .45rem,#000 .5rem) bottom/1rem 100% repeat-x;
-          mask:radial-gradient(circle at .5rem 100%,transparent .45rem,#000 .5rem) bottom/1rem 100% repeat-x;padding-bottom:1.75rem}
+.receipt{display:flex;flex-direction:column}
+.rank-detail .receipt{background:var(--sunken);border-radius:1rem;padding:.75rem 1rem}
 .rline{display:flex;justify-content:space-between;gap:1rem;font-size:.875rem;padding:.3125rem 0}
 .rline span:first-child{color:var(--text2);min-width:0}
 .rline .mono{white-space:nowrap}
 .rline.off .mono{color:var(--save)}
 .rline.na span{color:var(--mute)}
-.rtotal{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.25rem 1rem;border-top:1.5px dashed var(--line-strong);margin-top:.5rem;padding-top:.75rem;font-weight:700}
+.rtotal{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.25rem 1rem;border-top:1px solid var(--line-strong);margin-top:.5rem;padding-top:.75rem;font-weight:700}
 .rtotal .mono{font-size:1.25rem}
 
 /* 순위 */
@@ -225,9 +247,9 @@ a{color:inherit}
 .wish-side{display:flex;flex-direction:column;align-items:flex-end;gap:.5rem;flex-shrink:0}
 
 /* 하단 탭 */
-.tabbar{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--line);padding:.25rem .5rem calc(env(safe-area-inset-bottom,0px) + .375rem)}
-.tabbar a{min-height:3.25rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;font-size:.6875rem;font-weight:500;color:var(--mute);text-decoration:none;position:relative;border-radius:.75rem}
-.tabbar a[aria-current=page]{color:var(--text);font-weight:700}
+.tabbar{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + .875rem);z-index:5;display:grid;grid-template-columns:repeat(4,1fr);margin:0 1.25rem calc(env(safe-area-inset-bottom,0px) + .875rem);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border:1px solid var(--line);border-radius:999px;padding:.25rem .5rem;box-shadow:var(--shadow)}
+.tabbar a{min-height:3.25rem;border-radius:999px !important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;font-size:.6875rem;font-weight:500;color:var(--mute);text-decoration:none;position:relative;border-radius:.75rem}
+.tabbar a[aria-current=page]{color:var(--gold-ink);font-weight:700}
 .tabbar a[aria-current=page] .ico{stroke-width:2.2}
 .tabbar .badge{top:.25rem;right:calc(50% - 1.375rem)}
 .cta-bar{position:sticky;bottom:0;z-index:5;padding:.75rem 1.25rem calc(env(safe-area-inset-bottom,0px) + .75rem);background:linear-gradient(to top,var(--bg) 70%,transparent)}
@@ -236,7 +258,7 @@ a{color:inherit}
 .msg{display:flex;gap:.875rem;padding:.875rem .75rem;margin:0 -.75rem;border-radius:1rem;text-decoration:none;color:var(--text);border:0;background:transparent;width:calc(100% + 1.5rem);text-align:left}
 .msg.unread{background:var(--surface)}
 .msg .mi{width:2.5rem;height:2.5rem;border-radius:.875rem;background:var(--sunken);display:grid;place-items:center;flex-shrink:0;color:var(--text2)}
-.msg .mi.goal{background:var(--sticker);color:var(--on-sticker)}
+.msg .mi.goal{background:var(--gold-bg);color:var(--gold-ink);box-shadow:inset 0 0 0 1px var(--gold-line)}
 .msg .dotu{width:.5rem;height:.5rem;border-radius:50%;background:var(--up);flex-shrink:0;margin-top:.375rem}
 
 /* 목표가 */
@@ -443,25 +465,29 @@ function viewHome() {
   const unread = INBOX.filter((m) => !S.read.has(m.id)).length;
   const stats = PRODUCTS.map((p) => ({ p, ...prodStats(p) }));
   const hero = stats.slice().sort((a, b) => (noCardLow(b.p) - b.b.final) / noCardLow(b.p) - (noCardLow(a.p) - a.b.final) / noCardLow(a.p))[0];
-  const heroSave = baseLow(hero.p) - hero.b.final;
+  const heroSave = hero.b.base + hero.b.ship - hero.b.final;
+  const m = S.mine, front = m[0] && CARD[m[0]];
+  const bk = (n, cls) => n && CARD[n] ? '<span class="bk ' + cls + '" style="background:linear-gradient(135deg,' + CARD[n].c[0] + ',' + CARD[n].c[1] + ')"></span>' : '';
+  const stack = front
+    ? '<a href="#" class="stack" data-act="go" data-arg="cards" aria-label="내 지갑 ' + m.length + '개 · 눌러서 편집">' + bk(m[2], 'bk1') + bk(m[1], 'bk2') +
+      '<span class="front"><span class="row" style="justify-content:space-between"><span class="chipg"></span><span class="lbl">' + (front.k === 'pay' ? 'PAY' : 'CARD') + '</span></span>' +
+      '<span class="row" style="justify-content:space-between;align-items:flex-end;gap:1rem"><span class="nm">' + esc(front.n) + '</span><span class="pk">' + esc(cardPerk(front).split(' · ').slice(0, 2).join(' · ')) + '</span></span></span></a>'
+    : '<a href="#" class="stack empty" data-act="go" data-arg="cards"><span class="front">' + ic('plus') + '카드·페이를 등록해 주세요</span></a>';
   return '<main class="screen">' +
-    '<div class="top"><div class="brand grow" aria-label="최저픽">최저<b>픽</b></div><a href="#" class="icon-btn" data-act="tab" data-arg="alerts" aria-label="가격알림 ' + unread + '개">' + ic('bell') + (unread ? '<span class="badge">' + unread + '</span>' : '') + '</a></div>' +
-    '<section class="sec"><h1 class="title">무엇을 사려고 하세요?</h1>' +
+    '<div class="top"><div class="brand grow" aria-label="최저픽">최저<b>픽</b></div><a href="#" class="icon-btn ring" data-act="tab" data-arg="alerts" aria-label="가격알림 ' + unread + '개">' + ic('bell') + (unread ? '<span class="badge">' + unread + '</span>' : '') + '</a></div>' +
+    '<section class="sec" style="gap:.375rem"><div class="eyebrow">내 지갑 · ' + m.length + '</div><h1 class="title">' + (m.length ? '내 카드로<br>가장 싼 곳을 찾았어요' : '카드를 등록하면<br>가장 싼 곳을 찾아드려요') + '</h1></section>' +
+    stack +
+    '<section class="sec">' +
       '<form class="search" data-form="search" role="search"><label for="q" class="sr">상품 검색</label>' + ic('search') +
       '<input id="q" name="q" enterkeyhint="search" autocomplete="off" placeholder="예) 에어팟 프로 2" value="' + esc(S.q) + '"><button class="btn primary" type="submit">검색</button></form>' +
       '<div class="chips">' + RECENT.map((r) => '<button class="chip" data-act="quick" data-arg="' + esc(r) + '">' + esc(r) + '</button>').join('') + '</div></section>' +
-    '<section class="sec" aria-label="오늘의 최저픽"><div class="sec-head"><h2 class="h2">오늘의 최저픽</h2><span class="cap">내 카드 ' + S.mine.length + '개 기준 · 예시 데이터</span></div>' +
-      '<a href="#" class="hero" data-act="product" data-arg="' + hero.p.id + '"><div class="row"><span class="sticker">최저</span><span class="hsub">' + esc(hero.p.cat) + '</span></div>' +
-      '<div><div style="font-size:1rem;font-weight:600">' + esc(hero.p.name) + '</div><div class="price mono">' + fmt(hero.b.final) + '<small>원</small></div></div>' +
-      '<div class="via"><span class="pill">' + STORES[hero.b.s] + '</span>' + (hero.b.best ? '<span>+</span><span class="pill">' + esc(hero.b.best.card) + '</span>' : '') + '</div>' +
-      '<div class="save-line">판매가 최저보다 ' + fmt(heroSave) + '원 싸요</div></a></section>' +
-    '<section class="sec"><div class="sec-head"><h2 class="h2">내 지갑</h2><button class="link" data-act="go" data-arg="cards">편집</button></div>' +
-      '<div class="wallet" role="list">' + S.mine.map((n) => '<div role="listitem" class="mini">' + plate(n) + '</div>').join('') +
-      '<a href="#" role="listitem" class="mini add" data-act="go" data-arg="cards"><span>' + ic('plus') + '</span>카드·페이 추가</a></div></section>' +
-    '<section class="sec"><div class="sec-head"><h2 class="h2">관심상품 가격 변동</h2><button class="link" data-act="tab" data-arg="wish">전체 보기</button></div>' +
-      '<div class="panel" style="padding:0 1rem"><div class="list">' + stats.slice(0, 4).map(({ p, b, h, delta }) =>
-        '<a href="#" class="item" data-act="product" data-arg="' + p.id + '"><span class="thumb">' + ic(p.icon) + '</span><span class="grow"><span class="nm" style="display:block">' + esc(p.name) + '</span><span class="via-line">' + dot(b.best && b.best.card) + STORES[b.s] + (b.best ? ' + ' + esc(b.best.card) : '') + '</span></span>' +
-        '<span class="pr"><b class="mono">' + fmt(b.final) + '</b>' + deltaTag(delta) + '</span></a>').join('') + '</div></div></section>' +
+    '<a href="#" class="today" data-act="product" data-arg="' + hero.p.id + '"><span class="row" style="justify-content:space-between;gap:1rem"><span class="eyebrow">오늘의 최저픽</span><span class="cap" style="text-align:right">' + esc(hero.p.name) + '</span></span>' +
+      '<span class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.25rem 1rem"><span class="mono big">' + fmt(hero.b.final) + '<small>원</small></span><span class="save-t" style="font-weight:700">−' + fmt(heroSave) + '</span></span>' +
+      '<span class="cap">' + STORES[hero.b.s] + (hero.b.best ? ' · ' + esc(hero.b.best.card) + '로 결제할 때' : '') + ' · 예시 데이터</span></a>' +
+    '<section class="sec"><div class="sec-head"><h2 class="eyebrow" style="margin:0">관심상품</h2><button class="link" data-act="tab" data-arg="wish">전체 보기</button></div>' +
+      '<div class="list hair">' + stats.slice(0, 4).map(({ p, b, delta }) =>
+        '<a href="#" class="item" data-act="product" data-arg="' + p.id + '"><span class="grow"><span class="nm" style="display:block;font-weight:500">' + esc(p.name) + '</span><span class="via-line">' + dot(b.best && b.best.card) + STORES[b.s] + (b.best ? ' · ' + esc(b.best.card) : '') + '</span></span>' +
+        '<span class="pr"><b class="mono" style="font-size:1.1875rem">' + fmt(b.final) + '</b><span class="' + (delta < 0 ? 'save-t' : delta > 0 ? 'up-t' : 'cap') + '" style="font-size:.75rem;font-weight:600">' + (delta < 0 ? '▼ ' + fmt(-delta) : delta > 0 ? '▲ ' + fmt(delta) : '변동 없음') + '</span></span></a>').join('') + '</div></section>' +
     '</main>' + tabbar('home');
 }
 
@@ -512,18 +538,17 @@ function viewProduct() {
     '<section class="row" style="align-items:flex-start;gap:1rem"><span class="thumb lg">' + ic(p.icon) + '</span><div class="grow"><div class="eyebrow">' + esc(p.cat) + ' · ' + p.offers.length + '곳 비교</div><h1 class="title" style="font-size:1.375rem">' + esc(p.name) + '</h1></div></section>' +
     '<section class="sec"><div class="chips">' + chip('coupon', '쿠폰') + chip('card', '카드할인') + chip('point', '적립') + '</div>' +
       '<div class="mine-line">' + (S.mine.length ? S.mine.map((n) => '<span>' + dot(n) + esc(n) + '</span>').join('') : '<span>등록한 카드 없음</span>') + '<button class="link" data-act="go" data-arg="cards">변경</button></div></section>' +
-    '<section class="sec" aria-label="가장 싼 조합"><div class="panel" style="overflow:hidden">' +
-      '<div class="pad" style="display:flex;flex-direction:column;gap:.5rem"><div class="row" style="justify-content:space-between"><span class="sticker">내 카드 최저</span><span class="cap">예시 데이터</span></div>' +
-      '<div style="font-weight:600">' + STORES[b.s] + (b.best ? ' <span style="color:var(--mute)">+</span> ' + esc(b.best.card) : '') + '</div>' +
-      '<div class="mono" style="font-size:2.25rem;font-weight:600;letter-spacing:-.03em;line-height:1.1">' + fmt(b.final) + '<span style="font-size:1rem;margin-left:.125rem">원</span></div>' +
-      (save > 0 ? '<div class="save-t" style="font-weight:600;font-size:.9375rem">판매가보다 ' + fmt(save) + '원 싸요</div>' : '') + '</div>' +
-      '<div style="padding:0 1rem;background:var(--sunken);padding-top:1rem">' + receipt(b, p) + '</div>' +
-      '<div class="pad cta2" style="background:var(--sunken)"><button class="btn" data-act="goal" data-arg="' + p.id + '">' + ic('bell', 'sm') + '가격 알림</button><a class="btn primary" href="#" data-act="buy">' + STORES[b.s] + '에서 구매</a></div>' +
-    '</div></section>' +
-    '<section class="sec"><div class="sec-head"><h2 class="h2">구매처 순위</h2><span class="cap">눌러서 계산 보기</span></div><div class="panel" style="padding:0 1rem"><div class="rank list">' +
+    '<section class="sec" aria-label="가장 싼 조합"><div class="luxe">' +
+      '<div class="row" style="justify-content:space-between"><span class="eyebrow">내 카드 최저</span>' + (b.best ? '<span class="dot" style="width:1.75rem;height:1.125rem;border-radius:.25rem;background:linear-gradient(135deg,' + CARD[b.best.card].c[0] + ',' + CARD[b.best.card].c[1] + ')"></span>' : '') + '</div>' +
+      '<div class="mono" style="font-size:2.75rem;line-height:1.05;letter-spacing:-.02em">' + fmt(b.final) + '<span style="font-size:1.125rem;margin-left:.1875rem">원</span></div>' +
+      '<div class="sub">' + STORES[b.s] + (b.best ? ' · ' + esc(b.best.card) : '') + ' · 예시 데이터</div>' +
+      (save > 0 ? '<div class="gold">판매가보다 ' + fmt(save) + '원 싸요</div>' : '') +
+      receipt(b, p) +
+    '</div><div class="cta2"><button class="btn pill" data-act="goal" data-arg="' + p.id + '">' + ic('bell', 'sm') + '가격 알림</button><a class="btn primary pill" href="#" data-act="buy">' + STORES[b.s] + '에서 구매</a></div></section>' +
+    '<section class="sec"><div class="sec-head"><h2 class="h2">구매처 순위</h2><span class="cap">눌러서 계산 보기</span></div><div class="rank list hair">' +
       r.map((o, i) => '<div><button class="rank-row' + (i === 0 ? ' first' : '') + '" data-act="open" data-arg="' + o.s + '" aria-expanded="' + (S.open === o.s) + '"><span class="rank-no">' + (i + 1) + '</span><span class="grow"><span class="row" style="justify-content:space-between;align-items:baseline;gap:.5rem"><span class="store">' + STORES[o.s] + '</span><b class="mono" style="font-size:1rem;white-space:nowrap">' + fmt(o.final) + '</b></span>' +
         '<span class="row" style="justify-content:space-between;align-items:baseline;gap:.5rem"><span class="via-line">' + (o.best ? dot(o.best.card) + esc(o.best.card) + ' −' + fmt(o.best.amt) : '카드 혜택 없음') + (o.coupon ? ' · 쿠폰 −' + fmt(o.coupon) : '') + '</span>' + (o.final < o.base ? '<s class="mono" style="font-size:.75rem;color:var(--mute);white-space:nowrap">' + fmt(o.base) + '</s>' : '') + '</span></span><span class="chev">' + ic('right', 'sm') + '</span></button>' +
-        (S.open === o.s ? '<div class="rank-detail">' + receipt(o, p) + '</div>' : '') + '</div>').join('') + '</div></div></section>' +
+        (S.open === o.s ? '<div class="rank-detail">' + receipt(o, p) + '</div>' : '') + '</div>').join('') + '</div></section>' +
     '<section class="sec"><div class="sec-head"><h2 class="h2">최저 실결제가 추이</h2><span class="cap">1년 최저 ' + fmt(Math.min(...h)) + '원</span></div>' +
       '<div class="seg" role="group" aria-label="기간">' + periods.map(([d, l]) => '<button data-act="period" data-arg="' + d + '" aria-pressed="' + (S.period === d) + '">' + l + '</button>').join('') + '</div>' +
       '<div class="panel pad" id="chart-wrap">' + chart(p, h) + '</div></section>' +
@@ -629,13 +654,13 @@ function viewSettings() {
   return '<main class="screen">' +
     '<div class="top"><h1 class="title grow">내 정보</h1></div>' +
     '<section class="panel" style="padding:0 1rem"><div class="list">' + row('내 카드 · 페이', '<span class="cap">' + S.mine.length + '개</span>', 'go', 'cards') + row('설정한 가격 알림', '<span class="cap">' + PRODUCTS.filter((p) => S.targets[p.id]).length + '개</span>', 'tab', 'alerts') + '</div></section>' +
-    '<section class="sec"><h2 class="h2">화면색</h2><div class="choice" role="group" aria-label="화면색">' + opts([['system', '기기 설정'], ['light', '밝게'], ['dark', '어둡게']], 'theme') + '</div>' + (set.theme === 'system' ? '<span class="cap">지금은 기기 설정에 따라 ' + (dark ? '어둡게' : '밝게') + ' 보여요.</span>' : '') + '</section>' +
-    '<section class="sec"><h2 class="h2">글자 크기</h2><div class="choice" role="group" aria-label="글자 크기">' + opts([['small', '작게'], ['normal', '보통'], ['large', '크게'], ['xlarge', '아주 크게']], 'size') + '</div>' +
+    '<section class="sec"><h2 class="h2">화면색</h2><div class="choice three" role="group" aria-label="화면색">' + opts([['system', '기기 설정'], ['light', '밝게'], ['dark', '어둡게']], 'theme') + '</div>' + (set.theme === 'system' ? '<span class="cap">지금은 기기 설정에 따라 ' + (dark ? '어둡게' : '밝게') + ' 보여요.</span>' : '') + '</section>' +
+    '<section class="sec"><h2 class="h2">글자 크기</h2><div class="choice four" role="group" aria-label="글자 크기">' + opts([['small', '작게'], ['normal', '보통'], ['large', '크게'], ['xlarge', '아주 크게']], 'size') + '</div>' +
       '<div class="panel pad" style="display:flex;flex-direction:column;gap:.375rem"><span class="eyebrow">미리보기</span><span style="line-height:1.55">에어팟 프로 2는 지금 <b>11번가 + 신한카드</b>로 <b class="mono save-t">295,000원</b></span><span class="cap">글자·버튼·사진이 함께 커지고 작아져요.</span></div></section>' +
     '<section class="sec"><h2 class="h2">저장된 정보</h2><span class="cap">내 카드와 화면 설정은 이 기기에만 저장돼요.</span>' +
       (S.asking ? '<div class="panel pad sec" role="alertdialog" aria-label="초기화 확인"><b style="font-size:.9375rem">내 카드와 화면 설정을 처음 상태로 되돌릴까요?</b><div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn grow" data-act="cancelreset">취소</button><button class="btn primary grow" data-act="doreset">초기화</button></div></div>'
         : '<button class="btn" data-act="askreset">저장된 정보 초기화</button>') + '</section>' +
-    '<section class="sec"><h2 class="h2">앱 정보</h2><div class="panel pad" style="display:flex;flex-direction:column;gap:.5rem"><div class="row" style="justify-content:space-between"><span class="cap">버전</span><span class="mono">0.2.0</span></div><div class="row" style="justify-content:space-between"><span class="cap">카드·페이 데이터</span><span>' + CARDS.length + '종 (예시)</span></div><span class="cap">화면 속 가격·혜택은 모두 예시 데이터예요.</span></div></section>' +
+    '<section class="sec"><h2 class="h2">앱 정보</h2><div class="panel pad" style="display:flex;flex-direction:column;gap:.5rem"><div class="row" style="justify-content:space-between"><span class="cap">버전</span><span class="mono">0.3.0</span></div><div class="row" style="justify-content:space-between"><span class="cap">카드·페이 데이터</span><span>' + CARDS.length + '종 (예시)</span></div><span class="cap">화면 속 가격·혜택은 모두 예시 데이터예요.</span></div></section>' +
     '<section class="sec"><h2 class="h2">이 기기</h2><span class="cap mono" id="device">' + deviceLine() + '</span></section>' +
     '</main>' + tabbar('settings');
 }
