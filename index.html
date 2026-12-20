@@ -7,6 +7,39 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="카드최저가">
+<script>
+// 설정(화면색·글자크기): 깜빡임 없이 먼저 적용하고, 읽을 때 검증해요.
+(function () {
+  var KEY = 'card-price-app-v1:settings';
+  var THEMES = ['system', 'light', 'dark'];
+  var SIZES = { small: 0.9, normal: 1, large: 1.15, xlarge: 1.3 };
+  function clean(v) {
+    var o = { theme: 'system', size: 'normal' };
+    if (v && typeof v === 'object') {
+      if (THEMES.indexOf(v.theme) >= 0) o.theme = v.theme;
+      if (typeof v.size === 'string' && Object.prototype.hasOwnProperty.call(SIZES, v.size)) o.size = v.size;
+    }
+    return o;
+  }
+  function load() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return clean(null); } }
+  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  var mq = null; try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch (e) {}
+  var cur = load();
+  function resolved(s) { return s.theme === 'system' ? (mq && mq.matches ? 'dark' : 'light') : s.theme; }
+  function apply(s) {
+    cur = s;
+    var r = resolved(s), h = document.documentElement;
+    h.setAttribute('data-theme', r); h.setAttribute('data-size', s.size);
+    var m = document.querySelector('meta[name=theme-color]');
+    if (m) m.setAttribute('content', r === 'dark' ? '#14161B' : '#2F5BEA');
+    try { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'theme', dark: r === 'dark' })); } catch (e) {}
+    if (window.CPA && window.CPA.onApply) window.CPA.onApply();
+  }
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (cur.theme === 'system') apply(cur); });
+  window.CPA = { THEMES: THEMES, SIZES: SIZES, KEY: KEY, clean: clean, load: load, save: save, apply: apply, get: function () { return cur; }, fs: function () { return SIZES[cur.size] || 1; } };
+  apply(cur);
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -14,28 +47,35 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;background:#E9EBF0}
+:root{--bg:#FFFFFF;--text:#16181D;--text2:#3A3F4B;--sub:#5B6170;--mute:#9AA0AC;--mute2:#656C79;--surface:#F4F6FA;--line:#E3E6EC;--line2:#EEF0F4;--line3:#DDE1E8;--track:#C9CDD6;--accent:#2F5BEA;--accent-solid:#2F5BEA;--accent-hover:#1E3FB0;--accent-bg:#EEF2FE;--accent-bg2:#F5F7FE;--strong:#16181D;--on-strong:#FFFFFF;--stage:#E9EBF0;color-scheme:light}
+:root[data-theme=dark]{--bg:#14161B;--text:#F2F3F5;--text2:#C9CDD6;--sub:#A3A9B6;--mute:#7C8392;--mute2:#8A91A0;--surface:#1E2128;--line:#2E333D;--line2:#262A32;--line3:#353A45;--track:#454B58;--accent:#7C99FF;--accent-solid:#2F5BEA;--accent-hover:#A3B8FF;--accent-bg:#1D2744;--accent-bg2:#181F36;--strong:#F2F3F5;--on-strong:#14161B;--stage:#0C0D10;color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--stage)}
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-#frame{width:390px;transform-origin:center center;height:844px;flex-shrink:0;transform-origin:center center;box-shadow:0 10px 40px rgba(22,24,29,.18);border-radius:28px;overflow:hidden;background:#fff}
+#frame{width:390px;color:var(--text);transform-origin:center center;height:844px;flex-shrink:0;transform-origin:center center;box-shadow:0 10px 40px rgba(22,24,29,.18);border-radius:28px;overflow:hidden;background:var(--bg)}
 #frame.phone{transform-origin:top left;border-radius:0;box-shadow:none;position:absolute;left:0;top:0}
 #frame.phone>div{height:100%!important}
-@media (max-width:599px){html,body{background:#fff}}
+@media (max-width:599px){html,body{background:var(--bg)}}
 body{margin:0}
 body{margin:0}
-a{color:#2F5BEA}a:hover{color:#1E3FB0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
 .num{font-variant-numeric:tabular-nums}
 body{margin:0}
-a{color:#2F5BEA}a:hover{color:#1E3FB0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
 .num{font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;accent-color:#2F5BEA;height:28px;margin:0}
+input[type=range]{width:100%;accent-color:var(--accent-solid);height:28px;margin:0}
 body{margin:0}
-a{color:#2F5BEA}a:hover{color:#1E3FB0}
-input::placeholder{color:#7A808C}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+input::placeholder{color:var(--mute2)}
+/* ── 크기 기준(한 곳): 누르는 칸은 화면 기준 40px 이상, 한국어는 낱말 단위로 줄바꿈 ── */
+#frame{word-break:keep-all;overflow-wrap:break-word}
+#frame button:not(.tg),#frame select,#frame a[href]{min-height:max(40px,calc(34px / var(--s,1)))}
+#frame .tg{position:relative}
+#frame .tg::after{content:'';position:absolute;left:-4px;right:-4px;top:-7px;bottom:-7px}
 </style>
 </head>
 <body>
 <div id="stage"><div id="frame"></div></div>
-<template id="t-App"><div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FFFFFF;font-family:'Noto Sans KR',system-ui,sans-serif;color:#16181D">
+<template id="t-App"><div style="width:100%;height:100%;position:relative;overflow:hidden;background:var(--bg);font-family:'Noto Sans KR',system-ui,sans-serif;color:var(--text)">
   <div ref="{{scrollRef}}" style="position:absolute;inset:0;overflow-y:auto;overflow-x:hidden">
     <sc-if value="{{is.home}}" hint-placeholder-val="{{ true }}">
       <dc-import name="A-Home" go="{{go}}" mine="{{mine}}" set-mine="{{setMine}}" hint-size="390px,844px"></dc-import>
@@ -55,65 +95,68 @@ input::placeholder{color:#7A808C}
     <sc-if value="{{is.alerts}}" hint-placeholder-val="{{ false }}">
       <dc-import name="AC-Alerts" go="{{go}}" mine="{{mine}}" set-mine="{{setMine}}" hint-size="390px,1320px"></dc-import>
     </sc-if>
+    <sc-if value="{{is.settings}}" hint-placeholder-val="{{ false }}">
+      <dc-import name="AC-Settings" go="{{go}}" mine="{{mine}}" set-mine="{{setMine}}" settings="{{settings}}" set-settings="{{setSettings}}" reset-all="{{resetAll}}" hint-size="390px,844px"></dc-import>
+    </sc-if>
     <sc-if value="{{is.cards}}" hint-placeholder-val="{{ false }}">
       <dc-import name="AC-Cards" go="{{go}}" mine="{{mine}}" set-mine="{{setMine}}" back="{{prev}}" hint-size="390px,844px"></dc-import>
     </sc-if>
   </div>
   <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
-    <div role="status" style="position:absolute;left:16px;right:16px;bottom:96px;background:#16181D;color:#FFFFFF;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5;pointer-events:none">내 카드: <b>{{mineText}}</b><br>모든 화면 가격에 바로 적용했어요</div>
+    <div role="status" style="position:absolute;left:16px;right:16px;bottom:96px;background:var(--strong);color:var(--on-strong);border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5;pointer-events:none">내 카드: <b>{{mineText}}</b><br>모든 화면 가격에 바로 적용했어요</div>
   </sc-if>
 </div></template>
-<template id="t-A-Home"><div style="width:390px;height:844px;box-sizing:border-box;background:#FFFFFF;color:#16181D;font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<template id="t-A-Home"><div style="width:100%;min-height:100%;box-sizing:border-box;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:hidden">
   <div style="flex:1;padding:20px 20px 0;display:flex;flex-direction:column;gap:22px;overflow-y:auto">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <div style="font-size:22px;font-weight:900;letter-spacing:-0.03em">최저<span style="color:{{accent}}">픽</span></div>
       <button aria-label="알림" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
       </button>
     </div>
 
     <div style="display:flex;flex-direction:column;gap:14px">
       <h1 style="margin:0;font-size:26px;font-weight:900;line-height:1.3;letter-spacing:-0.02em">무엇을 사고 싶으세요?</h1>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <label for="q" style="font-size:13px;color:#5B6170">상품명을 입력하면 실결제가로 비교해 드려요</label>
+        <label for="q" style="font-size:13px;color:var(--sub)">상품명을 입력하면 실결제가로 비교해 드려요</label>
         <div style="display:flex;gap:8px">
-          <div style="flex:1;display:flex;align-items:center;gap:8px;background:#F4F6FA;border-radius:14px;padding:0 14px;height:52px">
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input id="q" value="{{q}}" onChange="{{onQ}}" placeholder="예) 에어팟 프로 2" style="flex:1;border:0;background:transparent;font:inherit;font-size:16px;color:#16181D;outline:none;min-width:0">
-          </div>
-          <a href="{{nav.result.href}}" onClick="{{nav.result.click}}" style="height:52px;padding:0 18px;border-radius:14px;background:{{accent}};color:#FFFFFF;font-weight:700;font-size:16px;display:flex;align-items:center;text-decoration:none">검색</a>
+          <label style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:14px;padding:0 14px;min-height:52px;cursor:text">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q" value="{{q}}" onChange="{{onQ}}" placeholder="예) 에어팟 프로 2" style="flex:1;border:0;background:transparent;font:inherit;font-size:16px;color:var(--text);outline:none;min-width:0">
+          </label>
+          <a href="{{nav.result.href}}" onClick="{{nav.result.click}}" style="min-height:52px;flex-shrink:0;white-space:nowrap;padding:0 18px;border-radius:14px;background:var(--accent-solid);color:#FFFFFF;font-weight:700;font-size:16px;display:flex;align-items:center;text-decoration:none">검색</a>
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
         <sc-for list="{{recent}}" as="r" hint-placeholder-count="4">
-          <button onClick="{{r.pick}}" style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #E3E6EC;background:#FFFFFF;font:inherit;font-size:14px;color:#3A3F4B;cursor:pointer">{{r.label}}</button>
+          <button onClick="{{r.pick}}" style="height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--bg);font:inherit;font-size:14px;color:var(--text2);cursor:pointer">{{r.label}}</button>
         </sc-for>
       </div>
     </div>
 
-    <div style="background:#F4F6FA;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px">
+    <div style="background:var(--surface);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <div style="font-size:16px;font-weight:700">내 결제수단</div>
-        <span style="font-size:13px;color:#5B6170">할인 계산에 사용</span>
+        <span style="font-size:13px;color:var(--sub)">할인 계산에 사용</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <sc-for list="{{mineChips}}" as="m" hint-placeholder-count="2">
-          <span style="height:36px;padding:0 12px;border-radius:10px;background:#FFFFFF;border:1px solid #E3E6EC;display:flex;align-items:center;gap:8px;font-size:14px"><span style="width:20px;height:14px;border-radius:3px;background:{{m.chip}}"></span>{{m.name}}</span>
+          <span style="height:36px;padding:0 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;gap:8px;font-size:14px"><span style="width:20px;height:14px;border-radius:3px;background:{{m.chip}};box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)"></span>{{m.name}}</span>
         </sc-for>
-        <a href="{{nav.cards.href}}" onClick="{{nav.cards.click}}" style="height:36px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px dashed #9AA0AC;font-size:14px;color:#3A3F4B;display:flex;align-items:center;text-decoration:none">{{cardsLabel}}</a>
+        <a href="{{nav.cards.href}}" onClick="{{nav.cards.click}}" style="height:36px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px dashed var(--mute);font-size:14px;color:var(--text2);display:flex;align-items:center;text-decoration:none">{{cardsLabel}}</a>
       </div>
     </div>
 
     <div style="display:flex;flex-direction:column;gap:6px">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
         <div style="font-size:16px;font-weight:700">관심상품 가격 변동</div>
-        <span style="font-size:12px;color:#5B6170">내 카드 기준 · 예시 데이터</span>
+        <span style="font-size:12px;color:var(--sub)">내 카드 기준 · 예시 데이터</span>
       </div>
       <div style="display:flex;flex-direction:column">
         <sc-for list="{{wish}}" as="w" hint-placeholder-count="3">
-          <a href="{{w.href}}" onClick="{{w.click}}" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EEF0F4;color:#16181D;text-decoration:none">
-            <span style="width:44px;height:44px;border-radius:12px;background:#F4F6FA;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#3A3F4B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{w.icon}}"/></svg></span>
-            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">{{w.name}}</span><span style="font-size:13px;color:#5B6170">{{w.where}}</span></span>
+          <a href="{{w.href}}" onClick="{{w.click}}" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2);color:var(--text);text-decoration:none">
+            <span style="width:44px;height:44px;border-radius:12px;background:var(--surface);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text2)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{w.icon}}"/></svg></span>
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">{{w.name}}</span><span style="font-size:13px;color:var(--sub)">{{w.where}}</span></span>
             <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><b style="font-size:15px">{{w.price}}원</b><span style="font-size:12px;color:{{w.deltaColor}};font-weight:700">{{w.delta}}</span></span>
           </a>
         </sc-for>
@@ -121,81 +164,81 @@ input::placeholder{color:#7A808C}
     </div>
   </div>
 
-  <nav style="display:flex;border-top:1px solid #E3E6EC;background:#FFFFFF;padding:6px 8px 18px">
-    <a href="#" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;color:#16181D;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"/></svg>홈</a>
-    <a href="{{nav.wish.href}}" onClick="{{nav.wish.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6170;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg>관심상품</a>
-    <a href="{{nav.alerts.href}}" onClick="{{nav.alerts.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6170;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>가격알림</a>
-    <a href="#" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6170;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>내 정보</a>
+  <nav style="display:flex;border-top:1px solid var(--line);background:var(--bg);padding:6px 8px 18px;position:sticky;bottom:0;margin-top:auto;z-index:2">
+    <a href="#" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;color:var(--text);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"/></svg>홈</a>
+    <a href="{{nav.wish.href}}" onClick="{{nav.wish.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg>관심상품</a>
+    <a href="{{nav.alerts.href}}" onClick="{{nav.alerts.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>가격알림</a>
+    <a href="{{nav.settings.href}}" onClick="{{nav.settings.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>내 정보</a>
   </nav>
 </div></template>
-<template id="t-A-Result"><div style="width:390px;height:1820px;box-sizing:border-box;background:#FFFFFF;color:#16181D;font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
+<template id="t-A-Result"><div style="width:100%;min-height:100%;box-sizing:border-box;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
 
-  <div style="display:flex;align-items:center;gap:6px;padding:12px 12px 8px;border-bottom:1px solid #EEF0F4">
-    <a href="{{nav.home.href}}" onClick="{{nav.home.click}}" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
-    <div style="flex:1;height:42px;background:#F4F6FA;border-radius:12px;display:flex;align-items:center;padding:0 14px;font-size:15px">에어팟 프로 2 (USB-C)</div>
-    <button aria-label="관심상품 추가" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg></button>
+  <div style="display:flex;align-items:center;gap:6px;padding:12px 12px 8px;border-bottom:1px solid var(--line2)">
+    <a href="{{nav.home.href}}" onClick="{{nav.home.click}}" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div style="flex:1;height:42px;background:var(--surface);border-radius:12px;display:flex;align-items:center;padding:0 14px;font-size:15px">에어팟 프로 2 (USB-C)</div>
+    <button aria-label="관심상품 추가" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg></button>
   </div>
 
   <div style="padding:16px 20px 32px;display:flex;flex-direction:column;gap:24px">
     <div style="display:flex;flex-direction:column;gap:8px">
-      <div style="font-size:13px;color:#5B6170">가격에 포함할 혜택</div>
-      <div style="display:flex;gap:8px">
+      <div style="font-size:13px;color:var(--sub)">가격에 포함할 혜택</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
         <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
-          <button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" style="height:38px;padding:0 14px;border-radius:19px;border:1px solid {{c.bd}};background:{{c.bg}};color:{{c.fg}};font:inherit;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px">{{c.mark}} {{c.label}}</button>
+          <button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" style="white-space:nowrap;height:38px;padding:0 14px;border-radius:19px;border:1px solid {{c.bd}};background:{{c.bg}};color:{{c.fg}};font:inherit;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px">{{c.mark}} {{c.label}}</button>
         </sc-for>
       </div>
-      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:#3A3F4B">
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:var(--text2)">
         <sc-for list="{{mineChips}}" as="m" hint-placeholder-count="2">
-          <span style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:10px;border-radius:2px;background:{{m.chip}}"></span>{{m.name}}</span>
+          <span style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:10px;border-radius:2px;background:{{m.chip}};box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)"></span>{{m.name}}</span>
         </sc-for>
-        <span style="color:#5B6170">{{mineSuffix}}</span>
-        <a href="{{nav.cards.href}}" onClick="{{nav.cards.click}}" style="margin-left:auto;font-weight:700;text-decoration:none;white-space:nowrap">내 카드 변경</a>
+        <span style="color:var(--sub)">{{mineSuffix}}</span>
+        <a href="{{nav.cards.href}}" onClick="{{nav.cards.click}}" style="margin-left:auto;font-weight:700;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center">내 카드 변경</a>
       </div>
     </div>
 
     <div style="border:2px solid {{accent}};border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="background:{{accent}};color:#FFFFFF;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px">내 카드 추천 구매처</span>
-        <span style="font-size:12px;color:#5B6170">예시 데이터</span>
+        <span style="background:var(--accent-solid);color:#FFFFFF;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px">내 카드 추천 구매처</span>
+        <span style="font-size:12px;color:var(--sub)">예시 데이터</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:2px">
-        <div style="font-size:16px;font-weight:700">{{best.name}} <span style="font-weight:400;color:#5B6170">+</span> <span style="color:{{accent}}">{{best.card}}</span> <span style="font-weight:400;color:#5B6170;font-size:13px">· {{best.seller}}</span></div>
+        <div style="font-size:16px;font-weight:700">{{best.name}} <span style="font-weight:400;color:var(--sub)">+</span> <span style="color:{{accent}}">{{best.card}}</span> <span style="font-weight:400;color:var(--sub);font-size:13px">· {{best.seller}}</span></div>
         <div class="num" style="font-size:34px;font-weight:900;letter-spacing:-0.02em">{{best.finalText}}<span style="font-size:18px;font-weight:700">원</span></div>
         <div style="font-size:14px;color:{{accent}};font-weight:700">판매가보다 {{best.saveText}}원 저렴</div>
       </div>
-      <div style="background:#F4F6FA;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:14px">
+      <div style="background:var(--surface);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:14px">
         <sc-for list="{{best.rows}}" as="r" hint-placeholder-count="5">
           <div style="display:flex;justify-content:space-between;color:{{r.color}}"><span>{{r.label}}</span><span class="num">{{r.value}}</span></div>
         </sc-for>
       </div>
       <div style="display:flex;gap:8px">
         <a href="{{nav.detail.href}}" onClick="{{nav.detail.click}}" style="flex:1;height:52px;border-radius:14px;border:1.5px solid {{accent}};color:{{accent}};font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none">상세 보기</a>
-        <a href="#" style="flex:1.6;height:52px;border-radius:14px;background:{{accent}};color:#FFFFFF;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none">{{best.name}}에서 구매</a>
+        <a href="#" style="flex:1.6;height:52px;border-radius:14px;background:var(--accent-solid);color:#FFFFFF;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none">{{best.name}}에서 구매</a>
       </div>
     </div>
 
     <div style="display:flex;flex-direction:column;gap:4px">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
         <h2 style="margin:0;font-size:18px;font-weight:900">실결제가 순위</h2>
-        <span style="font-size:12px;color:#5B6170">{{count}}곳 비교 · 누르면 상세</span>
+        <span style="font-size:12px;color:var(--sub)">{{count}}곳 비교 · 누르면 상세</span>
       </div>
       <sc-for list="{{list}}" as="s" hint-placeholder-count="6">
-        <a href="{{s.href}}" onClick="{{s.click}}" aria-label="{{s.name}} 상세 보기" style="display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #EEF0F4;align-items:flex-start;color:#16181D;text-decoration:none">
+        <a href="{{s.href}}" onClick="{{s.click}}" aria-label="{{s.name}} 상세 보기" style="display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line2);align-items:flex-start;color:var(--text);text-decoration:none">
           <div class="num" style="width:16px;font-size:15px;font-weight:900;color:{{s.rankColor}};padding-top:10px">{{s.rank}}</div>
-          <div style="width:40px;height:40px;border-radius:10px;background:#F4F6FA;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#3A3F4B;flex-shrink:0">{{s.initial}}</div>
+          <div style="width:40px;height:40px;border-radius:10px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:var(--text2);flex-shrink:0">{{s.initial}}</div>
           <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
             <div style="font-size:15px;font-weight:700">{{s.name}}</div>
             <div style="display:flex;flex-wrap:wrap;gap:4px">
               <sc-for list="{{s.tags}}" as="t" hint-placeholder-count="2">
-                <span style="font-size:11px;color:#3A3F4B;background:#F4F6FA;border-radius:6px;padding:3px 6px">{{t}}</span>
+                <span style="font-size:11px;color:var(--text2);background:var(--surface);border-radius:6px;padding:3px 6px">{{t}}</span>
               </sc-for>
             </div>
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0">
             <b class="num" style="font-size:16px">{{s.finalText}}원</b>
-            <span class="num" style="font-size:12px;color:#5B6170;text-decoration:line-through">{{s.priceText}}</span>
+            <span class="num" style="font-size:12px;color:var(--sub);text-decoration:line-through">{{s.priceText}}</span>
           </div>
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#9AA0AC" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;margin-top:12px"><path d="m9 5 7 7-7 7"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--mute)" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;margin-top:12px"><path d="m9 5 7 7-7 7"/></svg>
         </a>
       </sc-for>
     </div>
@@ -203,107 +246,107 @@ input::placeholder{color:#7A808C}
     <div style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
         <h2 style="margin:0;font-size:18px;font-weight:900">최저 실결제가 추이</h2>
-        <span style="font-size:12px;color:#5B6170">예시 데이터</span>
+        <span style="font-size:12px;color:var(--sub)">예시 데이터</span>
       </div>
-      <div style="display:flex;gap:4px;background:#F4F6FA;border-radius:12px;padding:4px">
+      <div style="display:flex;gap:4px;background:var(--surface);border-radius:12px;padding:4px">
         <sc-for list="{{periods}}" as="p" hint-placeholder-count="6">
           <button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="flex:1;height:36px;border:0;border-radius:9px;background:{{p.bg}};color:{{p.fg}};font:inherit;font-size:13px;font-weight:700;cursor:pointer">{{p.label}}</button>
         </sc-for>
       </div>
-      <div style="position:relative;height:190px">
-        <svg width="350" height="190" viewBox="0 0 350 190" role="img" aria-label="{{chart.aria}}" style="display:block">
-          <line x1="0" x2="350" y1="{{chart.yMin}}" y2="{{chart.yMin}}" stroke="#E3E6EC" stroke-dasharray="3 4"></line>
-          <line x1="0" x2="350" y1="{{chart.yMax}}" y2="{{chart.yMax}}" stroke="#E3E6EC" stroke-dasharray="3 4"></line>
+      <div style="position:relative;aspect-ratio:350/190">
+        <svg width="350" height="190" viewBox="0 0 350 190" role="img" aria-label="{{chart.aria}}" style="display:block;width:100%;height:auto">
+          <line x1="0" x2="350" y1="{{chart.yMin}}" y2="{{chart.yMin}}" stroke="var(--line)" stroke-dasharray="3 4"></line>
+          <line x1="0" x2="350" y1="{{chart.yMax}}" y2="{{chart.yMax}}" stroke="var(--line)" stroke-dasharray="3 4"></line>
           <path d="{{chart.area}}" fill="{{accent}}" fill-opacity="0.08"></path>
           <path d="{{chart.line}}" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
-          <circle cx="{{chart.minX}}" cy="{{chart.minY}}" r="4" fill="#FFFFFF" stroke="{{accent}}" stroke-width="2"></circle>
-          <circle cx="{{chart.endX}}" cy="{{chart.endY}}" r="5" fill="{{accent}}" stroke="#FFFFFF" stroke-width="2"></circle>
+          <circle cx="{{chart.minX}}" cy="{{chart.minY}}" r="4" fill="var(--bg)" stroke="{{accent}}" stroke-width="2"></circle>
+          <circle cx="{{chart.endX}}" cy="{{chart.endY}}" r="5" fill="{{accent}}" stroke="var(--bg)" stroke-width="2"></circle>
           <sc-if value="{{hov.show}}" hint-placeholder-val="{{ false }}">
-            <line x1="{{hov.x}}" x2="{{hov.x}}" y1="8" y2="170" stroke="#16181D" stroke-width="1"></line>
-            <circle cx="{{hov.x}}" cy="{{hov.y}}" r="5" fill="#16181D" stroke="#FFFFFF" stroke-width="2"></circle>
+            <line x1="{{hov.x}}" x2="{{hov.x}}" y1="8" y2="170" stroke="var(--text)" stroke-width="1"></line>
+            <circle cx="{{hov.x}}" cy="{{hov.y}}" r="5" fill="var(--strong)" stroke="var(--bg)" stroke-width="2"></circle>
           </sc-if>
         </svg>
-        <div style="position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;font-size:11px;color:#5B6170"><span>{{chart.startLabel}}</span><span>오늘</span></div>
-        <div onMouseMove="{{onMove}}" onMouseLeave="{{onLeave}}" onClick="{{onMove}}" style="position:absolute;left:0;top:0;width:350px;height:172px;cursor:crosshair"></div>
+        <div style="position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;font-size:11px;color:var(--sub)"><span>{{chart.startLabel}}</span><span>오늘</span></div>
+        <div onMouseMove="{{onMove}}" onMouseLeave="{{onLeave}}" onClick="{{onMove}}" style="position:absolute;left:0;top:0;width:100%;height:90.5%;cursor:crosshair"></div>
         <sc-if value="{{hov.show}}" hint-placeholder-val="{{ false }}">
-          <div style="position:absolute;top:-6px;left:{{hov.tipLeft}}px;width:108px;background:#16181D;color:#FFFFFF;border-radius:8px;padding:6px 8px;font-size:12px;pointer-events:none;display:flex;flex-direction:column;gap:1px">
-            <span style="color:#C9CDD6">{{hov.date}}</span><b class="num">{{hov.price}}원</b>
+          <div style="position:absolute;top:-6px;left:min(calc({{hov.tipLeft}} * 100% / 350),calc(100% - 108px));width:108px;background:var(--strong);color:var(--on-strong);border-radius:8px;padding:6px 8px;font-size:12px;pointer-events:none;display:flex;flex-direction:column;gap:1px">
+            <span style="color:var(--track)">{{hov.date}}</span><b class="num">{{hov.price}}원</b>
           </div>
         </sc-if>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
-        <div style="background:#F4F6FA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6170">기간 최저</span><b class="num" style="font-size:15px">{{chart.minText}}</b></div>
-        <div style="background:#F4F6FA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6170">평균</span><b class="num" style="font-size:15px">{{chart.avgText}}</b></div>
-        <div style="background:#F4F6FA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6170">기간 최고</span><b class="num" style="font-size:15px">{{chart.maxText}}</b></div>
+        <div style="background:var(--surface);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--sub)">기간 최저</span><b class="num" style="font-size:15px">{{chart.minText}}</b></div>
+        <div style="background:var(--surface);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--sub)">평균</span><b class="num" style="font-size:15px">{{chart.avgText}}</b></div>
+        <div style="background:var(--surface);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--sub)">기간 최고</span><b class="num" style="font-size:15px">{{chart.maxText}}</b></div>
       </div>
-      <div style="font-size:14px;line-height:1.55;color:#3A3F4B">지금 가격은 이 기간 평균보다 <b style="color:{{accent}}">{{chart.vsAvg}}</b> 수준이에요.</div>
+      <div style="font-size:14px;line-height:1.55;color:var(--text2)">지금 가격은 이 기간 평균보다 <b style="color:{{accent}}">{{chart.vsAvg}}</b> 수준이에요.</div>
     </div>
 
-    <a href="{{nav.alert.href}}" onClick="{{nav.alert.click}}" style="height:52px;box-sizing:border-box;border-radius:14px;border:1.5px solid #16181D;background:#FFFFFF;font-size:16px;font-weight:700;color:#16181D;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px">
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>목표가 알림 받기
+    <a href="{{nav.alert.href}}" onClick="{{nav.alert.click}}" style="height:52px;box-sizing:border-box;border-radius:14px;border:1.5px solid var(--text);background:var(--bg);font-size:16px;font-weight:700;color:var(--text);text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>목표가 알림 받기
     </a>
   </div>
 </div></template>
-<template id="t-AC-Detail"><div style="width:390px;height:1900px;box-sizing:border-box;background:#FFFFFF;color:#16181D;font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
+<template id="t-AC-Detail"><div style="width:100%;min-height:100%;box-sizing:border-box;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
 
   <div style="display:flex;align-items:center;gap:4px;padding:12px 12px 4px">
-    <a href="{{nav.result.href}}" onClick="{{nav.result.click}}" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <a href="{{nav.result.href}}" onClick="{{nav.result.click}}" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
     <div style="flex:1;font-size:16px;font-weight:700">상품 상세</div>
-    <button aria-label="공유" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 14v6h14v-6"/></svg></button>
+    <button aria-label="공유" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 14v6h14v-6"/></svg></button>
     <button aria-label="관심상품에서 빼기" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="{{accent}}" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg></button>
   </div>
 
   <div style="padding:4px 20px 32px;display:flex;flex-direction:column;gap:24px">
 
     <div style="display:flex;gap:16px;align-items:center">
-      <div style="width:96px;height:96px;border-radius:20px;background:#F4F6FA;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-        <svg width="48" height="48" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#3A3F4B" stroke-width="1.5" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>
+      <div style="width:96px;height:96px;border-radius:20px;background:var(--surface);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="48" height="48" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text2)" stroke-width="1.5" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
         <h1 style="margin:0;font-size:20px;font-weight:900;line-height:1.3">에어팟 프로 2 (USB-C)</h1>
-        <div style="font-size:13px;color:#5B6170">6곳 비교 · 오늘 09:00 기준 · 예시 데이터</div>
-        <div style="display:flex;gap:6px"><span style="font-size:12px;background:#EEF2FE;color:#1E3FB0;border-radius:6px;padding:3px 8px;font-weight:700">관심상품</span><span style="font-size:12px;background:#EEF2FE;color:#1E3FB0;border-radius:6px;padding:3px 8px;font-weight:700">알림 켜짐</span></div>
+        <div style="font-size:13px;color:var(--sub)">6곳 비교 · 오늘 09:00 기준 · 예시 데이터</div>
+        <div style="display:flex;gap:6px"><span style="font-size:12px;background:var(--accent-bg);color:var(--accent-hover);border-radius:6px;padding:3px 8px;font-weight:700">관심상품</span><span style="font-size:12px;background:var(--accent-bg);color:var(--accent-hover);border-radius:6px;padding:3px 8px;font-weight:700">알림 켜짐</span></div>
       </div>
     </div>
 
     <div style="display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
         <h2 style="margin:0;font-size:16px;font-weight:900">내 카드·페이로 계산</h2>
-        <a href="{{nav.cards.href}}" onClick="{{nav.cards.click}}" style="font-size:13px;font-weight:700;text-decoration:none">모든 화면에 적용 · 관리</a>
+        <a href="{{nav.cards.href}}" onClick="{{nav.cards.click}}" style="font-size:13px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center">모든 화면에 적용 · 관리</a>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
         <sc-for list="{{cards}}" as="c" hint-placeholder-count="5">
-          <button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" style="height:40px;padding:0 12px;border-radius:12px;border:1.5px solid {{c.bd}};background:{{c.bg}};color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:7px">
-            <span style="width:18px;height:12px;border-radius:3px;background:{{c.chip}}"></span>{{c.name}}
+          <button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" style="white-space:nowrap;height:40px;padding:0 12px;border-radius:12px;border:1.5px solid {{c.bd}};background:{{c.bg}};color:var(--text);font:inherit;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:7px">
+            <span style="width:18px;height:12px;border-radius:3px;background:{{c.chip}};box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)"></span>{{c.name}}
           </button>
         </sc-for>
       </div>
-      <div style="display:flex;gap:6px">
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
         <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
-          <button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" style="height:34px;padding:0 12px;border-radius:17px;border:1px solid {{c.bd}};background:{{c.bg}};color:{{c.fg}};font:inherit;font-size:13px;font-weight:500;cursor:pointer">{{c.mark}} {{c.label}}</button>
+          <button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" style="white-space:nowrap;height:34px;padding:0 12px;border-radius:17px;border:1px solid {{c.bd}};background:{{c.bg}};color:{{c.fg}};font:inherit;font-size:13px;font-weight:500;cursor:pointer">{{c.mark}} {{c.label}}</button>
         </sc-for>
       </div>
     </div>
 
     <div style="border:2px solid {{accent}};border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="background:{{accent}};color:#FFFFFF;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px">내 카드 최적 조합</span>
-        <span style="font-size:12px;color:#5B6170">혜택 {{best.until}}</span>
+        <span style="background:var(--accent-solid);color:#FFFFFF;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px">내 카드 최적 조합</span>
+        <span style="font-size:12px;color:var(--sub)">혜택 {{best.until}}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:4px">
-        <div style="font-size:17px;font-weight:700;line-height:1.4">{{best.store}} <span style="color:#5B6170;font-weight:400">+</span> <span style="color:{{accent}}">{{best.card}}</span></div>
+        <div style="font-size:17px;font-weight:700;line-height:1.4">{{best.store}} <span style="color:var(--sub);font-weight:400">+</span> <span style="color:{{accent}}">{{best.card}}</span></div>
         <div class="num" style="font-size:36px;font-weight:900;letter-spacing:-0.02em;line-height:1.15">{{best.finalText}}<span style="font-size:18px;font-weight:700">원</span></div>
-        <div style="font-size:14px;color:#3A3F4B">카드 혜택 없이 사는 것보다 <b style="color:{{accent}}">{{best.saveText}}원</b> 절약</div>
+        <div style="font-size:14px;color:var(--text2)">카드 혜택 없이 사는 것보다 <b style="color:{{accent}}">{{best.saveText}}원</b> 절약</div>
       </div>
-      <div style="background:#F4F6FA;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:14px">
+      <div style="background:var(--surface);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:14px">
         <sc-for list="{{best.rows}}" as="r" hint-placeholder-count="5">
           <div style="display:flex;justify-content:space-between;gap:12px;color:{{r.color}}"><span>{{r.label}}</span><span class="num" style="text-align:right">{{r.value}}</span></div>
         </sc-for>
-        <div style="border-top:1px solid #DDE1E8;padding-top:8px;display:flex;justify-content:space-between;font-weight:700"><span>실결제가</span><span class="num">{{best.finalText}}원</span></div>
+        <div style="border-top:1px solid var(--line3);padding-top:8px;display:flex;justify-content:space-between;font-weight:700"><span>실결제가</span><span class="num">{{best.finalText}}원</span></div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px">
         <sc-for list="{{best.tags}}" as="t" hint-placeholder-count="3">
-          <span style="font-size:12px;color:#3A3F4B;border:1px solid #DDE1E8;border-radius:6px;padding:3px 8px">{{t}}</span>
+          <span style="font-size:12px;color:var(--text2);border:1px solid var(--line3);border-radius:6px;padding:3px 8px">{{t}}</span>
         </sc-for>
       </div>
     </div>
@@ -311,24 +354,24 @@ input::placeholder{color:#7A808C}
     <div style="display:flex;flex-direction:column;gap:2px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:6px">
         <h2 style="margin:0;font-size:18px;font-weight:900">쇼핑몰별 혜택 비교</h2>
-        <span style="font-size:12px;color:#5B6170">눌러서 계산 보기</span>
+        <span style="font-size:12px;color:var(--sub)">눌러서 계산 보기</span>
       </div>
       <sc-for list="{{list}}" as="s" hint-placeholder-count="6">
-        <div style="border-bottom:1px solid #EEF0F4">
-          <button onClick="{{s.toggle}}" aria-expanded="{{s.open}}" style="width:100%;display:flex;align-items:center;gap:12px;padding:14px 0;border:0;background:transparent;font:inherit;color:#16181D;text-align:left;cursor:pointer">
+        <div style="border-bottom:1px solid var(--line2)">
+          <button onClick="{{s.toggle}}" aria-expanded="{{s.open}}" style="width:100%;display:flex;align-items:center;gap:12px;padding:14px 0;border:0;background:transparent;font:inherit;color:var(--text);text-align:left;cursor:pointer">
             <span class="num" style="width:16px;font-size:15px;font-weight:900;color:{{s.rankColor}}">{{s.rank}}</span>
             <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
               <b style="font-size:15px">{{s.name}}</b>
-              <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:#5B6170"><span style="width:14px;height:10px;border-radius:2px;background:{{s.chip}}"></span>{{s.how}}</span>
+              <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)"><span style="width:14px;height:10px;border-radius:2px;background:{{s.chip}};box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)"></span>{{s.how}}</span>
             </span>
             <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px">
               <b class="num" style="font-size:16px">{{s.finalText}}원</b>
-              <span class="num" style="font-size:12px;color:#5B6170">{{s.diff}}</span>
+              <span class="num" style="font-size:12px;color:var(--sub)">{{s.diff}}</span>
             </span>
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round" style="transform:rotate({{s.rot}}deg)"><path d="m6 9 6 6 6-6"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" style="transform:rotate({{s.rot}}deg)"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <sc-if value="{{s.open}}" hint-placeholder-val="{{ false }}">
-            <div style="margin:0 0 14px 28px;background:#F4F6FA;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px">
+            <div style="margin:0 0 14px 28px;background:var(--surface);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px">
               <sc-for list="{{s.rows}}" as="r" hint-placeholder-count="5">
                 <div style="display:flex;justify-content:space-between;gap:12px;color:{{r.color}}"><span>{{r.label}}</span><span class="num">{{r.value}}</span></div>
               </sc-for>
@@ -342,119 +385,119 @@ input::placeholder{color:#7A808C}
     <div style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
         <h2 style="margin:0;font-size:18px;font-weight:900">내 카드 실결제가 추이</h2>
-        <span style="font-size:12px;color:#5B6170">예시 데이터</span>
+        <span style="font-size:12px;color:var(--sub)">예시 데이터</span>
       </div>
-      <div style="display:flex;gap:4px;background:#F4F6FA;border-radius:12px;padding:4px">
+      <div style="display:flex;gap:4px;background:var(--surface);border-radius:12px;padding:4px">
         <sc-for list="{{periods}}" as="p" hint-placeholder-count="6">
           <button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="flex:1;height:36px;border:0;border-radius:9px;background:{{p.bg}};color:{{p.fg}};font:inherit;font-size:13px;font-weight:700;cursor:pointer">{{p.label}}</button>
         </sc-for>
       </div>
-      <div style="position:relative;height:200px">
-        <svg width="350" height="200" viewBox="0 0 350 200" role="img" aria-label="{{chart.aria}}" style="display:block">
+      <div style="position:relative;aspect-ratio:350/200">
+        <svg width="350" height="200" viewBox="0 0 350 200" role="img" aria-label="{{chart.aria}}" style="display:block;width:100%;height:auto">
           <path d="{{chart.area}}" fill="{{accent}}" fill-opacity="0.08"></path>
-          <line x1="0" x2="350" y1="{{chart.targetY}}" y2="{{chart.targetY}}" stroke="#16181D" stroke-width="1.5" stroke-dasharray="5 4"></line>
+          <line x1="0" x2="350" y1="{{chart.targetY}}" y2="{{chart.targetY}}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="5 4"></line>
           <path d="{{chart.line}}" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
-          <circle cx="{{chart.endX}}" cy="{{chart.endY}}" r="5" fill="{{accent}}" stroke="#FFFFFF" stroke-width="2"></circle>
+          <circle cx="{{chart.endX}}" cy="{{chart.endY}}" r="5" fill="{{accent}}" stroke="var(--bg)" stroke-width="2"></circle>
           <sc-if value="{{hov.show}}" hint-placeholder-val="{{ false }}">
-            <line x1="{{hov.x}}" x2="{{hov.x}}" y1="8" y2="180" stroke="#16181D" stroke-width="1"></line>
-            <circle cx="{{hov.x}}" cy="{{hov.y}}" r="5" fill="#16181D" stroke="#FFFFFF" stroke-width="2"></circle>
+            <line x1="{{hov.x}}" x2="{{hov.x}}" y1="8" y2="180" stroke="var(--text)" stroke-width="1"></line>
+            <circle cx="{{hov.x}}" cy="{{hov.y}}" r="5" fill="var(--strong)" stroke="var(--bg)" stroke-width="2"></circle>
           </sc-if>
         </svg>
-        <div class="num" style="position:absolute;left:0;top:{{chart.targetLabelTop}}px;font-size:11px;font-weight:700;color:#16181D;background:#FFFFFF;padding:0 4px 0 0">목표가 {{chart.targetText}}</div>
-        <div style="position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;font-size:11px;color:#5B6170"><span>{{chart.startLabel}}</span><span>오늘</span></div>
-        <div onMouseMove="{{onMove}}" onMouseLeave="{{onLeave}}" onClick="{{onMove}}" style="position:absolute;left:0;top:0;width:350px;height:182px;cursor:crosshair"></div>
+        <div class="num" style="position:absolute;left:0;top:{{chart.targetLabelTop}}px;font-size:11px;font-weight:700;color:var(--text);background:var(--bg);padding:0 4px 0 0">목표가 {{chart.targetText}}</div>
+        <div style="position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;font-size:11px;color:var(--sub)"><span>{{chart.startLabel}}</span><span>오늘</span></div>
+        <div onMouseMove="{{onMove}}" onMouseLeave="{{onLeave}}" onClick="{{onMove}}" style="position:absolute;left:0;top:0;width:100%;height:91%;cursor:crosshair"></div>
         <sc-if value="{{hov.show}}" hint-placeholder-val="{{ false }}">
-          <div style="position:absolute;top:-6px;left:{{hov.tipLeft}}px;width:108px;background:#16181D;color:#FFFFFF;border-radius:8px;padding:6px 8px;font-size:12px;pointer-events:none;display:flex;flex-direction:column;gap:1px">
-            <span style="color:#C9CDD6">{{hov.date}}</span><b class="num">{{hov.price}}원</b>
+          <div style="position:absolute;top:-6px;left:min(calc({{hov.tipLeft}} * 100% / 350),calc(100% - 108px));width:108px;background:var(--strong);color:var(--on-strong);border-radius:8px;padding:6px 8px;font-size:12px;pointer-events:none;display:flex;flex-direction:column;gap:1px">
+            <span style="color:var(--track)">{{hov.date}}</span><b class="num">{{hov.price}}원</b>
           </div>
         </sc-if>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
-        <div style="background:#F4F6FA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6170">기간 최저</span><b class="num" style="font-size:15px">{{chart.minText}}</b></div>
-        <div style="background:#F4F6FA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6170">평균</span><b class="num" style="font-size:15px">{{chart.avgText}}</b></div>
-        <div style="background:#F4F6FA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6170">기간 최고</span><b class="num" style="font-size:15px">{{chart.maxText}}</b></div>
+        <div style="background:var(--surface);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--sub)">기간 최저</span><b class="num" style="font-size:15px">{{chart.minText}}</b></div>
+        <div style="background:var(--surface);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--sub)">평균</span><b class="num" style="font-size:15px">{{chart.avgText}}</b></div>
+        <div style="background:var(--surface);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--sub)">기간 최고</span><b class="num" style="font-size:15px">{{chart.maxText}}</b></div>
       </div>
-      <div style="background:#EEF2FE;border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1E3FB0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>
-        <div style="font-size:14px;line-height:1.55;color:#16181D">{{chart.advice}}</div>
+      <div style="background:var(--accent-bg);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--accent-hover)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>
+        <div style="font-size:14px;line-height:1.55;color:var(--text)">{{chart.advice}}</div>
       </div>
     </div>
 
     <div style="display:flex;gap:8px">
-      <a href="{{nav.alert.href}}" onClick="{{nav.alert.click}}" style="flex:1;height:54px;border-radius:14px;border:1.5px solid #16181D;color:#16181D;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none">
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>알림 설정
+      <a href="{{nav.alert.href}}" onClick="{{nav.alert.click}}" style="flex:1;height:54px;border-radius:14px;border:1.5px solid var(--text);color:var(--text);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>알림 설정
       </a>
-      <a href="#" style="flex:1.6;height:54px;border-radius:14px;background:{{accent}};color:#FFFFFF;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none">{{best.store}}에서 구매</a>
+      <a href="#" style="flex:1.6;height:54px;border-radius:14px;background:var(--accent-solid);color:#FFFFFF;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none">{{best.store}}에서 구매</a>
     </div>
   </div>
 </div></template>
-<template id="t-AC-Alert"><div style="width:390px;height:1900px;box-sizing:border-box;background:#FFFFFF;color:#16181D;font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
+<template id="t-AC-Alert"><div style="width:100%;min-height:100%;box-sizing:border-box;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
 
   <div style="display:flex;align-items:center;gap:4px;padding:12px 12px 4px">
-    <a href="{{nav.detail.href}}" onClick="{{nav.detail.click}}" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <a href="{{nav.detail.href}}" onClick="{{nav.detail.click}}" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
     <h1 style="flex:1;margin:0;font-size:17px;font-weight:700">가격 알림 설정</h1>
   </div>
 
   <div style="padding:8px 20px 32px;display:flex;flex-direction:column;gap:26px">
 
-    <div style="display:flex;gap:14px;align-items:center;background:#F4F6FA;border-radius:16px;padding:14px">
-      <div style="width:52px;height:52px;border-radius:14px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#3A3F4B" stroke-width="1.6" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></div>
+    <div style="display:flex;gap:14px;align-items:center;background:var(--surface);border-radius:16px;padding:14px">
+      <div style="width:52px;height:52px;border-radius:14px;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text2)" stroke-width="1.6" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></div>
       <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
         <b style="font-size:15px">에어팟 프로 2 (USB-C)</b>
-        <span style="font-size:13px;color:#3A3F4B">지금 {{base.short}} <b class="num">{{base.valueText}}원</b></span>
-        <span style="font-size:12px;color:#5B6170">{{base.note}} · 예시 데이터</span>
+        <span style="font-size:13px;color:var(--text2)">지금 {{base.short}} <b class="num">{{base.valueText}}원</b></span>
+        <span style="font-size:12px;color:var(--sub)">{{base.note}} · 예시 데이터</span>
       </div>
     </div>
 
     <section style="display:flex;flex-direction:column;gap:10px">
       <h2 style="margin:0;font-size:16px;font-weight:900">어떤 가격으로 볼까요?</h2>
-      <div style="display:flex;gap:4px;background:#F4F6FA;border-radius:12px;padding:4px">
+      <div style="display:flex;gap:4px;background:var(--surface);border-radius:12px;padding:4px">
         <sc-for list="{{bases}}" as="b" hint-placeholder-count="3">
           <button onClick="{{b.pick}}" aria-pressed="{{b.on}}" style="flex:1;height:40px;border:0;border-radius:9px;background:{{b.bg}};color:{{b.fg}};font:inherit;font-size:13px;font-weight:700;cursor:pointer">{{b.label}}</button>
         </sc-for>
       </div>
-      <div style="font-size:12px;color:#5B6170;line-height:1.5">{{base.help}}</div>
+      <div style="font-size:12px;color:var(--sub);line-height:1.5">{{base.help}}</div>
     </section>
 
     <section style="display:flex;flex-direction:column;gap:14px">
       <h2 style="margin:0;font-size:16px;font-weight:900">목표가</h2>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-        <button onClick="{{dec}}" aria-label="1,000원 내리기" style="width:48px;height:48px;border-radius:14px;border:1px solid #DDE1E8;background:#FFFFFF;font:inherit;font-size:22px;cursor:pointer;color:#16181D">−</button>
+        <button onClick="{{dec}}" aria-label="1,000원 내리기" style="width:48px;height:48px;border-radius:14px;border:1px solid var(--line3);background:var(--bg);font:inherit;font-size:22px;cursor:pointer;color:var(--text)">−</button>
         <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
-          <div class="num" style="font-size:34px;font-weight:900;letter-spacing:-0.02em;color:{{accent}}">{{t.text}}<span style="font-size:18px;color:#16181D">원</span></div>
-          <span class="num" style="font-size:13px;color:#5B6170">지금보다 {{t.gapText}}원 ({{t.pct}}%) 낮게</span>
+          <div class="num" style="font-size:34px;font-weight:900;letter-spacing:-0.02em;color:{{accent}}">{{t.text}}<span style="font-size:18px;color:var(--text)">원</span></div>
+          <span class="num" style="font-size:13px;color:var(--sub)">지금보다 {{t.gapText}}원 ({{t.pct}}%) 낮게</span>
         </div>
-        <button onClick="{{inc}}" aria-label="1,000원 올리기" style="width:48px;height:48px;border-radius:14px;border:1px solid #DDE1E8;background:#FFFFFF;font:inherit;font-size:22px;cursor:pointer;color:#16181D">+</button>
+        <button onClick="{{inc}}" aria-label="1,000원 올리기" style="width:48px;height:48px;border-radius:14px;border:1px solid var(--line3);background:var(--bg);font:inherit;font-size:22px;cursor:pointer;color:var(--text)">+</button>
       </div>
-      <label for="tgt" style="font-size:12px;color:#5B6170;display:flex;flex-direction:column;gap:4px">목표가 조절
+      <label for="tgt" style="font-size:12px;color:var(--sub);display:flex;flex-direction:column;gap:4px">목표가 조절
         <input id="tgt" type="range" min="{{t.min}}" max="{{t.max}}" step="1000" value="{{t.value}}" onChange="{{onRange}}">
       </label>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
-          <button onClick="{{q.pick}}" style="height:34px;padding:0 12px;border-radius:17px;border:1px solid {{q.bd}};background:{{q.bg}};font:inherit;font-size:13px;color:#16181D;cursor:pointer">{{q.label}}</button>
+          <button onClick="{{q.pick}}" style="height:34px;padding:0 12px;border-radius:17px;border:1px solid {{q.bd}};background:{{q.bg}};font:inherit;font-size:13px;color:var(--text);cursor:pointer">{{q.label}}</button>
         </sc-for>
       </div>
 
-      <div style="background:#F4F6FA;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div style="background:var(--surface);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px">
         <div style="font-size:13px;font-weight:700">최근 1년 가격 범위에서 보면</div>
         <div style="position:relative;height:44px">
-          <div style="position:absolute;left:0;right:0;top:18px;height:8px;border-radius:4px;background:#DDE1E8"></div>
-          <div style="position:absolute;top:12px;left:{{t.pos}}%;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:{{accent}}"></div>
-          <div style="position:absolute;top:12px;left:{{base.pos}}%;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:#16181D"></div>
+          <div style="position:absolute;left:0;right:0;top:18px;height:8px;border-radius:4px;background:var(--line3)"></div>
+          <div style="position:absolute;top:12px;left:{{t.pos}}%;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--accent-solid)"></div>
+          <div style="position:absolute;top:12px;left:{{base.pos}}%;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--text)"></div>
           <div style="position:absolute;top:-2px;left:{{t.labelLeft}}%;transform:translateX(-50%);font-size:11px;font-weight:700;color:{{accent}};white-space:nowrap">목표</div>
-          <div style="position:absolute;top:32px;left:{{base.labelLeft}}%;transform:translateX(-50%);font-size:11px;font-weight:700;color:#16181D;white-space:nowrap">지금</div>
+          <div style="position:absolute;top:32px;left:{{base.labelLeft}}%;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--text);white-space:nowrap">지금</div>
         </div>
-        <div class="num" style="display:flex;justify-content:space-between;font-size:12px;color:#5B6170"><span>1년 최저 {{year.minText}}</span><span>1년 최고 {{year.maxText}}</span></div>
-        <div style="font-size:14px;line-height:1.6;color:#16181D">최근 1년 중 이 가격 이하였던 날은 <b class="num">{{t.days}}일</b>이에요. {{t.chance}}</div>
+        <div class="num" style="display:flex;justify-content:space-between;font-size:12px;color:var(--sub)"><span>1년 최저 {{year.minText}}</span><span>1년 최고 {{year.maxText}}</span></div>
+        <div style="font-size:14px;line-height:1.6;color:var(--text)">최근 1년 중 이 가격 이하였던 날은 <b class="num">{{t.days}}일</b>이에요. {{t.chance}}</div>
       </div>
     </section>
 
     <section style="display:flex;flex-direction:column">
       <h2 style="margin:0 0 4px;font-size:16px;font-weight:900">이럴 때 알려주세요</h2>
       <sc-for list="{{conds}}" as="w" hint-placeholder-count="4">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;border-bottom:1px solid #EEF0F4">
-          <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px">{{w.label}}</span><span style="font-size:12px;color:#5B6170">{{w.sub}}</span></span>
-          <button onClick="{{w.toggle}}" aria-pressed="{{w.on}}" aria-label="{{w.label}}" style="flex-shrink:0;width:52px;height:30px;border-radius:15px;border:0;background:{{w.track}};position:relative;cursor:pointer;padding:0">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;border-bottom:1px solid var(--line2)">
+          <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px">{{w.label}}</span><span style="font-size:12px;color:var(--sub)">{{w.sub}}</span></span>
+          <button class="tg" onClick="{{w.toggle}}" aria-pressed="{{w.on}}" aria-label="{{w.label}}" style="flex-shrink:0;width:52px;height:30px;border-radius:15px;border:0;background:{{w.track}};position:relative;cursor:pointer;padding:0">
             <span style="position:absolute;top:3px;left:{{w.knob}}px;width:24px;height:24px;border-radius:12px;background:#FFFFFF"></span>
           </button>
         </div>
@@ -464,26 +507,26 @@ input::placeholder{color:#7A808C}
     <section style="display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
         <h2 style="margin:0;font-size:16px;font-weight:900">알림 받을 쇼핑몰</h2>
-        <span class="num" style="font-size:12px;color:#5B6170">{{storeCount}}곳 선택</span>
+        <span class="num" style="font-size:12px;color:var(--sub)">{{storeCount}}곳 선택</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
         <sc-for list="{{stores}}" as="s" hint-placeholder-count="6">
-          <button onClick="{{s.toggle}}" aria-pressed="{{s.on}}" style="height:38px;padding:0 12px;border-radius:10px;border:1.5px solid {{s.bd}};background:{{s.bg}};font:inherit;font-size:14px;color:#16181D;cursor:pointer">{{s.mark}} {{s.name}}</button>
+          <button onClick="{{s.toggle}}" aria-pressed="{{s.on}}" style="height:38px;padding:0 12px;border-radius:10px;border:1.5px solid {{s.bd}};background:{{s.bg}};font:inherit;font-size:14px;color:var(--text);cursor:pointer">{{s.mark}} {{s.name}}</button>
         </sc-for>
       </div>
     </section>
 
     <section style="display:flex;flex-direction:column;gap:10px">
       <h2 style="margin:0;font-size:16px;font-weight:900">알림 기간 · 방법</h2>
-      <div style="display:flex;gap:4px;background:#F4F6FA;border-radius:12px;padding:4px">
+      <div style="display:flex;gap:4px;background:var(--surface);border-radius:12px;padding:4px">
         <sc-for list="{{durations}}" as="d" hint-placeholder-count="3">
           <button onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="flex:1;height:38px;border:0;border-radius:9px;background:{{d.bg}};color:{{d.fg}};font:inherit;font-size:13px;font-weight:700;cursor:pointer">{{d.label}}</button>
         </sc-for>
       </div>
       <sc-for list="{{methods}}" as="w" hint-placeholder-count="3">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid #EEF0F4">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--line2)">
           <span style="font-size:15px">{{w.label}}</span>
-          <button onClick="{{w.toggle}}" aria-pressed="{{w.on}}" aria-label="{{w.label}}" style="flex-shrink:0;width:52px;height:30px;border-radius:15px;border:0;background:{{w.track}};position:relative;cursor:pointer;padding:0">
+          <button class="tg" onClick="{{w.toggle}}" aria-pressed="{{w.on}}" aria-label="{{w.label}}" style="flex-shrink:0;width:52px;height:30px;border-radius:15px;border:0;background:{{w.track}};position:relative;cursor:pointer;padding:0">
             <span style="position:absolute;top:3px;left:{{w.knob}}px;width:24px;height:24px;border-radius:12px;background:#FFFFFF"></span>
           </button>
         </div>
@@ -492,40 +535,40 @@ input::placeholder{color:#7A808C}
 
     <section style="display:flex;flex-direction:column;gap:10px">
       <h2 style="margin:0;font-size:16px;font-weight:900">이렇게 알려드려요</h2>
-      <div style="background:#F4F6FA;border-radius:18px;padding:14px">
-        <div style="background:#FFFFFF;border-radius:14px;padding:12px 14px;display:flex;gap:12px;box-shadow:0 1px 3px rgba(22,24,29,0.08)">
-          <div style="width:36px;height:36px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0">픽</div>
+      <div style="background:var(--surface);border-radius:18px;padding:14px">
+        <div style="background:var(--bg);border-radius:14px;padding:12px 14px;display:flex;gap:12px;box-shadow:0 1px 3px rgba(22,24,29,0.08)">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--accent-solid);color:#FFFFFF;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0">픽</div>
           <div style="display:flex;flex-direction:column;gap:3px;min-width:0">
-            <div style="display:flex;justify-content:space-between;font-size:12px;color:#5B6170"><span>최저픽</span><span>지금</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--sub)"><span>최저픽</span><span>지금</span></div>
             <b style="font-size:14px;line-height:1.45">에어팟 프로 2가 목표가에 도달했어요</b>
-            <span class="num" style="font-size:13px;color:#3A3F4B;line-height:1.5">{{preview}}</span>
+            <span class="num" style="font-size:13px;color:var(--text2);line-height:1.5">{{preview}}</span>
           </div>
         </div>
       </div>
     </section>
 
     <sc-if value="{{saved}}" hint-placeholder-val="{{ false }}">
-      <div role="status" style="background:#EEF2FE;border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
-        <span style="font-size:14px;color:#16181D"><b>알림을 저장했어요.</b> 조건이 맞으면 바로 알려드릴게요.</span>
+      <div role="status" style="background:var(--accent-bg);border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <span style="font-size:14px;color:var(--text)"><b>알림을 저장했어요.</b> 조건이 맞으면 바로 알려드릴게요.</span>
         <a href="{{nav.detail.href}}" onClick="{{nav.detail.click}}" style="font-size:14px;font-weight:700;white-space:nowrap;text-decoration:none">상세로</a>
       </div>
     </sc-if>
-    <button onClick="{{save}}" style="height:56px;border-radius:16px;border:0;background:{{accent}};color:#FFFFFF;font:inherit;font-size:16px;font-weight:700;cursor:pointer">{{saveLabel}}</button>
-    <button style="height:44px;border:0;background:transparent;font:inherit;font-size:14px;color:#5B6170;text-decoration:underline;cursor:pointer">이 상품 알림 끄기</button>
+    <button onClick="{{save}}" style="height:56px;border-radius:16px;border:0;background:var(--accent-solid);color:#FFFFFF;font:inherit;font-size:16px;font-weight:700;cursor:pointer">{{saveLabel}}</button>
+    <button style="height:44px;border:0;background:transparent;font:inherit;font-size:14px;color:var(--sub);text-decoration:underline;cursor:pointer">이 상품 알림 끄기</button>
   </div>
 </div></template>
-<template id="t-AC-Wish"><div style="width:390px;height:1560px;box-sizing:border-box;background:#FFFFFF;color:#16181D;font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
+<template id="t-AC-Wish"><div style="width:100%;min-height:100%;box-sizing:border-box;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
 
   <div style="flex:1;padding:20px 20px 28px;display:flex;flex-direction:column;gap:18px">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.02em">관심상품 <span class="num" style="color:{{accent}}">{{total}}</span></h1>
-      <a href="{{nav.home.href}}" onClick="{{nav.home.click}}" aria-label="상품 검색해서 추가" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
+      <a href="{{nav.home.href}}" onClick="{{nav.home.click}}" aria-label="상품 검색해서 추가" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
     </div>
 
     <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
-      <div style="background:#F4F6FA;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6170">오늘 내려감</span><b class="num" style="font-size:20px">{{stats.down}}개</b></div>
-      <div style="background:#EEF2FE;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#1E3FB0">목표가 도달</span><b class="num" style="font-size:20px;color:#1E3FB0">{{stats.reached}}개</b></div>
-      <div style="background:#F4F6FA;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6170">알림 켜짐</span><b class="num" style="font-size:20px">{{stats.on}}개</b></div>
+      <div style="background:var(--surface);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--sub)">오늘 내려감</span><b class="num" style="font-size:20px">{{stats.down}}개</b></div>
+      <div style="background:var(--accent-bg);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--accent-hover)">목표가 도달</span><b class="num" style="font-size:20px;color:var(--accent-hover)">{{stats.reached}}개</b></div>
+      <div style="background:var(--surface);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--sub)">알림 켜짐</span><b class="num" style="font-size:20px">{{stats.on}}개</b></div>
     </div>
 
     <div style="display:flex;flex-direction:column;gap:10px">
@@ -534,10 +577,10 @@ input::placeholder{color:#7A808C}
           <button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="height:34px;padding:0 12px;border-radius:17px;border:1px solid {{f.bd}};background:{{f.bg}};color:{{f.fg}};font:inherit;font-size:13px;font-weight:500;cursor:pointer">{{f.label}} <span class="num">{{f.count}}</span></button>
         </sc-for>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:#5B6170">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:var(--sub)">
         <span>내 카드 기준 · 예시 데이터</span>
         <label style="display:flex;align-items:center;gap:6px">정렬
-          <select onChange="{{onSort}}" value="{{sort}}" style="height:32px;border:1px solid #DDE1E8;border-radius:8px;background:#FFFFFF;font:inherit;font-size:13px;color:#16181D;padding:0 6px">
+          <select onChange="{{onSort}}" value="{{sort}}" style="height:32px;border:1px solid var(--line3);border-radius:8px;background:var(--bg);font:inherit;font-size:13px;color:var(--text);padding:0 6px">
             <option value="drop">많이 내린 순</option>
             <option value="near">목표가 가까운 순</option>
             <option value="recent">최근 담은 순</option>
@@ -550,11 +593,11 @@ input::placeholder{color:#7A808C}
       <sc-for list="{{items}}" as="it" hint-placeholder-count="6">
         <div style="border:1px solid {{it.border}};border-radius:18px;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;gap:12px;align-items:center">
-            <a href="{{it.dHref}}" onClick="{{it.dClick}}" style="flex:1;min-width:0;display:flex;gap:12px;align-items:center;color:#16181D;text-decoration:none">
-              <span style="width:48px;height:48px;border-radius:12px;background:#F4F6FA;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#3A3F4B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{it.icon}}"/></svg></span>
+            <a href="{{it.dHref}}" onClick="{{it.dClick}}" style="flex:1;min-width:0;display:flex;gap:12px;align-items:center;color:var(--text);text-decoration:none">
+              <span style="width:48px;height:48px;border-radius:12px;background:var(--surface);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text2)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{it.icon}}"/></svg></span>
               <span style="min-width:0;display:flex;flex-direction:column;gap:2px">
                 <b style="font-size:15px;line-height:1.35">{{it.name}}</b>
-                <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:#5B6170"><span style="width:12px;height:8px;border-radius:2px;background:{{it.chip}}"></span>{{it.where}}</span>
+                <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)"><span style="width:12px;height:8px;border-radius:2px;background:{{it.chip}};box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)"></span>{{it.where}}</span>
               </span>
             </a>
             <button onClick="{{it.toggle}}" aria-pressed="{{it.on}}" aria-label="{{it.name}} 가격 알림" style="width:44px;height:44px;border-radius:12px;border:0;background:{{it.bellBg}};display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
@@ -573,10 +616,10 @@ input::placeholder{color:#7A808C}
           <sc-if value="{{it.hasTarget}}" hint-placeholder-val="{{ true }}">
             <div style="display:flex;flex-direction:column;gap:6px">
               <div style="display:flex;justify-content:space-between;font-size:12px">
-                <span style="color:#5B6170">목표 <b class="num" style="color:#16181D">{{it.targetText}}원</b> · 30일 최고가 대비</span>
+                <span style="color:var(--sub)">목표 <b class="num" style="color:var(--text)">{{it.targetText}}원</b> · 30일 최고가 대비</span>
                 <b class="num" style="color:{{it.goalColor}}">{{it.goalText}}</b>
               </div>
-              <div style="height:6px;border-radius:3px;background:#EEF0F4;overflow:hidden"><div style="height:6px;border-radius:3px;width:{{it.progress}}%;background:{{it.barColor}}"></div></div>
+              <div style="height:6px;border-radius:3px;background:var(--line2);overflow:hidden"><div style="height:6px;border-radius:3px;width:{{it.progress}}%;background:{{it.barColor}}"></div></div>
             </div>
           </sc-if>
           <sc-if value="{{it.noTarget}}" hint-placeholder-val="{{ false }}">
@@ -585,29 +628,29 @@ input::placeholder{color:#7A808C}
         </div>
       </sc-for>
       <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
-        <div style="padding:32px 0;text-align:center;font-size:14px;color:#5B6170">이 조건에 맞는 관심상품이 없어요</div>
+        <div style="padding:32px 0;text-align:center;font-size:14px;color:var(--sub)">이 조건에 맞는 관심상품이 없어요</div>
       </sc-if>
     </div>
   </div>
 
-  <nav style="display:flex;border-top:1px solid #E3E6EC;background:#FFFFFF;padding:6px 8px 18px">
-    <a href="{{nav.home.href}}" onClick="{{nav.home.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6170;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"/></svg>홈</a>
-    <a href="{{nav.wish.href}}" onClick="{{nav.wish.click}}" aria-current="page" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;color:#16181D;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="#16181D" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg>관심상품</a>
-    <a href="{{nav.alerts.href}}" onClick="{{nav.alerts.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6170;text-decoration:none;position:relative"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>가격알림<span style="position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:{{accent}};color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">2</span></a>
-    <a href="#" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6170;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>내 정보</a>
+  <nav style="display:flex;border-top:1px solid var(--line);background:var(--bg);padding:6px 8px 18px;position:sticky;bottom:0;margin-top:auto;z-index:2">
+    <a href="{{nav.home.href}}" onClick="{{nav.home.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"/></svg>홈</a>
+    <a href="{{nav.wish.href}}" onClick="{{nav.wish.click}}" aria-current="page" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;color:var(--text);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="var(--text)" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg>관심상품</a>
+    <a href="{{nav.alerts.href}}" onClick="{{nav.alerts.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none;position:relative"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>가격알림<span style="position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--accent-solid);color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">2</span></a>
+    <a href="{{nav.settings.href}}" onClick="{{nav.settings.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>내 정보</a>
   </nav>
 </div></template>
-<template id="t-AC-Alerts"><div style="width:390px;height:1320px;box-sizing:border-box;background:#FFFFFF;color:#16181D;font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
+<template id="t-AC-Alerts"><div style="width:100%;min-height:100%;box-sizing:border-box;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
 
   <div style="flex:1;padding:20px 20px 28px;display:flex;flex-direction:column;gap:16px">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.02em">가격알림</h1>
       <sc-if value="{{isInbox}}" hint-placeholder-val="{{ true }}">
-        <button onClick="{{readAll}}" style="height:36px;padding:0 12px;border:0;border-radius:10px;background:#F4F6FA;font:inherit;font-size:13px;font-weight:500;color:#3A3F4B;cursor:pointer">모두 읽음</button>
+        <button onClick="{{readAll}}" style="height:36px;padding:0 12px;border:0;border-radius:10px;background:var(--surface);font:inherit;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer">모두 읽음</button>
       </sc-if>
     </div>
 
-    <div style="display:flex;gap:4px;background:#F4F6FA;border-radius:12px;padding:4px">
+    <div style="display:flex;gap:4px;background:var(--surface);border-radius:12px;padding:4px">
       <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
         <button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="flex:1;height:40px;border:0;border-radius:9px;background:{{t.bg}};color:{{t.fg}};font:inherit;font-size:14px;font-weight:700;cursor:pointer">{{t.label}}</button>
       </sc-for>
@@ -617,60 +660,60 @@ input::placeholder{color:#7A808C}
       <div style="display:flex;flex-direction:column;gap:6px">
         <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
           <div style="display:flex;flex-direction:column">
-            <div style="font-size:13px;font-weight:700;color:#5B6170;padding:10px 0 4px">{{g.label}}</div>
+            <div style="font-size:13px;font-weight:700;color:var(--sub);padding:10px 0 4px">{{g.label}}</div>
             <sc-for list="{{g.items}}" as="m" hint-placeholder-count="2">
-              <a href="{{m.href}}" onClick="{{m.read}}" style="display:flex;gap:12px;padding:14px 12px;margin:0 -12px;border-radius:14px;background:{{m.bg}};color:#16181D;text-decoration:none;align-items:flex-start">
+              <a href="{{m.href}}" onClick="{{m.read}}" style="display:flex;gap:12px;padding:14px 12px;margin:0 -12px;border-radius:14px;background:{{m.bg}};color:var(--text);text-decoration:none;align-items:flex-start">
                 <span style="width:40px;height:40px;border-radius:12px;background:{{m.iconBg}};display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="{{m.iconStroke}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{m.icon}}"/></svg></span>
                 <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
                   <span style="display:flex;justify-content:space-between;align-items:center;gap:8px">
                     <span style="font-size:12px;font-weight:700;color:{{m.typeColor}}">{{m.type}}</span>
-                    <span class="num" style="font-size:12px;color:#5B6170;display:flex;align-items:center;gap:6px">{{m.time}}<sc-if value="{{m.unread}}" hint-placeholder-val="{{ false }}"><span aria-label="안 읽음" style="width:8px;height:8px;border-radius:4px;background:{{accent}}"></span></sc-if></span>
+                    <span class="num" style="font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px">{{m.time}}<sc-if value="{{m.unread}}" hint-placeholder-val="{{ false }}"><span aria-label="안 읽음" style="width:8px;height:8px;border-radius:4px;background:var(--accent-solid)"></span></sc-if></span>
                   </span>
                   <b style="font-size:15px;line-height:1.4">{{m.title}}</b>
-                  <span class="num" style="font-size:13px;line-height:1.5;color:#3A3F4B">{{m.body}}</span>
+                  <span class="num" style="font-size:13px;line-height:1.5;color:var(--text2)">{{m.body}}</span>
                 </span>
               </a>
             </sc-for>
           </div>
         </sc-for>
-        <div style="margin-top:8px;font-size:12px;color:#5B6170;line-height:1.6">받은 알림은 30일 동안 보관돼요 · 예시 데이터</div>
+        <div style="margin-top:8px;font-size:12px;color:var(--sub);line-height:1.6">받은 알림은 30일 동안 보관돼요 · 예시 데이터</div>
       </div>
     </sc-if>
 
     <sc-if value="{{isRules}}" hint-placeholder-val="{{ false }}">
       <div style="display:flex;flex-direction:column;gap:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center;background:#F4F6FA;border-radius:14px;padding:12px 14px;font-size:13px;color:#3A3F4B">
+        <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--text2)">
           <span>푸시 알림 · 밤 10시~아침 8시 조용히</span>
           <a href="#" style="font-weight:700;text-decoration:none">변경</a>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:#F4F6FA;border-radius:14px;padding:12px 14px;font-size:13px;color:#3A3F4B">
-          <span>가격 기준: 내 카드 <b style="color:#16181D">{{mineText}}</b></span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surface);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--text2)">
+          <span>가격 기준: 내 카드 <b style="color:var(--text)">{{mineText}}</b></span>
           <a href="{{nav.cards.href}}" onClick="{{nav.cards.click}}" style="font-weight:700;text-decoration:none;white-space:nowrap">관리</a>
         </div>
         <sc-for list="{{sections}}" as="sec" hint-placeholder-count="2">
           <div style="display:flex;flex-direction:column;gap:10px">
-            <h2 style="margin:0;font-size:15px;font-weight:900">{{sec.label}} <span class="num" style="color:#5B6170;font-weight:500">{{sec.count}}</span></h2>
+            <h2 style="margin:0;font-size:15px;font-weight:900">{{sec.label}} <span class="num" style="color:var(--sub);font-weight:500">{{sec.count}}</span></h2>
             <sc-for list="{{sec.rules}}" as="r" hint-placeholder-count="3">
-              <div style="border:1px solid #E3E6EC;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;opacity:{{r.opacity}}">
+              <div style="border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;opacity:{{r.opacity}}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
                   <span style="min-width:0;display:flex;flex-direction:column;gap:2px">
                     <b style="font-size:15px">{{r.name}}</b>
-                    <span style="font-size:12px;color:#5B6170">{{r.basis}} · {{r.period}}</span>
+                    <span style="font-size:12px;color:var(--sub)">{{r.basis}} · {{r.period}}</span>
                   </span>
-                  <button onClick="{{r.toggle}}" aria-pressed="{{r.on}}" aria-label="{{r.name}} 알림" style="flex-shrink:0;width:52px;height:30px;border-radius:15px;border:0;background:{{r.track}};position:relative;cursor:pointer;padding:0">
+                  <button class="tg" onClick="{{r.toggle}}" aria-pressed="{{r.on}}" aria-label="{{r.name}} 알림" style="flex-shrink:0;width:52px;height:30px;border-radius:15px;border:0;background:{{r.track}};position:relative;cursor:pointer;padding:0">
                     <span style="position:absolute;top:3px;left:{{r.knob}}px;width:24px;height:24px;border-radius:12px;background:#FFFFFF"></span>
                   </button>
                 </div>
-                <div class="num" style="display:flex;align-items:baseline;gap:6px;font-size:13px;color:#3A3F4B">
-                  <span>지금 <b style="color:#16181D">{{r.nowText}}</b></span>
-                  <span aria-hidden="true" style="color:#9AA0AC">→</span>
-                  <span>목표 <b style="color:#16181D">{{r.targetText}}</b></span>
+                <div class="num" style="display:flex;align-items:baseline;gap:6px;font-size:13px;color:var(--text2)">
+                  <span>지금 <b style="color:var(--text)">{{r.nowText}}</b></span>
+                  <span aria-hidden="true" style="color:var(--mute)">→</span>
+                  <span>목표 <b style="color:var(--text)">{{r.targetText}}</b></span>
                   <b style="margin-left:auto;color:{{r.goalColor}}">{{r.goalText}}</b>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
                   <span style="display:flex;flex-wrap:wrap;gap:4px">
                     <sc-for list="{{r.conds}}" as="c" hint-placeholder-count="2">
-                      <span style="font-size:11px;color:#3A3F4B;background:#F4F6FA;border-radius:6px;padding:3px 7px">{{c}}</span>
+                      <span style="font-size:11px;color:var(--text2);background:var(--surface);border-radius:6px;padding:3px 7px">{{c}}</span>
                     </sc-for>
                   </span>
                   <a href="{{r.href}}" onClick="{{r.click}}" style="font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap">수정</a>
@@ -683,29 +726,29 @@ input::placeholder{color:#7A808C}
     </sc-if>
   </div>
 
-  <nav style="display:flex;border-top:1px solid #E3E6EC;background:#FFFFFF;padding:6px 8px 18px">
-    <a href="{{nav.home.href}}" onClick="{{nav.home.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6170;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"/></svg>홈</a>
-    <a href="{{nav.wish.href}}" onClick="{{nav.wish.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6170;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg>관심상품</a>
-    <a href="{{nav.alerts.href}}" onClick="{{nav.alerts.click}}" aria-current="page" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;color:#16181D;text-decoration:none;position:relative"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>가격알림<sc-if value="{{hasUnread}}" hint-placeholder-val="{{ true }}"><span class="num" style="position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:{{accent}};color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">{{unread}}</span></sc-if></a>
-    <a href="#" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6170;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>내 정보</a>
+  <nav style="display:flex;border-top:1px solid var(--line);background:var(--bg);padding:6px 8px 18px;position:sticky;bottom:0;margin-top:auto;z-index:2">
+    <a href="{{nav.home.href}}" onClick="{{nav.home.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"/></svg>홈</a>
+    <a href="{{nav.wish.href}}" onClick="{{nav.wish.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg>관심상품</a>
+    <a href="{{nav.alerts.href}}" onClick="{{nav.alerts.click}}" aria-current="page" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;color:var(--text);text-decoration:none;position:relative"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>가격알림<sc-if value="{{hasUnread}}" hint-placeholder-val="{{ true }}"><span class="num" style="position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--accent-solid);color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">{{unread}}</span></sc-if></a>
+    <a href="{{nav.settings.href}}" onClick="{{nav.settings.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>내 정보</a>
   </nav>
 </div></template>
-<template id="t-AC-Cards"><div style="width:390px;height:844px;box-sizing:border-box;background:#FFFFFF;color:#16181D;font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
+<template id="t-AC-Cards"><div style="width:100%;min-height:100%;box-sizing:border-box;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
   <div style="display:flex;align-items:center;gap:4px;padding:12px 12px 4px">
-    <a href="{{nav.back.href}}" onClick="{{nav.back.click}}" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <a href="{{nav.back.href}}" onClick="{{nav.back.click}}" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
     <h1 style="flex:1;margin:0;font-size:17px;font-weight:700">내 카드 · 페이</h1>
   </div>
 
   <div style="flex:1;padding:8px 20px 24px;display:flex;flex-direction:column;gap:18px">
-    <p style="margin:0;font-size:14px;line-height:1.6;color:#3A3F4B">여기서 고른 카드·페이로 <b style="color:#16181D">모든 화면</b>의 실결제가를 계산해요. 카드 번호는 받지 않고 종류만 골라요.</p>
+    <p style="margin:0;font-size:14px;line-height:1.6;color:var(--text2)">여기서 고른 카드·페이로 <b style="color:var(--text)">모든 화면</b>의 실결제가를 계산해요. 카드 번호는 받지 않고 종류만 골라요.</p>
 
     <div style="display:flex;flex-direction:column">
       <sc-for list="{{cards}}" as="c" hint-placeholder-count="5">
-        <button onClick="{{c.toggle}}" role="switch" aria-checked="{{c.on}}" aria-label="{{c.name}} 사용" style="display:flex;align-items:center;gap:12px;min-height:66px;border:0;border-bottom:1px solid #EEF0F4;background:transparent;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%">
-          <span style="width:34px;height:24px;border-radius:5px;background:{{c.chip}};flex-shrink:0"></span>
+        <button onClick="{{c.toggle}}" role="switch" aria-checked="{{c.on}}" aria-label="{{c.name}} 사용" style="display:flex;align-items:center;gap:12px;min-height:66px;border:0;border-bottom:1px solid var(--line2);background:transparent;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%">
+          <span style="width:34px;height:24px;border-radius:5px;background:{{c.chip}};box-shadow:inset 0 0 0 1px rgba(128,128,128,.35);flex-shrink:0"></span>
           <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
             <b style="font-size:15px">{{c.name}}</b>
-            <span style="font-size:12px;color:#5B6170;line-height:1.45">{{c.perk}}</span>
+            <span style="font-size:12px;color:var(--sub);line-height:1.45">{{c.perk}}</span>
           </span>
           <span aria-hidden="true" style="flex-shrink:0;width:52px;height:30px;border-radius:15px;background:{{c.track}};position:relative">
             <span style="position:absolute;top:3px;left:{{c.knob}}px;width:24px;height:24px;border-radius:12px;background:#FFFFFF"></span>
@@ -714,14 +757,87 @@ input::placeholder{color:#7A808C}
       </sc-for>
     </div>
 
-    <div style="background:#EEF2FE;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px">
-      <span style="font-size:12px;font-weight:700;color:#1E3FB0">바로 반영돼요 · 예시 데이터</span>
-      <span style="font-size:14px;color:#16181D;line-height:1.55">에어팟 프로 2 (USB-C)는 지금 <b>{{preview.where}}</b>에서 <b style="color:{{accent}}">{{preview.price}}원</b></span>
-      <span style="font-size:13px;color:#3A3F4B">카드 없이 사는 것보다 {{preview.save}}원 절약</span>
+    <div style="background:var(--accent-bg);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:12px;font-weight:700;color:var(--accent-hover)">바로 반영돼요 · 예시 데이터</span>
+      <span style="font-size:14px;color:var(--text);line-height:1.55">에어팟 프로 2 (USB-C)는 지금 <b>{{preview.where}}</b>에서 <b style="color:{{accent}}">{{preview.price}}원</b></span>
+      <span style="font-size:13px;color:var(--text2)">카드 없이 사는 것보다 {{preview.save}}원 절약</span>
     </div>
 
-    <a href="{{nav.done.href}}" onClick="{{nav.done.click}}" style="margin-top:auto;height:56px;border-radius:16px;background:{{accent}};color:#FFFFFF;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none">완료 · {{count}}개 사용 중</a>
+    <a href="{{nav.done.href}}" onClick="{{nav.done.click}}" style="margin-top:auto;height:56px;border-radius:16px;background:var(--accent-solid);color:#FFFFFF;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none">완료 · {{count}}개 사용 중</a>
   </div>
+</div></template>
+<template id="t-AC-Settings"><div style="width:100%;min-height:100%;box-sizing:border-box;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;display:flex;flex-direction:column">
+  <div style="flex:1;padding:20px 20px 28px;display:flex;flex-direction:column;gap:22px">
+    <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.02em">설정</h1>
+
+    <section style="display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-size:16px;font-weight:700">화면색</h2>
+      <div role="group" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px">
+        <sc-for list="{{themes}}" as="o" hint-placeholder-count="3">
+          <button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid {{o.bd}};background:{{o.bg}};color:{{o.fg}};font:inherit;font-size:15px;font-weight:700;cursor:pointer;line-height:1.3">{{o.label}}</button>
+        </sc-for>
+      </div>
+      <span style="font-size:13px;line-height:1.5;color:var(--sub)">{{themeNote}}</span>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-size:16px;font-weight:700">글자 크기</h2>
+      <div role="group" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px">
+        <sc-for list="{{sizes}}" as="o" hint-placeholder-count="3">
+          <button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid {{o.bd}};background:{{o.bg}};color:{{o.fg}};font:inherit;font-size:15px;font-weight:700;cursor:pointer;line-height:1.3">{{o.label}}</button>
+        </sc-for>
+      </div>
+      <div style="background:var(--surface);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:12px;color:var(--sub)">미리보기</span>
+        <span style="font-size:15px;line-height:1.55">에어팟 프로 2 (USB-C)는 지금 <b>11번가</b>에서 <b style="color:var(--accent)">295,000원</b></span>
+        <span style="font-size:13px;color:var(--text2)">카드 없이 사는 것보다 12,600원 절약</span>
+      </div>
+      <span style="font-size:13px;line-height:1.5;color:var(--sub)">글자·버튼·사진이 함께 커지고 작아져요.</span>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-size:16px;font-weight:700">내 결제수단</h2>
+      <a href="{{nav.cards.href}}" onClick="{{nav.cards.click}}" style="min-height:52px;box-sizing:border-box;padding:10px 16px;border-radius:14px;border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);text-decoration:none">
+        <span style="min-width:0;font-size:15px;line-height:1.4">{{mineText}}</span>
+        <span style="flex-shrink:0;font-size:14px;font-weight:700;color:var(--accent)">관리</span>
+      </a>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-size:16px;font-weight:700">저장된 정보</h2>
+      <span style="font-size:13px;line-height:1.5;color:var(--sub)">내 카드와 화면 설정은 이 기기에만 저장돼요.</span>
+      <sc-if value="{{notAsking}}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{askReset}}" style="min-height:48px;padding:8px 16px;border-radius:14px;border:1px solid var(--line3);background:var(--bg);color:var(--text);font:inherit;font-size:15px;font-weight:700;cursor:pointer">저장된 정보 초기화</button>
+      </sc-if>
+      <sc-if value="{{asking}}" hint-placeholder-val="{{ false }}">
+        <div style="border:1px solid var(--line3);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px" role="alertdialog" aria-label="초기화 확인">
+          <span style="font-size:14px;line-height:1.5">내 카드와 화면 설정을 처음 상태로 되돌릴까요?</span>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button onClick="{{cancelReset}}" style="flex:1;min-width:96px;min-height:44px;border-radius:12px;border:1px solid var(--line3);background:var(--bg);color:var(--text);font:inherit;font-size:15px;font-weight:700;cursor:pointer">취소</button>
+            <button onClick="{{doReset}}" style="flex:1;min-width:96px;min-height:44px;border-radius:12px;border:0;background:var(--accent-solid);color:#FFFFFF;font:inherit;font-size:15px;font-weight:700;cursor:pointer">초기화</button>
+          </div>
+        </div>
+      </sc-if>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:8px">
+      <h2 style="margin:0;font-size:16px;font-weight:700">앱 정보</h2>
+      <div style="display:flex;justify-content:space-between;gap:12px;font-size:14px"><span style="color:var(--sub)">버전</span><span>{{version}}</span></div>
+      <span style="font-size:13px;line-height:1.5;color:var(--sub)">화면 속 가격·혜택은 모두 예시 데이터예요.</span>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:6px">
+      <h2 style="margin:0;font-size:16px;font-weight:700">이 기기</h2>
+      <span class="num" style="font-size:13px;line-height:1.6;color:var(--sub)">{{device}}</span>
+    </section>
+  </div>
+
+  <nav style="display:flex;border-top:1px solid var(--line);background:var(--bg);padding:6px 8px 18px;position:sticky;bottom:0;margin-top:auto;z-index:2">
+    <a href="{{nav.home.href}}" onClick="{{nav.home.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"/></svg>홈</a>
+    <a href="{{nav.wish.href}}" onClick="{{nav.wish.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg>관심상품</a>
+    <a href="{{nav.alerts.href}}" onClick="{{nav.alerts.click}}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>가격알림</a>
+    <a href="#" aria-current="page" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;color:var(--text);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>내 정보</a>
+  </nav>
 </div></template>
 <script>
 // 작은 화면 엔진: 템플릿({{값}}, sc-for, sc-if, dc-import)을 그려 주고 바뀐 부분만 고칩니다.
@@ -841,18 +957,23 @@ function render() {
 function fit() {
   const fr = document.getElementById('frame');
   const W = window.innerWidth, H = window.innerHeight;
+  const fs = window.CPA ? window.CPA.fs() : 1;   // 글자 크기 배율: 화면 가상 폭을 390÷배율로 줄여 글자·버튼·사진을 함께 키워요
+  const vw = 390 / fs;
+  fr.style.width = vw + 'px';
+  const sc = W < 600 ? (W / 390) * fs : Math.min(1, W / 390, H / 844) * fs;
+  fr.style.setProperty('--s', sc);
   if (W < 600) {
-    const s = W / 390;
+    const s = (W / 390) * fs;
     fr.classList.add('phone');
     fr.style.transform = 'scale(' + s + ')';
     fr.style.height = (H / s) + 'px';
     fr.style.margin = '0';
   } else {
-    const s = Math.min(1, W / 390, H / 844);
+    const s0 = Math.min(1, W / 390, H / 844), s = s0 * fs, vh = 844 / fs;
     fr.classList.remove('phone');
-    fr.style.height = '844px';
+    fr.style.height = vh + 'px';
     fr.style.transform = 'scale(' + s + ')';
-    fr.style.margin = ((844 * s - 844) / 2) + 'px ' + ((390 * s - 390) / 2) + 'px';
+    fr.style.margin = ((vh * s - vh) / 2) + 'px ' + ((vw * s - vw) / 2) + 'px';
   }
 }
 // 내 카드 저장 (버전 붙인 키, 읽을 때 검증)
@@ -868,7 +989,8 @@ function loadMine(def) {
 function saveMine(m) { try { localStorage.setItem(MINE_KEY, JSON.stringify(m)); } catch (e) {} }
 function start(name) {
   ROOT = name; live = document.getElementById('frame');
-  render(); fit(); window.addEventListener('resize', fit);
+  if (window.CPA) window.CPA.onApply = () => { fit(); schedule(); };
+  render(); fit(); window.addEventListener('resize', () => { fit(); schedule(); });
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
     if (a) { const h = a.getAttribute('href'); if (h === '#' || /\.dc\.html$/.test(h)) e.preventDefault(); }
@@ -880,24 +1002,33 @@ SCREENS["App"]=(function(DCLogic){
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { screen: 'home', prev: 'home', mine: loadMine(['삼성카드', '신한카드']), toast: false };
+    this.state = { screen: 'home', prev: 'home', mine: loadMine(['삼성카드', '신한카드']), toast: false, settings: window.CPA.get() };
     this.scroller = null;
     this.timer = null;
   }
   componentWillUnmount() { if (this.timer) clearTimeout(this.timer); }
   renderVals() {
     const st = this.state;
-    const keys = ['home', 'result', 'detail', 'alert', 'wish', 'alerts', 'cards'];
+    const keys = ['home', 'result', 'detail', 'alert', 'wish', 'alerts', 'cards', 'settings'];
     const is = {};
     keys.forEach((k) => { is[k] = st.screen === k; });
     return {
-      is, mine: st.mine, prev: st.prev, toast: st.toast,
+      is, mine: st.mine, prev: st.prev, toast: st.toast, settings: st.settings,
       mineText: st.mine.length ? st.mine.join(' · ') : '없음',
       scrollRef: (el) => { this.scroller = el; },
       go: (k) => {
         if (!keys.includes(k)) return;
         this.setState({ prev: st.screen === 'cards' ? st.prev : st.screen, screen: k });
         if (this.scroller) this.scroller.scrollTop = 0;
+      },
+      setSettings: (v) => {
+        const c = window.CPA.clean(v);
+        window.CPA.save(c); this.setState({ settings: c }); window.CPA.apply(c);
+      },
+      resetAll: () => {
+        try { localStorage.removeItem(MINE_KEY); localStorage.removeItem(window.CPA.KEY); } catch (e) {}
+        const c = window.CPA.clean(null);
+        this.setState({ settings: c, mine: ['삼성카드', '신한카드'] }); window.CPA.apply(c);
       },
       setMine: (m) => {
         saveMine(m); this.setState({ mine: m, toast: true });
@@ -973,7 +1104,7 @@ class Component extends DCLogic {
   getMine() { return this.props.mine || (this.state && this.state.mine) || DEFAULT_MINE; }
   putMine(m) { if (this.props.setMine) this.props.setMine(m); else this.setState({ mine: m }); }
   renderVals() {
-    const accent = this.props.accent ?? '#2F5BEA';
+    const accent = this.props.accent ?? 'var(--accent)';
     const mine = this.getMine();
     const recent = ['에어팟 프로 2', '27인치 모니터', '무선 청소기', '닌텐도 스위치'];
     const wish = [PRODUCTS[0], PRODUCTS[1], PRODUCTS[3]].map((p) => {
@@ -984,18 +1115,19 @@ class Component extends DCLogic {
         where: b.off ? b.store + ' + ' + b.off.card : b.store + ' · 내 카드 혜택 없음',
         price: fmt(b.final),
         delta: p.delta === 0 ? '변동 없음' : (p.delta < 0 ? '▼ ' : '▲ ') + fmt(Math.abs(p.delta)),
-        deltaColor: p.delta < 0 ? accent : '#5B6170',
+        deltaColor: p.delta < 0 ? accent : 'var(--sub)',
       };
     });
     return {
       accent, q: this.state.q, wish,
       onQ: (e) => this.setState({ q: e.target.value }),
       recent: recent.map((label) => ({ label, pick: () => this.setState({ q: label }) })),
-      mineChips: mine.map((n) => ({ name: n, chip: CARD_CHIPS[n] || '#E3E6EC' })),
+      mineChips: mine.map((n) => ({ name: n, chip: CARD_CHIPS[n] || 'var(--line)' })),
       cardsLabel: mine.length ? '카드 관리' : '+ 카드 추가',
       nav: {
         result: this.link('A-Result.dc.html', 'result'), cards: this.link('AC-Cards.dc.html', 'cards'),
         wish: this.link('AC-Wish.dc.html', 'wish'), alerts: this.link('AC-Alerts.dc.html', 'alerts'),
+        settings: this.link('AC-Settings.dc.html', 'settings'),
       },
     };
   }
@@ -1054,7 +1186,7 @@ class Component extends DCLogic {
   getMine() { return this.props.mine || (this.state && this.state.mine) || DEFAULT_MINE; }
   putMine(m) { if (this.props.setMine) this.props.setMine(m); else this.setState({ mine: m }); }
   renderVals() {
-    const accent = this.props.accent ?? '#2F5BEA';
+    const accent = this.props.accent ?? 'var(--accent)';
     const st = this.state;
     const MINE = this.getMine();
     const calc = STORES.map((s) => {
@@ -1070,7 +1202,7 @@ class Component extends DCLogic {
       return { ...s, o, hasCard, final };
     }).sort((a, b) => a.final - b.final);
     const b = calc[0];
-    const grey = '#7A808C', ink = '#16181D';
+    const grey = 'var(--mute2)', ink = 'var(--text)';
     const cardRow = b.o && !b.o.point
       ? { label: b.o.l, value: '− ' + fmt(b.o.amt), color: ink }
       : { label: '카드 할인', value: b.hasCard && !st.card ? '제외' : '내 카드 해당 없음', color: grey };
@@ -1094,11 +1226,11 @@ class Component extends DCLogic {
       tags.push(s.o ? s.o.l : s.hasCard && !st.card ? '카드할인 제외' : '내 카드 혜택 없음');
       tags.push(s.ship ? '배송비 ' + fmt(s.ship) : '무료배송');
       const l = this.link('AC-Detail.dc.html', 'detail');
-      return { rank: i + 1, rankColor: i === 0 ? accent : '#5B6170', initial: s.name[0], name: s.name, tags, finalText: fmt(s.final), priceText: fmt(s.price), href: l.href, click: l.click };
+      return { rank: i + 1, rankColor: i === 0 ? accent : 'var(--sub)', initial: s.name[0], name: s.name, tags, finalText: fmt(s.final), priceText: fmt(s.price), href: l.href, click: l.click };
     });
     const chip = (key, label) => ({
       label, on: st[key], mark: st[key] ? '✓' : '+',
-      bg: st[key] ? accent : '#FFFFFF', fg: st[key] ? '#FFFFFF' : '#3A3F4B', bd: st[key] ? accent : '#D5D9E0',
+      bg: st[key] ? 'var(--accent-solid)' : 'var(--bg)', fg: st[key] ? '#FFFFFF' : 'var(--text2)', bd: st[key] ? accent : 'var(--line3)',
       toggle: () => this.setState({ [key]: !st[key] }),
     });
     const p = PERIODS.find((x) => x.k === st.period);
@@ -1132,7 +1264,7 @@ class Component extends DCLogic {
     };
     return {
       accent, best, list, count: list.length, chart, hov,
-      mineChips: MINE.map((n) => ({ name: n, chip: CARD_CHIPS[n] || '#E3E6EC' })),
+      mineChips: MINE.map((n) => ({ name: n, chip: CARD_CHIPS[n] || 'var(--line)' })),
       mineSuffix: MINE.length ? '기준' : '등록한 카드 없음',
       nav: {
         home: this.link('A-Home.dc.html', 'home'), cards: this.link('AC-Cards.dc.html', 'cards'),
@@ -1141,7 +1273,7 @@ class Component extends DCLogic {
       chips: [chip('coupon', '쿠폰·이벤트'), chip('card', '카드할인'), chip('point', '적립')],
       periods: PERIODS.map((x) => ({
         label: x.label, on: x.k === st.period,
-        bg: x.k === st.period ? '#FFFFFF' : 'transparent', fg: x.k === st.period ? '#16181D' : '#5B6170',
+        bg: x.k === st.period ? 'var(--bg)' : 'transparent', fg: x.k === st.period ? 'var(--text)' : 'var(--sub)',
         pick: () => this.setState({ period: x.k, hi: null }),
       })),
       onMove: (e) => {
@@ -1212,7 +1344,7 @@ class Component extends DCLogic {
   getMine() { return this.props.mine || (this.state && this.state.mine) || DEFAULT_MINE; }
   putMine(m) { if (this.props.setMine) this.props.setMine(m); else this.setState({ mine: m }); }
   renderVals() {
-    const accent = this.props.accent ?? '#2F5BEA';
+    const accent = this.props.accent ?? 'var(--accent)';
     const st = this.state;
     const mine = this.getMine();
     const chipOf = (nm) => (CARDS.find((c) => c.name === nm) || { chip: '#E3E6EC' }).chip;
@@ -1229,10 +1361,10 @@ class Component extends DCLogic {
       }
       const final = base - (o ? o.amt : 0);
       const rows = [
-        { label: '판매가', value: fmt(s.price), color: '#16181D' },
-        { label: '쿠폰 · 이벤트' + (s.couponL ? ' (' + s.couponL + ')' : ''), value: !s.coupon ? '없음' : st.coupon ? '− ' + fmt(s.coupon) : '제외', color: s.coupon && st.coupon ? '#16181D' : '#7A808C' },
-        { label: o ? o.l : '카드 · 페이 혜택', value: o ? '− ' + fmt(o.amt) : '내 카드 해당 없음', color: o ? '#16181D' : '#7A808C' },
-        { label: '배송비', value: s.ship ? '+ ' + fmt(s.ship) : '무료', color: '#16181D' },
+        { label: '판매가', value: fmt(s.price), color: 'var(--text)' },
+        { label: '쿠폰 · 이벤트' + (s.couponL ? ' (' + s.couponL + ')' : ''), value: !s.coupon ? '없음' : st.coupon ? '− ' + fmt(s.coupon) : '제외', color: s.coupon && st.coupon ? 'var(--text)' : 'var(--mute2)' },
+        { label: o ? o.l : '카드 · 페이 혜택', value: o ? '− ' + fmt(o.amt) : '내 카드 해당 없음', color: o ? 'var(--text)' : 'var(--mute2)' },
+        { label: '배송비', value: s.ship ? '+ ' + fmt(s.ship) : '무료', color: 'var(--text)' },
       ];
       return { ...s, base, final, o, rows };
     }).sort((a, b) => a.final - b.final);
@@ -1249,24 +1381,24 @@ class Component extends DCLogic {
     const list = calc.map((s, i) => {
       const open = st.open === s.name;
       return {
-        rank: i + 1, rankColor: i === 0 ? accent : '#5B6170', name: s.name, open, rot: open ? 180 : 0,
+        rank: i + 1, rankColor: i === 0 ? accent : 'var(--sub)', name: s.name, open, rot: open ? 180 : 0,
         how: (s.o ? s.o.l : '내 카드 혜택 없음') + (st.coupon && s.coupon ? ' + 쿠폰' : ''),
-        chip: s.o ? chipOf(s.o.card) : '#E3E6EC',
+        chip: s.o ? chipOf(s.o.card) : 'var(--line)',
         finalText: fmt(s.final), diff: i === 0 ? '최저' : '+' + fmt(s.final - b.final),
-        rows: s.rows.concat([{ label: '실결제가', value: fmt(s.final) + '원', color: '#16181D' }]),
+        rows: s.rows.concat([{ label: '실결제가', value: fmt(s.final) + '원', color: 'var(--text)' }]),
         toggle: () => this.setState({ open: open ? null : s.name }),
       };
     });
     const cards = CARDS.map((c) => {
       const on = mine.includes(c.name);
       return {
-        name: c.name, chip: c.chip, on, bg: on ? '#EEF2FE' : '#FFFFFF', bd: on ? accent : '#DDE1E8',
+        name: c.name, chip: c.chip, on, bg: on ? 'var(--accent-bg)' : 'var(--bg)', bd: on ? accent : 'var(--line3)',
         toggle: () => this.putMine(on ? mine.filter((x) => x !== c.name) : [...mine, c.name]),
       };
     });
     const chip = (key, label) => ({
       label, on: st[key], mark: st[key] ? '✓' : '+',
-      bg: st[key] ? accent : '#FFFFFF', fg: st[key] ? '#FFFFFF' : '#3A3F4B', bd: st[key] ? accent : '#D5D9E0',
+      bg: st[key] ? 'var(--accent-solid)' : 'var(--bg)', fg: st[key] ? '#FFFFFF' : 'var(--text2)', bd: st[key] ? accent : 'var(--line3)',
       toggle: () => this.setState({ [key]: !st[key] }),
     });
     const p = PERIODS.find((x) => x.k === st.period);
@@ -1302,7 +1434,7 @@ class Component extends DCLogic {
       chips: [chip('coupon', '쿠폰·이벤트'), chip('card', '카드할인'), chip('point', '적립')],
       periods: PERIODS.map((x) => ({
         label: x.label, on: x.k === st.period,
-        bg: x.k === st.period ? '#FFFFFF' : 'transparent', fg: x.k === st.period ? '#16181D' : '#5B6170',
+        bg: x.k === st.period ? 'var(--bg)' : 'transparent', fg: x.k === st.period ? 'var(--text)' : 'var(--sub)',
         pick: () => this.setState({ period: x.k, hi: null }),
       })),
       onMove: (e) => {
@@ -1383,7 +1515,7 @@ class Component extends DCLogic {
   getMine() { return this.props.mine || (this.state && this.state.mine) || DEFAULT_MINE; }
   putMine(m) { if (this.props.setMine) this.props.setMine(m); else this.setState({ mine: m }); }
   renderVals() {
-    const accent = this.props.accent ?? '#2F5BEA';
+    const accent = this.props.accent ?? 'var(--accent)';
     const st = this.state;
     const set = (o) => this.setState({ ...o, saved: false });
     const mine = this.getMine();
@@ -1412,7 +1544,7 @@ class Component extends DCLogic {
       pos: bp.toFixed(1), labelLeft: Math.max(4, Math.min(96, bp + (close ? 6 : 0))).toFixed(1),
     };
     const sw = (key, label, sub) => ({
-      label, sub, on: st[key], track: st[key] ? accent : '#C9CDD6', knob: st[key] ? 25 : 3,
+      label, sub, on: st[key], track: st[key] ? 'var(--accent-solid)' : 'var(--track)', knob: st[key] ? 25 : 3,
       toggle: () => set({ [key]: !st[key] }),
     });
     const quickList = [
@@ -1426,14 +1558,14 @@ class Component extends DCLogic {
       nav: { detail: this.link('AC-Detail.dc.html', 'detail') },
       bases: BASES.map((b) => ({
         label: b.label, on: b.k === st.base,
-        bg: b.k === st.base ? '#FFFFFF' : 'transparent', fg: b.k === st.base ? '#16181D' : '#5B6170',
+        bg: b.k === st.base ? 'var(--bg)' : 'transparent', fg: b.k === st.base ? 'var(--text)' : 'var(--sub)',
         pick: () => set({ base: b.k, target: r1k(b.value * 0.976) }),
       })),
       dec: () => set({ target: Math.max(tMin, target - 1000) }),
       inc: () => set({ target: Math.min(tMax, target + 1000) }),
       onRange: (e) => set({ target: Number(e.target.value) }),
       quick: quickList.map((q) => ({
-        label: q.label, bg: q.v === target ? '#EEF2FE' : '#FFFFFF', bd: q.v === target ? accent : '#DDE1E8',
+        label: q.label, bg: q.v === target ? 'var(--accent-bg)' : 'var(--bg)', bd: q.v === target ? accent : 'var(--line3)',
         pick: () => set({ target: Math.max(tMin, Math.min(tMax, q.v)) }),
       })),
       conds: [
@@ -1445,14 +1577,14 @@ class Component extends DCLogic {
       stores: STORES.map((nm) => {
         const on = st.stores.includes(nm);
         return {
-          name: nm, on, mark: on ? '✓' : '+', bg: on ? '#EEF2FE' : '#FFFFFF', bd: on ? accent : '#DDE1E8',
+          name: nm, on, mark: on ? '✓' : '+', bg: on ? 'var(--accent-bg)' : 'var(--bg)', bd: on ? accent : 'var(--line3)',
           toggle: () => set({ stores: on ? st.stores.filter((x) => x !== nm) : [...st.stores, nm] }),
         };
       }),
       storeCount: st.stores.length,
       durations: [['1m', '1개월'], ['3m', '3개월'], ['reach', '목표 도달까지']].map(([k, label]) => ({
         label, on: st.duration === k,
-        bg: st.duration === k ? '#FFFFFF' : 'transparent', fg: st.duration === k ? '#16181D' : '#5B6170',
+        bg: st.duration === k ? 'var(--bg)' : 'transparent', fg: st.duration === k ? 'var(--text)' : 'var(--sub)',
         pick: () => set({ duration: k }),
       })),
       methods: [
@@ -1548,7 +1680,7 @@ class Component extends DCLogic {
   getMine() { return this.props.mine || (this.state && this.state.mine) || DEFAULT_MINE; }
   putMine(m) { if (this.props.setMine) this.props.setMine(m); else this.setState({ mine: m }); }
   renderVals() {
-    const accent = this.props.accent ?? '#2F5BEA';
+    const accent = this.props.accent ?? 'var(--accent)';
     const st = this.state;
     const mine = this.getMine();
     const all = PRODUCTS.map((p) => {
@@ -1576,21 +1708,21 @@ class Component extends DCLogic {
       return {
         name: x.name, icon: ICONS[x.icon], on: x.on,
         where: x.card ? x.store + ' + ' + x.card : x.store + ' · 내 카드 혜택 없음',
-        chip: CARD_CHIPS[x.card] || '#E3E6EC',
+        chip: CARD_CHIPS[x.card] || 'var(--line)',
         dHref: dl.href, dClick: dl.click, aHref: al.href, aClick: al.click,
-        border: x.reached ? accent : '#E3E6EC',
+        border: x.reached ? accent : 'var(--line)',
         priceText: fmt(x.price),
         deltaText: x.delta === 0 ? '어제와 같음' : (up ? '▲ ' : '▼ ') + fmt(Math.abs(x.delta)) + ' 어제보다',
-        deltaColor: x.delta < 0 ? accent : '#5B6170',
-        spark: sp.d, endX: sp.ex, endY: sp.ey, sparkColor: x.delta < 0 ? accent : '#9AA0AC',
+        deltaColor: x.delta < 0 ? accent : 'var(--sub)',
+        spark: sp.d, endX: sp.ex, endY: sp.ey, sparkColor: x.delta < 0 ? accent : 'var(--mute)',
         sparkLabel: '최근 30일 가격 흐름, 오늘 ' + fmt(x.price) + '원',
         hasTarget: x.target != null, noTarget: x.target == null,
         targetText: x.target != null ? fmt(x.target) : '',
         goalText: x.reached ? '목표가 도달!' : x.target != null ? fmt(x.gap) + '원 남음' : '',
-        goalColor: x.reached ? accent : '#16181D',
+        goalColor: x.reached ? accent : 'var(--text)',
         progress: x.reached ? 100 : x.target != null ? Math.max(4, Math.min(100, (sp.hi - x.price) / Math.max(1, sp.hi - x.target) * 100)).toFixed(1) : 0,
-        barColor: x.reached ? accent : '#16181D',
-        bellBg: x.on ? '#EEF2FE' : '#F4F6FA', bellFill: x.on ? accent : 'none', bellStroke: x.on ? accent : '#9AA0AC',
+        barColor: x.reached ? accent : 'var(--text)',
+        bellBg: x.on ? 'var(--accent-bg)' : 'var(--surface)', bellFill: x.on ? accent : 'none', bellStroke: x.on ? accent : 'var(--mute)',
         toggle: () => this.setState({ off: x.on ? [...st.off, x.id] : st.off.filter((i) => i !== x.id) }),
       };
     });
@@ -1601,12 +1733,12 @@ class Component extends DCLogic {
         const on = st.filter === k;
         return {
           label, on, count: all.filter(tests[k]).length,
-          bg: on ? '#16181D' : '#FFFFFF', fg: on ? '#FFFFFF' : '#3A3F4B', bd: on ? '#16181D' : '#DDE1E8',
+          bg: on ? 'var(--strong)' : 'var(--bg)', fg: on ? 'var(--on-strong)' : 'var(--text2)', bd: on ? 'var(--strong)' : 'var(--line3)',
           pick: () => this.setState({ filter: k }),
         };
       }),
       onSort: (e) => this.setState({ sort: e.target.value }),
-      nav: { home: this.link('A-Home.dc.html', 'home'), wish: this.link('AC-Wish.dc.html', 'wish'), alerts: this.link('AC-Alerts.dc.html', 'alerts') },
+      nav: { home: this.link('A-Home.dc.html', 'home'), wish: this.link('AC-Wish.dc.html', 'wish'), alerts: this.link('AC-Alerts.dc.html', 'alerts'), settings: this.link('AC-Settings.dc.html', 'settings') },
     };
   }
 }
@@ -1702,7 +1834,7 @@ class Component extends DCLogic {
   getMine() { return this.props.mine || (this.state && this.state.mine) || DEFAULT_MINE; }
   putMine(m) { if (this.props.setMine) this.props.setMine(m); else this.setState({ mine: m }); }
   renderVals() {
-    const accent = this.props.accent ?? '#2F5BEA';
+    const accent = this.props.accent ?? 'var(--accent)';
     const st = this.state;
     const unread = INBOX.filter((m) => !st.read.includes(m.id)).length;
     const groupNames = [];
@@ -1714,8 +1846,8 @@ class Component extends DCLogic {
         const goal = m.type === 'goal';
         return {
           type: TYPES[m.type], time: m.time, title: m.title, body: m.body, unread: isUnread,
-          icon: MSG_ICONS[m.type], iconBg: goal ? accent : '#F4F6FA', iconStroke: goal ? '#FFFFFF' : '#3A3F4B',
-          typeColor: goal ? accent : '#5B6170', bg: isUnread ? '#F5F7FE' : 'transparent',
+          icon: MSG_ICONS[m.type], iconBg: goal ? 'var(--accent-solid)' : 'var(--surface)', iconStroke: goal ? '#FFFFFF' : 'var(--text2)',
+          typeColor: goal ? accent : 'var(--sub)', bg: isUnread ? 'var(--accent-bg2)' : 'transparent',
           href: this.link('AC-Detail.dc.html', 'detail').href,
           read: (e) => { if (isUnread) this.setState({ read: [...st.read, m.id] }); const l = this.link('AC-Detail.dc.html', 'detail'); if (l.click) l.click(e); },
         };
@@ -1733,8 +1865,8 @@ class Component extends DCLogic {
         basis: '내 카드 실결제가', nowText: fmt(r.now),
         targetText: r.target != null ? fmt(r.target) : '없음',
         goalText: reached ? '도달 · 알림 보냄' : r.target != null ? fmt(r.now - r.target) + '원 남음' : '조건 알림만',
-        goalColor: reached ? accent : '#16181D',
-        track: on ? accent : '#C9CDD6', knob: on ? 25 : 3, opacity: on ? 1 : 0.72,
+        goalColor: reached ? accent : 'var(--text)',
+        track: on ? 'var(--accent-solid)' : 'var(--track)', knob: on ? 25 : 3, opacity: on ? 1 : 0.72,
         toggle: () => this.setState({ off: on ? [...st.off, r.id] : st.off.filter((i) => i !== r.id) }),
       };
     };
@@ -1745,7 +1877,7 @@ class Component extends DCLogic {
     if (offRules.length) sections.push({ label: '꺼진 알림', count: offRules.length, rules: offRules });
     const tab = (k, label) => ({
       label, on: st.tab === k,
-      bg: st.tab === k ? '#FFFFFF' : 'transparent', fg: st.tab === k ? '#16181D' : '#5B6170',
+      bg: st.tab === k ? 'var(--bg)' : 'transparent', fg: st.tab === k ? 'var(--text)' : 'var(--sub)',
       pick: () => this.setState({ tab: k }),
     });
     return {
@@ -1754,7 +1886,7 @@ class Component extends DCLogic {
       tabs: [tab('inbox', '받은 알림' + (unread ? ' ' + unread : '')), tab('rules', '설정한 알림 ' + RULES.length)],
       readAll: () => this.setState({ read: INBOX.map((m) => m.id) }),
       mineText: mine.length ? mine.join(' · ') : '없음',
-      nav: { home: this.link('A-Home.dc.html', 'home'), wish: this.link('AC-Wish.dc.html', 'wish'), alerts: this.link('AC-Alerts.dc.html', 'alerts'), cards: this.link('AC-Cards.dc.html', 'cards') },
+      nav: { home: this.link('A-Home.dc.html', 'home'), wish: this.link('AC-Wish.dc.html', 'wish'), alerts: this.link('AC-Alerts.dc.html', 'alerts'), settings: this.link('AC-Settings.dc.html', 'settings'), cards: this.link('AC-Cards.dc.html', 'cards') },
     };
   }
 }
@@ -1796,7 +1928,7 @@ class Component extends DCLogic {
     return go ? { href: '#', click: (e) => { if (e && e.preventDefault) e.preventDefault(); go(key); } } : { href: file, click: null };
   }
   renderVals() {
-    const accent = this.props.accent ?? '#2F5BEA';
+    const accent = this.props.accent ?? 'var(--accent)';
     const mine = this.props.mine || this.state.mine;
     const setMine = (m) => (this.props.setMine ? this.props.setMine(m) : this.setState({ mine: m }));
     const b = bestOf(AIRPODS, mine);
@@ -1810,7 +1942,7 @@ class Component extends DCLogic {
         const on = mine.includes(c.name);
         return {
           name: c.name, chip: c.chip, perk: c.perk, on,
-          track: on ? accent : '#C9CDD6', knob: on ? 25 : 3,
+          track: on ? 'var(--accent-solid)' : 'var(--track)', knob: on ? 25 : 3,
           toggle: () => setMine(on ? mine.filter((x) => x !== c.name) : [...mine, c.name]),
         };
       }),
@@ -1818,6 +1950,43 @@ class Component extends DCLogic {
         where: b.off ? b.store + ' + ' + b.off.card : b.store,
         price: fmt(b.final), save: fmt(Math.max(0, noCard - b.final)),
       },
+    };
+  }
+}
+
+return Component;})(DCLogic);
+SCREENS["AC-Settings"]=(function(DCLogic){
+
+const THEMES = [{ k: 'system', label: '기기 설정' }, { k: 'light', label: '밝게' }, { k: 'dark', label: '어둡게' }];
+const SIZES = [{ k: 'small', label: '작게' }, { k: 'normal', label: '보통' }, { k: 'large', label: '크게' }, { k: 'xlarge', label: '아주 크게' }];
+const VERSION = '0.1.0';
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { asking: false }; }
+  link(file, key) {
+    const go = this.props.go;
+    return go ? { href: '#', click: (e) => { if (e && e.preventDefault) e.preventDefault(); go(key); } } : { href: file, click: null };
+  }
+  renderVals() {
+    const set = this.props.settings || window.CPA.clean(null);
+    const put = (patch) => { if (this.props.setSettings) this.props.setSettings({ ...set, ...patch }); };
+    const opts = (list, key) => list.map((o) => {
+      const on = set[key] === o.k;
+      return { label: o.label, on, bg: on ? 'var(--accent-bg)' : 'var(--bg)', bd: on ? 'var(--accent)' : 'var(--line3)', fg: on ? 'var(--accent)' : 'var(--text2)', pick: () => put({ [key]: o.k }) };
+    });
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const fs = window.CPA.fs();
+    const mine = this.props.mine || [];
+    return {
+      themes: opts(THEMES, 'theme'), sizes: opts(SIZES, 'size'),
+      themeNote: set.theme === 'system' ? '지금은 기기 설정에 따라 ' + (dark ? '어둡게' : '밝게') + ' 보여요.' : '',
+      mineText: mine.length ? mine.join(' · ') : '등록한 카드 없음',
+      asking: this.state.asking, notAsking: !this.state.asking,
+      askReset: () => this.setState({ asking: true }),
+      cancelReset: () => this.setState({ asking: false }),
+      doReset: () => { this.setState({ asking: false }); if (this.props.resetAll) this.props.resetAll(); },
+      version: VERSION,
+      device: '화면 폭 ' + window.innerWidth + 'px · 글자 배율 ' + fs + ' · 앱 화면 폭 ' + Math.round(390 / fs) + 'px · 화면 밀도 ' + (window.devicePixelRatio || 1),
+      nav: { home: this.link('A-Home.dc.html', 'home'), wish: this.link('AC-Wish.dc.html', 'wish'), alerts: this.link('AC-Alerts.dc.html', 'alerts'), cards: this.link('AC-Cards.dc.html', 'cards') },
     };
   }
 }

@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { BackHandler, StyleSheet, View, Text, Pressable, Linking } from 'react-native';
+import { BackHandler, StyleSheet, View, Text, Pressable, Linking, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { WebView } from 'react-native-webview';
@@ -10,6 +10,11 @@ export default function App() {
   const web = useRef(null);
   const [canBack, setCanBack] = useState(false);
   const [failed, setFailed] = useState(false);
+  // 화면색: 웹 설정(밝게/어둡게/기기 설정)이 보내 주는 값을 따르고, 오기 전에는 기기 설정을 써요
+  const system = useColorScheme();
+  const [webDark, setWebDark] = useState(null);
+  const dark = webDark === null ? system === 'dark' : webDark;
+  const bg = dark ? '#14161B' : '#FFFFFF';
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -21,11 +26,11 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
-        <StatusBar style="dark" />
+      <SafeAreaView style={[styles.root, { backgroundColor: bg }]} edges={['top', 'bottom']}>
+        <StatusBar style={dark ? 'light' : 'dark'} />
         {failed ? (
           <View style={styles.center}>
-            <Text style={styles.msg}>화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</Text>
+            <Text style={[styles.msg, dark && { color: '#F2F3F5' }]}>화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</Text>
             <Pressable style={styles.btn} onPress={() => { setFailed(false); web.current && web.current.reload(); }}>
               <Text style={styles.btnText}>다시 시도</Text>
             </Pressable>
@@ -34,7 +39,10 @@ export default function App() {
         <WebView
           ref={web}
           source={{ uri: URL }}
-          style={[styles.root, failed && { display: 'none' }]}
+          style={[styles.root, { backgroundColor: bg }, failed && { display: 'none' }]}
+          onMessage={(e) => {
+            try { const m = JSON.parse(e.nativeEvent.data); if (m && m.type === 'theme') setWebDark(!!m.dark); } catch (err) {}
+          }}
           textZoom={100}
           domStorageEnabled
           javaScriptEnabled

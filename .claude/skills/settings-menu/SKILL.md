@@ -35,6 +35,18 @@ description: 앱(웹앱+Expo WebView)에 "설정 메뉴"를 만들거나 고칠 
 - 앱 특성 항목(예: 카드 가격앱의 기본 카드/기본 쇼핑몰, 안전 분류가 있는 앱의 알레르기 등)
 무엇을 넣었는지는 마지막 보고에 한 줄씩 적어요.
 
+## 화면이 390px 고정 폭 캔버스일 때 (이 앱 방식, 실제로 검증함)
+화면 전체가 `px` 고정이라 `rem`으로 다 바꾸기 어려우면 **가상 폭 방식**을 써요. 결과는 같아요(글자·버튼·사진이 함께 커짐).
+- 글자 배율 `fs`(0.9 / 1 / 1.15 / 1.3)가 정해지면 화면 폭을 `390 ÷ fs`px로 줄이고, 전체를 `폭÷390×fs`만큼 확대해요(`fit()` 한 곳).
+- 화면 루트는 `width:100%; min-height:100%`(고정 높이 금지), 하단 탭은 `position:sticky; bottom:0; margin-top:auto`.
+- 고정 폭 차트는 `aspect-ratio` + `svg width:100%; height:auto`(viewBox 유지), 툴팁 위치는 `%`로 계산해요.
+- 색은 `#hex`를 전부 CSS 변수로 바꿔요. 카드사 대표색처럼 **의미가 있는 색은 그대로** 두고 얇은 테두리만 넣어요. 강조색은 글씨용(`--accent`, 어두울 땐 더 밝게)과 버튼 바탕용(`--accent-solid`, 흰 글씨)을 나눠요.
+- 크기 기준 CSS 한 블록: `button, a[href], select {min-height: max(40px, calc(34px / var(--s)))}` (`--s`는 현재 확대 비율). 어떤 배율에서도 실제 화면에서 34px 이상이 돼요.
+- 스위치처럼 모양을 키우기 싫은 것은 `::after`로 누르는 영역만 넓혀요. 입력칸은 `<label>`로 감싸 칸 전체를 눌러도 입력되게 해요.
+- 한국어는 `word-break: keep-all`(낱말 단위 줄바꿈), 칩·검색 버튼은 `white-space: nowrap; flex-shrink: 0`, 칩 줄은 `flex-wrap: wrap`.
+- Expo 껍데기는 웹이 `ReactNativeWebView.postMessage({type:'theme', dark})`로 알려 주는 값으로 상태바·여백 색을 바꾸고, `app.json`은 `userInterfaceStyle: "automatic"`으로 해요(이 부분만 APK 재빌드 필요).
+- 검사 스크립트는 `폭 × 글자크기 × 밝기 × 화면`을 돌며 가로 넘침·터치영역·글자 대비(4.5:1)를 재요. 샌드박스에는 한글 폰트가 없어 줄바꿈이 실제와 조금 달라요.
+
 ## 저장
 - localStorage 키에 버전을 붙여요: `앱이름-v1:settings` (예: `card-price-app-v1:settings`). 값은 하나의 JSON에 모아요.
 - 읽을 때 **검증**해요: 허용 목록에 없는 값(테마, 글자크기)은 기본값으로 되돌려요. 저장소가 막혀도(try/catch) 화면은 정상으로 떠야 해요.
