@@ -1,0 +1,50 @@
+# 폰에 설치할 APK를 GitHub에서 만들어요. (Actions 탭 → "APK 만들기" → Run workflow)
+# Expo 계정·토큰 없이 빌드하고, 서명은 자동 생성 키로 해요. 개인 설치용이에요.
+name: APK 만들기
+
+on:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: 의존 패키지 설치
+        run: npm install --no-audit --no-fund
+
+      - name: 안드로이드 프로젝트 만들기 (expo prebuild)
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: "1"
+
+      - name: APK 빌드 (arm64, 약 10~15분)
+        working-directory: app/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+
+      - name: APK 이름 정리
+        run: |
+          mkdir -p ../out
+          cp android/app/build/outputs/apk/release/app-release.apk ../out/card-price-app.apk
+          ls -l ../out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: card-price-app-apk
+          path: out/card-price-app.apk
+          if-no-files-found: error
+          retention-days: 30
