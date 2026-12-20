@@ -1,16 +1,26 @@
 {
-  "name": "카드 맞춤 최저가",
-  "short_name": "카드최저가",
+  "name": "최저픽 — 카드 맞춤 최저가",
+  "short_name": "최저픽",
   "description": "내 카드·페이 혜택까지 반영한 실결제가로 어디서 사는 게 가장 싼지 알려줘요 (시안, 예시 데이터)",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FFFFFF",
-  "theme_color": "#2F5BEA",
+  "background_color": "#F4F5F2",
+  "theme_color": "#F4F5F2",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
