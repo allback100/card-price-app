@@ -6,51 +6,81 @@
 여러 쇼핑몰·앱 가격을 모아 **내 카드·페이 혜택까지 반영한 실결제가**로 어디서 사는 게 가장 싼지 알려주는 앱 시안.
 실결제가 = 판매가 − 쿠폰 − 카드할인 − 적립 + 배송비. 화면 속 가격·혜택은 모두 **예시 데이터**예요.
 
-## 저장소 구성 (`main`)
+## 화면 (하단 탭: 홈 · 관심상품 · 가격알림 · 내 정보)
+| 화면 | 내용 |
+|---|---|
+| 홈 | 검색, 추천 검색어, 내 결제수단, 관심상품 가격 변동 |
+| 검색 결과 | 구매처별 실결제가 비교, 쿠폰·카드할인·적립 켜고 끄기, 가격 추이 차트 |
+| 상세 | 구매처별 계산 내역, 카드 조합 |
+| 가격 알림 설정 | 목표가, 기준, 카드 선택 |
+| 관심상품 | 목록, 필터, 정렬 |
+| 가격알림 | 받은 알림, 설정한 알림 |
+| 내 카드 · 페이 | 카드를 바꾸면 모든 화면 가격에 반영 |
+| **설정 (내 정보 탭)** | 화면색, 글자 크기, 내 결제수단 바로가기, 저장 정보 초기화, 앱 정보, 이 기기 진단 줄 |
+
+## 설정 화면 (새로 추가)
+- **화면색**: 기기 설정(기본) / 밝게 / 어둡게. 기기 설정이면 폰의 어두운 모드를 따라감
+- **글자 크기**: 작게 / 보통(기본) / 크게 / 아주 크게 (배율 0.9 · 1 · 1.15 · 1.3). 미리보기 문장 포함
+- **크기 자동 조절**: 화면 가상 폭을 `390 ÷ 배율`로 줄여서 글자·버튼·사진·차트가 함께 커짐
+- 저장 키: `card-price-app-v1:settings` (잘못된 값은 기본값으로), 내 카드: `card-price-app-v1:mine`
+- 누르는 칸은 실제 화면에서 34px 이상, 글자 줄바꿈은 낱말 단위
+
+## 저장소 구성
 | 경로 | 내용 |
 |---|---|
-| `index.html` | 통합 프로토타입. 7개 화면(홈·검색 결과·상세·알림 설정·관심상품·가격알림·내 카드 관리). 내 카드를 바꾸면 모든 화면 가격이 바뀜 |
-| `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `sw.js` | 폰에 설치하는 웹앱(PWA). 새 버전이 있으면 받아 쓰고, 인터넷이 없으면 저장된 화면 표시 |
-| `app/` | Expo WebView 안드로이드 앱(APK용). 웹 주소를 띄움 |
-| `design/` | 디자인 캔버스 원본(`*.dc.html`)과 `canvas.json` |
-| `.claude/skills/settings-menu/SKILL.md` | 설정 메뉴를 만들 때 기본으로 따르는 규칙 |
-| `README.md` | 소개와 APK 만드는 방법 |
+| `index.html` | 통합 프로토타입(8개 화면) |
+| `manifest.webmanifest`, `icon-*.png`, `sw.js` | 폰에 설치하는 웹앱(PWA), 오프라인 대비 |
+| `app/` | Expo WebView 안드로이드 앱(`카드최저가`, `io.github.allback100.cardprice`) |
+| `design/` | 디자인 캔버스 원본 |
+| `.claude/skills/settings-menu/SKILL.md` | 다른 세션이 설정 메뉴를 만들 때 따르는 기본 규칙 |
+| `STATUS.md`, `README.md` | 상태 정리, 소개와 APK 만드는 방법 |
 
-- 웹 주소: https://allback100.github.io/card-price-app/ (GitHub Pages)
+- 웹 주소: https://allback100.github.io/card-price-app/
 - 저장소: https://github.com/allback100/card-price-app
-- 내 카드 저장 키: `card-price-app-v1:mine`
-- 디자인 캔버스 아티팩트: https://claude.ai/artifact/FTJTexCxMcFidBvqZGowHj
+- 디자인 캔버스: https://claude.ai/artifact/FTJTexCxMcFidBvqZGowHj
+
+## 브랜치 상태
+| 브랜치 | 상태 |
+|---|---|
+| `main` | 앱, PWA, `app/`, 설정 메뉴 규칙 스킬, 이전 STATUS.md |
+| `claude/settings-screen` | **설정 화면 + 어두운 화면 + 크기 조절 + `app/` 상태바 색 연동. 아직 `main`에 합치지 않음** |
+| `claude/mobile-apk-wrapper` | 임시로 만든 앱(`mobile/`). 쓰지 않음, 지워도 됨 |
+| `claude/settings-menu-skill` | `main`에 이미 합쳐짐, 지워도 됨 |
 
 ## 안드로이드 APK
-- 앱: `app/` (이름 `카드최저가`, 패키지 `io.github.allback100.cardprice`)
-- `textZoom=100`, 뒤로가기 지원, 접속 실패 시 "다시 시도" 화면, 외부 링크는 브라우저로 열기
-- 화면 수정은 GitHub에 `index.html`을 올리기만 하면 반영돼요. `App.js`, `app.json`을 바꿀 때만 APK를 다시 빌드해요.
-- 빌드(PC에서 직접 실행, 한 줄씩):
+- `textZoom=100`, 뒤로가기, 접속 실패 시 "다시 시도", 외부 링크는 브라우저로 열기
+- 웹 화면 수정은 GitHub에 `index.html`을 올리기만 하면 반영. `App.js`, `app.json`을 바꾼 경우에만 APK 재빌드
+- **이번에 `app/App.js`, `app.json`이 바뀌어서 APK 재빌드 필요**(어두운 화면에서 상태바·여백 색 연동). 재빌드 전에는 어두운 화면에서 위아래에 흰 줄이 남음
+- 빌드(PC, 한 줄씩):
   ```
-  cd %USERPROFILE%\Desktop\card-price-app\app
+  cd %USERPROFILE%\Desktop\card-price-app
+  git pull
+  cd app
   npm install
   npx expo install --fix
   npx eas-cli@latest build:configure
   npx eas-cli@latest build -p android --profile preview
   ```
-- 빌드가 끝나면 나오는 링크·QR로 폰에서 APK를 받아 설치해요. 로그인 정보는 대화에 쓰지 않아요.
+- 폰에서 링크·QR로 APK 설치. 이전에 설치한 앱(`mobile/` 빌드)은 패키지가 달라 별개 앱이니 지워 두기. 로그인 정보는 대화에 쓰지 않음
 
-## 지금까지 한 일
-- 폰에서 앱이 열리고 홈 화면이 잘리거나 넘침 없이 보이는 것을 캡처로 확인했어요. 이 캡처가 `mobile/` 빌드인지 `app/` 빌드인지는 아직 확인하지 못했어요.
-- 사용자가 빌드한 것은 `mobile/`(내가 임시로 만든 `claude/mobile-apk-wrapper` 브랜치)였어요. 정식 앱은 `main`의 `app/`이라 `app/`에서 다시 빌드하기로 했어요.
-- 설정 메뉴 기본 규칙 스킬을 `main`에 추가했어요.
+## 검사한 것 (컴퓨터)
+- 화면 배치: 폭 320/360/390/412 × 글자 4단계 × 밝게/어둡게 × 화면 8개 = 256조합. 가로 넘침·화면 밖 이탈·글자 잘림·터치영역 문제 없음
+- 기능 24항목 통과: 저장·새로고침 유지, 잘못된 저장값, 저장소 차단, 기기 설정 따라가기, 초기화, 화면 이동
+- 글자 대비: 어두운 화면 통과, 밝은 화면 회색 글씨 2곳은 더 진하게 고침(고친 뒤 재검사는 하지 않음)
+- 콘솔 오류 없음
 
-## 남은 일
-- `app/`으로 APK를 다시 빌드해서 폰에 설치하고, 아이콘과 화면을 확인하기
-- 폰에서 확인: 검색 결과·상세·카드 관리 화면, 카드 변경 후 가격 반영, 앱 재시작 후 카드 유지, 뒤로가기
-- 설정 화면은 만들었어요(내 정보 탭). 폰에서 확인하고, 앱 껍데기(`app/App.js`) 변경 때문에 APK를 다시 빌드하기
-- 설정 화면 검사는 컴퓨터에서 했어요(폭 4 × 글자 4 × 밝게/어둡게 × 화면 8). 실제 폰 캡처 확인은 아직이에요.
-- 실제 가격 데이터 연결. 지금은 모두 예시예요.
-- 정리: `claude/mobile-apk-wrapper`, `claude/settings-menu-skill` 브랜치는 합치거나 쓸 일이 끝나서 지워도 돼요.
+## 못 한 것 / 알아 둘 점
+- 폰 실제 화면 확인 전. 검사 환경에 한글 폰트가 없어 줄바꿈이 실제와 조금 다름
+- 폰 글꼴 배율 0.9 · 1.15 조합은 따로 검사하지 않음(앱은 `textZoom=100`으로 영향을 막음)
+- 이 작업 환경은 `allback100.github.io`, Expo 서버에 접속 불가 → 실제 배포 화면과 APK 빌드는 PC·폰에서 직접 확인
+- 실제 가격 데이터는 연결되지 않음(모두 예시)
 
-## 알아 둘 점
-- 이 작업 환경은 `allback100.github.io`와 Expo 서버에 접속할 수 없어요. 웹 주소가 열리는지, APK 빌드는 PC나 폰에서 직접 확인해야 해요.
-- 컴퓨터 검사는 실제 폰의 글꼴 설정을 완전히 재현하지 못해요. 폰 캡처가 마지막 확인이에요.
+## 다음 할 일
+1. `claude/settings-screen`을 `main`에 합치기(합치면 웹 화면에 바로 반영)
+2. `app/`으로 APK 다시 빌드해서 폰에 설치
+3. 폰에서 확인: 설정 화면, 어둡게, 글자 크기 4단계, 카드 변경 반영, 앱 재시작 후 설정 유지, 뒤로가기
+4. 어색한 화면은 캡처해서 전달
+5. 불필요한 브랜치 정리, 실제 가격 데이터 연결 검토
 
 ## 업로드 주소
 https://github.com/allback100/card-price-app/upload/main — `index.html` 하나를 고쳤을 때 올리면 돼요.
