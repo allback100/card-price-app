@@ -93,7 +93,9 @@ a{color:inherit}
 .top{display:flex;align-items:center;gap:.5rem;min-height:3rem}
 .top h1{flex:1;margin:0;font-size:1.0625rem;font-weight:600;min-width:0}
 .top h1.brand{font-size:1.375rem;font-weight:600}
-.brand-link{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:2.75rem;padding-right:.5rem}
+.brand-link{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:2.75rem;padding-right:.5rem;flex-shrink:0}
+.top .icon-btn+.brand-link{font-size:1.125rem;margin-left:-.25rem}
+.page-title{margin:-.5rem 0 0;font-family:var(--serif);font-size:1.375rem;font-weight:500;letter-spacing:-.02em;line-height:1.3}
 .title{margin:0;font-family:var(--serif);font-size:1.75rem;font-weight:500;letter-spacing:-.02em;line-height:1.3;text-wrap:balance}
 .h2{margin:0;font-size:1.0625rem;font-weight:700;letter-spacing:-.01em}
 .sec{display:flex;flex-direction:column;gap:.75rem}
@@ -538,7 +540,10 @@ function tabbar(cur) {
   const t = (k, label, icon) => '<a href="#" data-act="tab" data-arg="' + k + '"' + (cur === k ? ' aria-current="page"' : '') + '>' + ic(icon) + (k === 'alerts' && unread ? '<span class="badge">' + unread + '</span>' : '') + label + '</a>';
   return '<nav class="tabbar" aria-label="주요 메뉴">' + t('home', '홈', 'home') + t('wish', '관심상품', 'heart') + t('alerts', '가격알림', 'bell') + t('settings', '내 정보', 'user') + '</nav>';
 }
-const topbar = (title, right = '') => '<div class="top"><button class="icon-btn" data-act="back" aria-label="뒤로">' + ic('back') + '</button>' + (title ? '<h1>' + title + '</h1>' : '<span class="grow"></span>') + right + '</div>';
+// 모든 화면 상단 왼쪽의 '최저픽' 이름: 누르면 홈 첫 화면으로
+const brandLink = '<a href="#" class="brand brand-link" data-act="home" aria-label="최저픽 홈으로">최저<b>픽</b></a>';
+const brandRow = (right = '') => '<div class="top">' + brandLink + '<span class="grow"></span>' + right + '</div>';
+const topbar = (title, right = '') => '<div class="top"><button class="icon-btn" data-act="back" aria-label="뒤로">' + ic('back') + '</button>' + brandLink + '<span class="grow"></span>' + right + '</div>' + (title ? '<h1 class="page-title">' + title + '</h1>' : '');
 function spark(vals, color) {
   const w = 56, h = 28, mn = Math.min(...vals), mx = Math.max(...vals), d = mx - mn || 1;
   const pts = vals.map((v, i) => (i / (vals.length - 1)) * w + ',' + (h - 3 - ((v - mn) / d) * (h - 6))).join(' ');
@@ -582,7 +587,7 @@ function viewHome() {
     recs.map(({ c, gain }) => '<div class="rec"><span class="sw" style="background:' + grad(c.n) + '"></span><span class="grow"><b style="display:block;font-size:.9375rem;font-weight:500">' + esc(c.n) + '</b><span class="cap">' + esc(cardPerk(c).split(' · ').slice(0, 2).join(' · ')) + '</span></span>' +
       '<span style="text-align:right"><span class="mono save-t" style="display:block;font-size:1.0625rem">−' + fmt(gain) + '</span><button class="btn" data-act="addcard" data-arg="' + esc(c.n) + '">있어요 · 추가</button></span></div>').join('') + '</div><span class="cap">예시 혜택으로 계산한 추정치예요. 카드사와 제휴하지 않았고, 카드 발급을 권하지 않아요.</span></section>' : '';
   return '<main class="screen" style="gap:1.25rem">' +
-    '<div class="top"><h1 class="brand grow" style="margin:0"><a href="#" class="brand-link" data-act="home" aria-label="최저픽 홈으로">최저<b>픽</b></a></h1>' + wallet + '</div>' +
+    '<div class="top"><h1 class="grow" style="margin:0">' + brandLink + '</h1>' + wallet + '</div>' +
     '<form class="search" data-form="search" role="search"><label for="q" class="sr">상품 이름이나 쇼핑몰 링크로 검색</label>' + ic('search') +
       '<input id="q" name="q" enterkeyhint="search" autocomplete="off" placeholder="상품명이나 쇼핑몰 링크" value="' + esc(S.q) + '"><button class="btn primary" type="submit">검색</button></form>' +
     perf +
@@ -711,7 +716,7 @@ function viewWish() {
   list.sort(S.wishSort === 'drop' ? (a, b) => a.delta - b.delta : S.wishSort === 'cheap' ? (a, b) => a.b.final - b.b.final : (a, b) => a.p.name.localeCompare(b.p.name, 'ko'));
   const fl = [['all', '전체'], ['drop', '가격 하락'], ['near', '목표가 근접'], ['off', '알림 꺼짐']];
   return '<main class="screen">' +
-    '<div class="top"><h1 class="title grow">관심상품 <span class="mono" style="color:var(--mute)">' + PRODUCTS.length + '</span></h1></div>' +
+    brandRow() + '<h1 class="title" style="margin-top:-.75rem">관심상품 <span class="mono" style="color:var(--mute)">' + PRODUCTS.length + '</span></h1>' +
     '<section class="row" style="gap:.5rem;align-items:stretch">' +
       [['오늘 내려감', counts.drop + '개', 'save-t'], ['목표가 근접', counts.near + '개', ''], ['알림 켜짐', (PRODUCTS.length - counts.off) + '개', '']].map(([l, v, c]) => '<div class="panel grow" style="padding:.75rem .875rem"><div class="cap">' + l + '</div><div class="mono ' + c + '" style="font-size:1.375rem;font-weight:600">' + v + '</div></div>').join('') + '</section>' +
     '<section class="sec"><div class="chips">' + fl.map(([k, l]) => '<button class="chip" data-act="wf" data-arg="' + k + '" aria-pressed="' + (S.wishFilter === k) + '">' + l + ' <span class="mono">' + counts[k] + '</span></button>').join('') + '</div>' +
@@ -736,7 +741,7 @@ function viewAlerts() {
   const tab = (k, l) => '<button data-act="atab" data-arg="' + k + '" aria-pressed="' + (S.alertTab === k) + '">' + l + '</button>';
   const rules = PRODUCTS.filter((p) => S.targets[p.id]);
   return '<main class="screen">' +
-    '<div class="top"><h1 class="title grow">가격알림</h1>' + (S.alertTab === 'inbox' && unread ? '<button class="btn ghost" data-act="readall">모두 읽음</button>' : '') + '</div>' +
+    brandRow(S.alertTab === 'inbox' && unread ? '<button class="btn ghost" data-act="readall">모두 읽음</button>' : '') + '<h1 class="title" style="margin-top:-.75rem">가격알림</h1>' +
     '<div class="seg" role="group">' + tab('inbox', '받은 알림' + (unread ? ' ' + unread : '')) + tab('rules', '설정한 알림 ' + rules.length) + '</div>' +
     (S.alertTab === 'inbox' ? '<p class="cap" style="margin:0">지금은 예시 알림이에요. 실제 가격을 연결하면 목표가에 닿을 때 진짜 알림을 보내요.</p>' + groups.map((g) => '<section class="sec" style="gap:.25rem"><h2 class="eyebrow" style="margin:0 0 .25rem">' + g.day + '</h2>' +
       g.items.map((m) => { const un = !S.read.has(m.id); return '<button class="msg' + (un ? ' unread' : '') + '" data-act="msg" data-arg="' + m.id + '"><span class="mi' + (m.type === 'goal' ? ' goal' : '') + '">' + ic(TYPE_LABEL_ICON[m.type], 'sm') + '</span><span class="grow"><span class="row" style="justify-content:space-between"><span class="eyebrow">' + TYPE_LABEL[m.type] + '</span><span class="cap mono">' + m.time + '</span></span><b style="display:block;font-size:.9375rem;line-height:1.4;margin:.125rem 0">' + esc(m.title) + '</b><span class="cap">' + esc(m.body) + '</span></span>' + (un ? '<span class="dotu" aria-label="안 읽음"></span>' : '') + '</button>'; }).join('') + '</section>').join('')
@@ -753,7 +758,7 @@ function cardGrid() {
 }
 function viewCards() {
   const kinds = [['all', '전체 ' + CARDS.length], ['card', '카드 ' + CARDS.filter((c) => c.k === 'card').length], ['pay', '간편결제 ' + CARDS.filter((c) => c.k === 'pay').length]];
-  return '<main class="screen">' + topbar('내 카드 · 페이') +
+  return '<main class="screen">' + topbar('') +
     '<section class="sec"><h1 class="title" style="font-size:1.375rem">가지고 있는 카드와 페이를<br>모두 골라 주세요</h1><p class="cap" style="margin:0">카드 번호는 받지 않아요. 종류만 고르면 모든 화면의 실결제가가 바로 바뀌어요.</p></section>' +
     '<section class="sec"><div class="seg" role="group" aria-label="종류">' + kinds.map(([k, l]) => '<button data-act="kind" data-arg="' + k + '" aria-pressed="' + (S.cardKind === k) + '">' + l + '</button>').join('') + '</div>' +
       '<div class="search" style="border-width:1px;border-color:var(--line-strong);min-height:3rem"><label for="cq" class="sr">카드 검색</label>' + ic('search', 'sm') + '<input id="cq" data-input="cardq" placeholder="카드사·쇼핑몰 이름으로 찾기" value="' + esc(S.cardQ) + '" autocomplete="off"></div>' +
@@ -799,7 +804,7 @@ function viewSettings() {
   const opts = (list, key) => list.map(([k, l]) => '<button data-act="set" data-arg="' + key + ':' + k + '" aria-pressed="' + (set[key] === k) + '">' + l + '</button>').join('');
   const row = (label, right, act, arg) => '<button class="item" style="width:100%;border:0;background:none;text-align:left;font-size:.9375rem" data-act="' + act + '" data-arg="' + (arg || '') + '"><span class="grow">' + label + '</span>' + right + '<span class="chev">' + ic('right', 'sm') + '</span></button>';
   return '<main class="screen">' +
-    '<div class="top"><h1 class="title grow">내 정보</h1></div>' +
+    brandRow() + '<h1 class="title" style="margin-top:-.75rem">내 정보</h1>' +
     '<section class="panel" style="padding:0 1rem"><div class="list">' + row('내 카드 · 페이', '<span class="cap">' + S.mine.length + '개</span>', 'go', 'cards') + row('설정한 가격 알림', '<span class="cap">' + PRODUCTS.filter((p) => S.targets[p.id]).length + '개</span>', 'tab', 'alerts') + '</div></section>' +
     '<section class="sec"><h2 class="h2">화면색</h2><div class="choice three" role="group" aria-label="화면색">' + opts([['system', '기기 설정'], ['light', '밝게'], ['dark', '어둡게']], 'theme') + '</div>' + (set.theme === 'system' ? '<span class="cap">지금은 기기 설정에 따라 ' + (dark ? '어둡게' : '밝게') + ' 보여요.</span>' : '') + '</section>' +
     '<section class="sec"><h2 class="h2">글자 크기</h2><div class="choice four" role="group" aria-label="글자 크기">' + opts([['small', '작게'], ['normal', '보통'], ['large', '크게'], ['xlarge', '아주 크게']], 'size') + '</div>' +
