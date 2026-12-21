@@ -14,7 +14,9 @@ const { chromium, open, SCREENS, show } = require('./lib');
           let base = [P(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 }];
           for (let i = chain.length - 1; i >= 0; i--) {
             const cs = getComputedStyle(chain[i]);
-            const img = cs.backgroundImage; if (img && img.includes('gradient')) { const cols = (img.match(/rgba?\([^)]+\)/g) || []).map(P); if (cols.length) base = cols.flatMap((c) => base.map((b) => mix(c, b))); }
+            const img = cs.backgroundImage; if (img && img.includes('gradient')) { // 여러 겹이면 맨 아래 겹부터 쌓기
+              const layers = []; let d = 0, st = 0; for (let k = 0; k < img.length; k++) { const ch = img[k]; if (ch === '(') d++; else if (ch === ')') d--; else if (ch === ',' && d === 0) { layers.push(img.slice(st, k)); st = k + 1; } } layers.push(img.slice(st));
+              for (let L = layers.length - 1; L >= 0; L--) { const cols = (layers[L].match(/rgba?\([^)]+\)/g) || []).map(P); if (cols.length) base = cols.flatMap((c) => base.map((b) => mix(c, b))); } }
             const c = P(cs.backgroundColor); if (c && c.a > 0) base = base.map((b) => mix(c, b));
           }
           return base;
