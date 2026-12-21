@@ -183,6 +183,23 @@ a{color:inherit}
 .wallet::-webkit-scrollbar{display:none}
 .wallet>*{scroll-snap-align:start;flex-shrink:0}
 
+/* C3 홈: 작은 지갑 버튼, 카드 실적, 카드 추천 */
+.between{justify-content:space-between}
+.wallet-btn{min-height:2.75rem;padding:0 .875rem 0 .5rem;border-radius:999px;border:1px solid var(--line-strong);display:inline-flex;align-items:center;gap:.5rem;text-decoration:none;color:var(--text);font-size:.8125rem;font-weight:500;flex-shrink:0}
+.mini-stack{position:relative;width:2.25rem;height:1.5rem;flex-shrink:0}
+.mini-stack i{position:absolute;width:1.75rem;height:1.125rem;border-radius:.1875rem;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.perf{display:flex;flex-direction:column;gap:.875rem}
+.pf{display:flex;flex-direction:column;gap:.375rem;font-size:.875rem}
+.pf .cap,.gold-t{font-size:.75rem}
+.gold-t{color:var(--gold-ink)}
+.bar{height:.375rem;border-radius:.1875rem;background:var(--line)}
+.bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#C2A05A,#F0D49A)}
+.today-row{display:flex;align-items:center;gap:.875rem;text-decoration:none;color:var(--text);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1rem 0}
+.rec{display:flex;align-items:center;gap:.75rem;padding:.875rem 0;flex-wrap:wrap}
+.rec .sw{width:2.5rem;height:1.625rem;border-radius:.3125rem;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.rec .btn{min-height:2.5rem;padding:.25rem .875rem;font-size:.8125rem;border-radius:999px}
+.banner{border:1px solid var(--gold-line);background:var(--gold-bg);border-radius:1rem;padding:.75rem 1rem;font-size:.875rem;line-height:1.55}
+
 /* 카드 플레이트 */
 .plate{aspect-ratio:1.586;border-radius:.75rem;padding:.625rem .75rem;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .plate .chipm{width:1.5rem;height:1.125rem;border-radius:.25rem;background:linear-gradient(135deg,#E9D9A6,#B89B52);opacity:.9}
@@ -307,20 +324,33 @@ const CARDS = [
   { n: '페이코', k: 'pay', c: ['#6A1818', '#B83A3A'], r: [R('11st', 'point', 1), R('lotteon', 'instant', 2, { cap: 5000 })] },
 ];
 const CARD = Object.fromEntries(CARDS.map((c) => [c.n, c]));
+// 전월 실적 조건과 이번 달 사용액은 예시예요(카드만, 0은 조건 없음)
+const REQ = { '삼성카드': 300000, '신한카드': 300000, '현대카드': 500000, 'KB국민카드': 300000, '롯데카드': 400000, '하나카드': 300000, '우리카드': 300000, 'BC카드': 200000, 'NH농협카드': 300000, 'IBK기업은행카드': 300000, '카카오뱅크카드': 0 };
+function spentDemo(name) { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 997; return (5 + (h % 9)) * 30000; }
+// 쇼핑몰 링크 알아보기
+const HOSTS = [['coupang.com', 'coupang'], ['naver.com', 'naver'], ['11st.co.kr', '11st'], ['gmarket.co.kr', 'gmarket'], ['auction.co.kr', 'auction'], ['ssg.com', 'ssg'], ['lotteon.com', 'lotteon']];
+function parseLink(q) {
+  const t = q.trim();
+  if (!/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(\/|\?|$)/i.test(t)) return null;
+  let u; try { u = new URL(/^https?:/i.test(t) ? t : 'https://' + t); } catch (e) { return null; }
+  const host = u.hostname.toLowerCase(), hit = HOSTS.find(([h]) => host === h || host.endsWith('.' + h));
+  let words; try { words = decodeURIComponent(u.pathname + ' ' + u.search); } catch (e) { words = u.pathname + ' ' + u.search; }
+  return { store: hit ? hit[1] : null, host, words: words.toLowerCase().replace(/[-_+%/?=&.]/g, ' ') };
+}
 const DEFAULT_MINE = ['삼성카드', '신한카드', '네이버페이'];
 const O = (s, base, coupon = 0, ship = 0) => ({ s, base, coupon, ship });
 const PRODUCTS = [
-  { id: 1, name: '에어팟 프로 2 (USB-C)', cat: '이어폰', icon: 'phones', keys: ['에어팟', 'airpods', '이어폰', '애플'], target: 285000, seed: 11,
+  { id: 1, name: '에어팟 프로 2 (USB-C)', cat: '이어폰', icon: 'phones', keys: ['에어팟', 'airpods', '이어폰', '애플', 'apple'], target: 285000, seed: 11,
     offers: [O('coupang', 319000), O('naver', 309000, 5000), O('11st', 305000), O('gmarket', 308000, 3000), O('auction', 310000, 3000), O('ssg', 329000, 10000), O('lotteon', 315000, 5000)] },
-  { id: 2, name: '27인치 4K 모니터', cat: '모니터', icon: 'monitor', keys: ['모니터', '4k', '27인치'], target: 370000, seed: 23,
+  { id: 2, name: '27인치 4K 모니터', cat: '모니터', icon: 'monitor', keys: ['모니터', 'monitor', '4k', '27인치'], target: 370000, seed: 23,
     offers: [O('coupang', 405000), O('11st', 394000, 5000), O('gmarket', 392000), O('auction', 395000), O('ssg', 410000, 10000), O('lotteon', 399000, 8000)] },
-  { id: 3, name: '무선 청소기', cat: '청소기', icon: 'vacuum', keys: ['청소기', '무선'], target: 420000, seed: 41,
+  { id: 3, name: '무선 청소기', cat: '청소기', icon: 'vacuum', keys: ['청소기', '무선', 'vacuum', 'cleaner'], target: 420000, seed: 41,
     offers: [O('coupang', 479000), O('11st', 472000, 10000), O('ssg', 485000), O('lotteon', 476000, 15000), O('gmarket', 474000)] },
-  { id: 4, name: '공기청정기 (거실용)', cat: '가전', icon: 'air', keys: ['공기청정기', '청정기'], target: 270000, seed: 37,
+  { id: 4, name: '공기청정기 (거실용)', cat: '가전', icon: 'air', keys: ['공기청정기', '청정기', 'purifier'], target: 270000, seed: 37,
     offers: [O('gmarket', 285000), O('11st', 289000), O('naver', 287000), O('lotteon', 292000, 10000), O('coupang', 294000)] },
   { id: 5, name: '닌텐도 스위치 2', cat: '게임기', icon: 'game', keys: ['닌텐도', '스위치', 'switch', '게임'], target: 560000, seed: 53,
     offers: [O('coupang', 598000), O('11st', 589000, 5000), O('gmarket', 593000), O('naver', 596000), O('ssg', 608000, 10000), O('lotteon', 599000)] },
-  { id: 6, name: '캠핑 의자 2개 세트', cat: '캠핑', icon: 'chair', keys: ['캠핑', '의자'], target: 0, seed: 67,
+  { id: 6, name: '캠핑 의자 2개 세트', cat: '캠핑', icon: 'chair', keys: ['캠핑', '의자', 'camping', 'chair'], target: 0, seed: 67,
     offers: [O('naver', 64800, 0, 3000), O('coupang', 66900), O('11st', 63900, 0, 3000), O('gmarket', 65500, 0, 2500)] },
 ];
 const PROD = Object.fromEntries(PRODUCTS.map((p) => [p.id, p]));
@@ -460,34 +490,47 @@ function prodStats(p) {
 }
 const deltaTag = (d) => d < 0 ? '<span class="tag save">▼ ' + fmt(-d) + '</span>' : d > 0 ? '<span class="tag up">▲ ' + fmt(d) + '</span>' : '<span class="tag">변동 없음</span>';
 
+// 안 가진 카드 중, 이 상품들을 살 때 더 아끼게 해 주는 카드(예시 혜택 기준)
+function recommend(pids) {
+  const total = (mine) => pids.reduce((sum, id) => sum + ranking(PROD[id], mine, ALL_ON)[0].final, 0);
+  const now = total(S.mine);
+  return CARDS.filter((c) => !S.mine.includes(c.n)).map((c) => ({ c, gain: now - total([...S.mine, c.n]) })).filter((x) => x.gain > 0).sort((a, b) => b.gain - a.gain);
+}
+const grad = (n) => 'linear-gradient(135deg,' + CARD[n].c[0] + ',' + CARD[n].c[1] + ')';
+function perkShort(n) { const r = CARD[n].r[0]; return STORES[r.store] + ' ' + (r.amt ? fmt(r.amt / 1000) + '천원' : r.rate + '%'); }
+
 // ───────── 화면: 홈 ─────────
 function viewHome() {
-  const unread = INBOX.filter((m) => !S.read.has(m.id)).length;
   const stats = PRODUCTS.map((p) => ({ p, ...prodStats(p) }));
   const hero = stats.slice().sort((a, b) => (noCardLow(b.p) - b.b.final) / noCardLow(b.p) - (noCardLow(a.p) - a.b.final) / noCardLow(a.p))[0];
   const heroSave = hero.b.base + hero.b.ship - hero.b.final;
-  const m = S.mine, front = m[0] && CARD[m[0]];
-  const bk = (n, cls) => n && CARD[n] ? '<span class="bk ' + cls + '" style="background:linear-gradient(135deg,' + CARD[n].c[0] + ',' + CARD[n].c[1] + ')"></span>' : '';
-  const stack = front
-    ? '<a href="#" class="stack" data-act="go" data-arg="cards" aria-label="내 지갑 ' + m.length + '개 · 눌러서 편집">' + bk(m[2], 'bk1') + bk(m[1], 'bk2') +
-      '<span class="front"><span class="row" style="justify-content:space-between"><span class="chipg"></span><span class="lbl">' + (front.k === 'pay' ? 'PAY' : 'CARD') + '</span></span>' +
-      '<span class="row" style="justify-content:space-between;align-items:flex-end;gap:1rem"><span class="nm">' + esc(front.n) + '</span><span class="pk">' + esc(cardPerk(front).split(' · ').slice(0, 2).join(' · ')) + '</span></span></span></a>'
-    : '<a href="#" class="stack empty" data-act="go" data-arg="cards"><span class="front">' + ic('plus') + '카드·페이를 등록해 주세요</span></a>';
-  return '<main class="screen">' +
-    '<div class="top"><div class="brand grow" aria-label="최저픽">최저<b>픽</b></div><a href="#" class="icon-btn ring" data-act="tab" data-arg="alerts" aria-label="가격알림 ' + unread + '개">' + ic('bell') + (unread ? '<span class="badge">' + unread + '</span>' : '') + '</a></div>' +
-    '<section class="sec" style="gap:.375rem"><div class="eyebrow">내 지갑 · ' + m.length + '</div><h1 class="title">' + (m.length ? '내 카드로<br>가장 싼 곳을 찾았어요' : '카드를 등록하면<br>가장 싼 곳을 찾아드려요') + '</h1></section>' +
-    stack +
-    '<section class="sec">' +
-      '<form class="search" data-form="search" role="search"><label for="q" class="sr">상품 검색</label>' + ic('search') +
-      '<input id="q" name="q" enterkeyhint="search" autocomplete="off" placeholder="예) 에어팟 프로 2" value="' + esc(S.q) + '"><button class="btn primary" type="submit">검색</button></form>' +
-      '<div class="chips">' + RECENT.map((r) => '<button class="chip" data-act="quick" data-arg="' + esc(r) + '">' + esc(r) + '</button>').join('') + '</div></section>' +
-    '<a href="#" class="today" data-act="product" data-arg="' + hero.p.id + '"><span class="row" style="justify-content:space-between;gap:1rem"><span class="eyebrow">오늘의 최저픽</span><span class="cap" style="text-align:right">' + esc(hero.p.name) + '</span></span>' +
-      '<span class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.25rem 1rem"><span class="mono big">' + fmt(hero.b.final) + '<small>원</small></span><span class="save-t" style="font-weight:700">−' + fmt(heroSave) + '</span></span>' +
-      '<span class="cap">' + STORES[hero.b.s] + (hero.b.best ? ' · ' + esc(hero.b.best.card) + '로 결제할 때' : '') + ' · 예시 데이터</span></a>' +
+  const m = S.mine, top3 = m.slice(0, 3);
+  const pos = [[0, .375], [.25, .1875], [.5, 0]];
+  const wallet = '<a href="#" class="wallet-btn" data-act="go" data-arg="cards" aria-label="내 카드 ' + m.length + '장 · 눌러서 편집"><span class="mini-stack" aria-hidden="true">' +
+    top3.map((n, i) => [n, i]).reverse().map(([n, i]) => '<i style="left:' + pos[i][0] + 'rem;top:' + pos[i][1] + 'rem;background:' + grad(n) + '"></i>').join('') + '</span>' + (m.length ? m.length + '장' : '카드 추가') + '</a>';
+  const now = new Date(), daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+  const perfCards = m.filter((n) => CARD[n] && CARD[n].k === 'card' && REQ[n]).slice(0, 3);
+  const perf = perfCards.length ? '<section class="panel pad perf" aria-label="이번 달 카드 실적"><div class="row between"><h2 class="eyebrow" style="margin:0">이번 달 카드 실적</h2><span class="cap">' + (now.getMonth() + 1) + '월 · ' + daysLeft + '일 남음 · 예시</span></div>' +
+    perfCards.map((n) => { const req = REQ[n], sp = spentDemo(n), left = req - sp;
+      return '<div class="pf"><div class="row between" style="gap:.5rem"><span>' + esc(n) + '</span><span style="white-space:nowrap"><span class="mono">' + fmt(sp) + '</span><span class="cap"> / ' + fmt(req) + '</span></span></div>' +
+        '<div class="bar" role="img" aria-label="실적 ' + Math.min(100, Math.round((sp / req) * 100)) + '%"><i style="width:' + Math.min(100, (sp / req) * 100) + '%"></i></div>' +
+        '<span class="' + (left > 0 ? 'gold-t' : 'cap') + '">' + (left > 0 ? fmt(left) + '원 더 쓰면 다음 달 ' + perkShort(n) + ' 혜택이 유지돼요' : '실적 달성 · 다음 달 ' + perkShort(n) + ' 혜택 유지') + '</span></div>'; }).join('') + '</section>' : '';
+  const recs = recommend(PRODUCTS.map((p) => p.id)).slice(0, 2);
+  const rec = recs.length ? '<section class="sec" aria-label="카드 추천"><div class="sec-head"><h2 class="eyebrow" style="margin:0">이 카드가 있다면</h2><span class="cap">관심상품 ' + PRODUCTS.length + '개 기준 · 예시 혜택</span></div><div class="list hair">' +
+    recs.map(({ c, gain }) => '<div class="rec"><span class="sw" style="background:' + grad(c.n) + '"></span><span class="grow"><b style="display:block;font-size:.9375rem;font-weight:500">' + esc(c.n) + '</b><span class="cap">' + esc(cardPerk(c).split(' · ').slice(0, 2).join(' · ')) + '</span></span>' +
+      '<span style="text-align:right"><span class="mono save-t" style="display:block;font-size:1.0625rem">−' + fmt(gain) + '</span><button class="btn" data-act="addcard" data-arg="' + esc(c.n) + '">있어요 · 추가</button></span></div>').join('') + '</div></section>' : '';
+  return '<main class="screen" style="gap:1.25rem">' +
+    '<div class="top"><div class="brand grow" aria-label="최저픽">최저<b>픽</b></div>' + wallet + '</div>' +
+    '<form class="search" data-form="search" role="search"><label for="q" class="sr">상품 이름이나 쇼핑몰 링크로 검색</label>' + ic('search') +
+      '<input id="q" name="q" enterkeyhint="search" autocomplete="off" placeholder="상품명이나 쇼핑몰 링크" value="' + esc(S.q) + '"><button class="btn primary" type="submit">검색</button></form>' +
+    perf +
+    '<a href="#" class="today-row" data-act="product" data-arg="' + hero.p.id + '"><span class="thumb">' + ic(hero.p.icon) + '</span><span class="grow"><span class="eyebrow" style="display:block">오늘의 최저픽</span><span style="font-size:.875rem">' + esc(hero.p.name) + (hero.b.best ? ' · ' + esc(hero.b.best.card) : '') + '</span></span>' +
+      '<span style="text-align:right;flex-shrink:0"><span class="mono" style="display:block;font-size:1.5rem;line-height:1.2">' + fmt(hero.b.final) + '</span><span class="save-t" style="font-size:.75rem;font-weight:700">−' + fmt(heroSave) + '</span></span></a>' +
     '<section class="sec"><div class="sec-head"><h2 class="eyebrow" style="margin:0">관심상품</h2><button class="link" data-act="tab" data-arg="wish">전체 보기</button></div>' +
-      '<div class="list hair">' + stats.slice(0, 4).map(({ p, b, delta }) =>
-        '<a href="#" class="item" data-act="product" data-arg="' + p.id + '"><span class="grow"><span class="nm" style="display:block;font-weight:500">' + esc(p.name) + '</span><span class="via-line">' + dot(b.best && b.best.card) + STORES[b.s] + (b.best ? ' · ' + esc(b.best.card) : '') + '</span></span>' +
-        '<span class="pr"><b class="mono" style="font-size:1.1875rem">' + fmt(b.final) + '</b><span class="' + (delta < 0 ? 'save-t' : delta > 0 ? 'up-t' : 'cap') + '" style="font-size:.75rem;font-weight:600">' + (delta < 0 ? '▼ ' + fmt(-delta) : delta > 0 ? '▲ ' + fmt(delta) : '변동 없음') + '</span></span></a>').join('') + '</div></section>' +
+      '<div class="list hair">' + stats.filter((x) => x.p.id !== hero.p.id).slice(0, 3).map(({ p, b, delta }) =>
+        '<a href="#" class="item" style="min-height:3.25rem;padding:.625rem 0" data-act="product" data-arg="' + p.id + '"><span class="grow" style="font-size:.9375rem">' + esc(p.name) + '</span>' +
+        '<span class="mono" style="font-size:1.125rem">' + fmt(b.final) + '</span><span class="' + (delta < 0 ? 'save-t' : delta > 0 ? 'up-t' : 'cap') + '" style="font-size:.75rem;font-weight:600;min-width:3.5rem;text-align:right">' + (delta < 0 ? '▼ ' + fmt(-delta) : delta > 0 ? '▲ ' + fmt(delta) : '–') + '</span></a>').join('') + '</div></section>' +
+    rec +
     '</main>' + tabbar('home');
 }
 
@@ -538,13 +581,17 @@ function viewProduct() {
     '<section class="row" style="align-items:flex-start;gap:1rem"><span class="thumb lg">' + ic(p.icon) + '</span><div class="grow"><div class="eyebrow">' + esc(p.cat) + ' · ' + p.offers.length + '곳 비교</div><h1 class="title" style="font-size:1.375rem">' + esc(p.name) + '</h1></div></section>' +
     '<section class="sec"><div class="chips">' + chip('coupon', '쿠폰') + chip('card', '카드할인') + chip('point', '적립') + '</div>' +
       '<div class="mine-line">' + (S.mine.length ? S.mine.map((n) => '<span>' + dot(n) + esc(n) + '</span>').join('') : '<span>등록한 카드 없음</span>') + '<button class="link" data-act="go" data-arg="cards">변경</button></div></section>' +
+    (S.fromStore ? (() => { const lo = r.find((o) => o.s === S.fromStore);
+      return '<div class="banner" role="status">붙여넣은 <b>' + STORES[S.fromStore] + '</b> 링크 · ' + (!lo ? '이 상품의 ' + STORES[S.fromStore] + ' 가격 정보가 없어요(예시 데이터).' : lo.s === b.s ? '여기가 내 카드로 가장 싸요.' : '내 카드로 ' + fmt(lo.final) + '원인데, <b>' + STORES[b.s] + '에서 ' + fmt(lo.final - b.final) + '원 더 싸요.</b>') + '</div>'; })() : '') +
     '<section class="sec" aria-label="가장 싼 조합"><div class="luxe">' +
       '<div class="row" style="justify-content:space-between"><span class="eyebrow">내 카드 최저</span>' + (b.best ? '<span class="dot" style="width:1.75rem;height:1.125rem;border-radius:.25rem;background:linear-gradient(135deg,' + CARD[b.best.card].c[0] + ',' + CARD[b.best.card].c[1] + ')"></span>' : '') + '</div>' +
       '<div class="mono" style="font-size:2.75rem;line-height:1.05;letter-spacing:-.02em">' + fmt(b.final) + '<span style="font-size:1.125rem;margin-left:.1875rem">원</span></div>' +
       '<div class="sub">' + STORES[b.s] + (b.best ? ' · ' + esc(b.best.card) : '') + ' · 예시 데이터</div>' +
       (save > 0 ? '<div class="gold">판매가보다 ' + fmt(save) + '원 싸요</div>' : '') +
       receipt(b, p) +
-    '</div><div class="cta2"><button class="btn pill" data-act="goal" data-arg="' + p.id + '">' + ic('bell', 'sm') + '가격 알림</button><a class="btn primary pill" href="#" data-act="buy">' + STORES[b.s] + '에서 구매</a></div></section>' +
+    '</div><div class="cta2"><button class="btn pill" data-act="goal" data-arg="' + p.id + '">' + ic('bell', 'sm') + '가격 알림</button><a class="btn primary pill" href="#" data-act="buy">' + STORES[b.s] + '에서 구매</a></div>' +
+      (() => { const x = recommend([p.id])[0]; return x ? '<div class="rec panel" style="padding:.75rem 1rem"><span class="sw" style="background:' + grad(x.c.n) + '"></span><span class="grow" style="font-size:.875rem"><b style="font-weight:600">' + esc(x.c.n) + '</b>가 있으면 이 상품을 <b class="save-t">' + fmt(x.gain) + '원</b> 더 싸게 살 수 있어요 <span class="cap">(예시 혜택)</span></span><button class="btn" data-act="addcard" data-arg="' + esc(x.c.n) + '">있어요 · 추가</button></div>' : ''; })() +
+    '</section>' +
     '<section class="sec"><div class="sec-head"><h2 class="h2">구매처 순위</h2><span class="cap">눌러서 계산 보기</span></div><div class="rank list hair">' +
       r.map((o, i) => '<div><button class="rank-row' + (i === 0 ? ' first' : '') + '" data-act="open" data-arg="' + o.s + '" aria-expanded="' + (S.open === o.s) + '"><span class="rank-no">' + (i + 1) + '</span><span class="grow"><span class="row" style="justify-content:space-between;align-items:baseline;gap:.5rem"><span class="store">' + STORES[o.s] + '</span><b class="mono" style="font-size:1rem;white-space:nowrap">' + fmt(o.final) + '</b></span>' +
         '<span class="row" style="justify-content:space-between;align-items:baseline;gap:.5rem"><span class="via-line">' + (o.best ? dot(o.best.card) + esc(o.best.card) + ' −' + fmt(o.best.amt) : '카드 혜택 없음') + (o.coupon ? ' · 쿠폰 −' + fmt(o.coupon) : '') + '</span>' + (o.final < o.base ? '<s class="mono" style="font-size:.75rem;color:var(--mute);white-space:nowrap">' + fmt(o.base) + '</s>' : '') + '</span></span><span class="chev">' + ic('right', 'sm') + '</span></button>' +
@@ -555,6 +602,9 @@ function viewProduct() {
     '</main>';
 }
 function viewNotFound() {
+  if (S.link) return '<main class="screen">' + topbar('링크 검색') +
+    '<div class="empty">' + ic('search') + '<b style="color:var(--text);font-size:1.0625rem">' + (S.link.store ? STORES[S.link.store] + ' 링크를 알아봤어요' : '쇼핑몰 링크예요') + '</b><span>실제 쇼핑몰과 연결하면 상품을 바로 알아내요. 시안에서는 어떤 상품인지 골라 주세요.</span>' + (S.link.store ? '' : '<span class="cap">' + esc(S.link.host) + '은(는) 아직 비교하지 않는 곳이에요.</span>') + '</div>' +
+    '<div class="chips" style="justify-content:center">' + PRODUCTS.map((p) => '<button class="chip" data-act="linkpick" data-arg="' + p.id + '">' + esc(p.name) + '</button>').join('') + '</div></main>';
   return '<main class="screen">' + topbar('검색 결과') +
     '<div class="empty">' + ic('search') + '<b style="color:var(--text);font-size:1.0625rem">"' + esc(S.notFound) + '" 상품을 찾지 못했어요</b><span>예시 데이터에는 아래 상품만 있어요.</span></div>' +
     '<div class="chips" style="justify-content:center">' + PRODUCTS.map((p) => '<button class="chip" data-act="product" data-arg="' + p.id + '">' + esc(p.name) + '</button>').join('') + '</div></main>';
@@ -660,7 +710,7 @@ function viewSettings() {
     '<section class="sec"><h2 class="h2">저장된 정보</h2><span class="cap">내 카드와 화면 설정은 이 기기에만 저장돼요.</span>' +
       (S.asking ? '<div class="panel pad sec" role="alertdialog" aria-label="초기화 확인"><b style="font-size:.9375rem">내 카드와 화면 설정을 처음 상태로 되돌릴까요?</b><div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn grow" data-act="cancelreset">취소</button><button class="btn primary grow" data-act="doreset">초기화</button></div></div>'
         : '<button class="btn" data-act="askreset">저장된 정보 초기화</button>') + '</section>' +
-    '<section class="sec"><h2 class="h2">앱 정보</h2><div class="panel pad" style="display:flex;flex-direction:column;gap:.5rem"><div class="row" style="justify-content:space-between"><span class="cap">버전</span><span class="mono">0.3.0</span></div><div class="row" style="justify-content:space-between"><span class="cap">카드·페이 데이터</span><span>' + CARDS.length + '종 (예시)</span></div><span class="cap">화면 속 가격·혜택은 모두 예시 데이터예요.</span></div></section>' +
+    '<section class="sec"><h2 class="h2">앱 정보</h2><div class="panel pad" style="display:flex;flex-direction:column;gap:.5rem"><div class="row" style="justify-content:space-between"><span class="cap">버전</span><span class="mono">0.4.0</span></div><div class="row" style="justify-content:space-between"><span class="cap">카드·페이 데이터</span><span>' + CARDS.length + '종 (예시)</span></div><span class="cap">화면 속 가격·혜택은 모두 예시 데이터예요.</span></div></section>' +
     '<section class="sec"><h2 class="h2">이 기기</h2><span class="cap mono" id="device">' + deviceLine() + '</span></section>' +
     '</main>' + tabbar('settings');
 }
@@ -675,13 +725,22 @@ function render() {
 function search(q) {
   q = q.trim(); if (!q) return;
   S.q = q;
+  const link = parseLink(q);
+  S.link = link; S.fromStore = link ? link.store : null;
+  if (link) {
+    const hit = PRODUCTS.find((p) => p.keys.some((x) => /^[a-z0-9]+$/.test(x) && x.length > 2 && new RegExp('\\b' + x + '\\b').test(link.words)));
+    if (hit && link.store) { S.pid = hit.id; S.open = null; go('product'); } else { S.notFound = q; go('notfound'); }
+    return;
+  }
   const k = q.toLowerCase().replace(/\s+/g, '');
   const hit = PRODUCTS.find((p) => p.name.toLowerCase().replace(/\s+/g, '').includes(k) || p.keys.some((x) => k.includes(x.toLowerCase()) || x.toLowerCase().includes(k)));
   if (hit) { S.pid = hit.id; S.open = null; go('product'); } else { S.notFound = q; go('notfound'); }
 }
 const ACT = {
   tab: (a) => go(a, { tab: true }), go: (a) => go(a), back: () => navBack(),
-  quick: (a) => search(a), product: (a) => { S.pid = +a; S.open = null; S.period = 90; go('product'); },
+  quick: (a) => search(a), product: (a) => { S.pid = +a; S.open = null; S.period = 90; S.fromStore = null; go('product'); },
+  linkpick: (a) => { S.pid = +a; S.open = null; S.period = 90; go('product'); },
+  addcard: (a) => { if (CARD[a] && !S.mine.includes(a)) { setMine([...S.mine, a]); toast(esc(a) + '를 내 카드에 넣었어요. 모든 가격을 다시 계산했어요.'); } render(); },
   toggle: (a) => { S.t[a] = !S.t[a]; render(); }, open: (a) => { S.open = S.open === a ? null : a; render(); },
   period: (a) => { S.period = +a; S.hover = null; render(); },
   buy: () => toast('시안이라 실제 쇼핑몰로 이동하지 않아요.'),
