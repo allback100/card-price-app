@@ -32,9 +32,36 @@ jobs:
         env:
           CI: "1"
 
+      # 저장소 Settings → Secrets에 서명 키를 넣어 두면 매번 같은 키로 서명해요(앱을 지우지 않고 업데이트 가능).
+      # 없으면 예전처럼 자동 생성 키로 서명해요.
+      - name: 서명 키 준비 (있을 때만)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "SIGN=1" >> "$GITHUB_ENV"
+            echo "정식 서명 키로 서명해요"
+          else
+            echo "서명 키가 없어 자동 생성 키로 서명해요"
+          fi
+
       - name: APK 빌드 (arm64, 약 10~15분)
         working-directory: app/android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ "$SIGN" = "1" ]; then
+            ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
+              -Pandroid.injected.signing.store.password="$KS_PASS" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASS"
+          else
+            ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+          fi
 
       - name: APK 이름 정리
         run: |

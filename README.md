@@ -38,3 +38,21 @@ npx eas-cli build -p android --profile preview
 3. 폰으로 옮겨 설치(출처를 알 수 없는 앱 허용). 서명 키가 빌드마다 새로 만들어져서, 이미 설치된 앱은 **지우고** 설치해요.
 - Expo 계정·토큰은 필요 없고, arm64 폰(갤럭시 Z 플립/S 시리즈 등)용이에요.
 - 웹 화면만 바뀐 경우에는 APK를 다시 만들 필요가 없어요.
+
+## 정식 서명 키로 APK 만들기 (앱을 지우지 않고 업데이트)
+한 번만 하면 돼요. 서명 키는 앱의 신분증이라 잃어버리면 같은 앱으로 업데이트할 수 없어요. 안전한 곳에 따로 보관하세요.
+1. PC에 Java(JDK 17 이상)를 설치하고, 명령 창에서 아래를 실행해 키를 만들어요. 비밀번호는 직접 정해요.
+   ```
+   keytool -genkeypair -v -keystore choijeopick.jks -alias choijeopick -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. 키 파일을 글자로 바꿔요.
+   - Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("choijeopick.jks")) | Set-Clipboard`
+3. GitHub 저장소 → Settings → Secrets and variables → Actions → New repository secret 에 네 개를 넣어요.
+   - `ANDROID_KEYSTORE_BASE64`: 2번에서 복사한 글자
+   - `ANDROID_KEYSTORE_PASSWORD`: 키 저장소 비밀번호
+   - `ANDROID_KEY_ALIAS`: `choijeopick`
+   - `ANDROID_KEY_PASSWORD`: 키 비밀번호(1번에서 따로 안 정했으면 키 저장소 비밀번호와 같아요)
+4. Actions → APK 만들기 → Run workflow. 이번 한 번만 기존 앱을 지우고 설치하면, 다음부터는 덮어 설치돼요.
+
+## 개인정보처리방침
+`privacy.html` (웹 주소 뒤에 `/privacy.html`). Play 스토어에 낼 때 이 주소를 적어요. 맨 아래 문의 이메일 자리는 직접 채워 주세요.

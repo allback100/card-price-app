@@ -82,7 +82,8 @@ button{cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:.5rem}
 .num{font-variant-numeric:tabular-nums}
-.mono{font-family:var(--serif);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em;font-weight:500}
+.mono{font-family:var(--sans);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em;font-weight:600}
+.serif{font-family:var(--serif);font-weight:500}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* 앱 틀: 폰은 꽉 차게, 넓은 화면은 가운데 기둥 */
@@ -199,6 +200,18 @@ a{color:inherit}
 .rec .sw{width:2.5rem;height:1.625rem;border-radius:.3125rem;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
 .rec .btn{min-height:2.5rem;padding:.25rem .875rem;font-size:.8125rem;border-radius:999px}
 .banner{border:1px solid var(--gold-line);background:var(--gold-bg);border-radius:1rem;padding:.75rem 1rem;font-size:.875rem;line-height:1.55}
+
+/* 조건·백업·바깥 링크 */
+.rline small.cond{display:block;font-size:.6875rem;color:var(--mute);margin-top:.125rem;font-weight:400}
+.rline small.cond .chk{color:var(--gold-ink)}
+.luxe .rline small.cond{color:#8E8A82}
+.luxe .rline small.cond .chk{color:var(--luxe-gold)}
+.pf-btn{border:0;background:none;padding:0;text-align:left;color:inherit;width:100%;min-height:2.75rem;font:inherit}
+.pf-btn .bar{display:block}
+a.chip{text-decoration:none}
+.money{min-height:3rem;border-radius:.875rem;padding-right:1rem}
+.money input{font-size:1.125rem;font-weight:600;font-variant-numeric:tabular-nums}
+.code{width:100%;font-family:ui-monospace,Menlo,monospace;font-size:.75rem;line-height:1.5;border:1px solid var(--line-strong);border-radius:.75rem;background:var(--surface);color:var(--text);padding:.75rem;resize:vertical;word-break:break-all}
 
 /* 카드 플레이트 */
 .plate{aspect-ratio:1.586;border-radius:.75rem;padding:.625rem .75rem;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
@@ -326,7 +339,11 @@ const CARDS = [
 const CARD = Object.fromEntries(CARDS.map((c) => [c.n, c]));
 // 전월 실적 조건과 이번 달 사용액은 예시예요(카드만, 0은 조건 없음)
 const REQ = { '삼성카드': 300000, '신한카드': 300000, '현대카드': 500000, 'KB국민카드': 300000, '롯데카드': 400000, '하나카드': 300000, '우리카드': 300000, 'BC카드': 200000, 'NH농협카드': 300000, 'IBK기업은행카드': 300000, '카카오뱅크카드': 0 };
-function spentDemo(name) { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 997; return (5 + (h % 9)) * 30000; }
+// 카드별 월 통합 할인 한도(예시)
+const MCAP = { '삼성카드': 30000, '신한카드': 20000, '현대카드': 30000, 'KB국민카드': 20000, '롯데카드': 30000, '하나카드': 20000, '우리카드': 20000, 'BC카드': 15000, 'NH농협카드': 15000, 'IBK기업은행카드': 10000, '카카오뱅크카드': 10000 };
+// 쇼핑몰 검색 주소: 실제 가격을 연결하기 전까지 '보러 가기'는 각 쇼핑몰 검색 결과로 보내요
+const SEARCH_URL = { coupang: 'https://www.coupang.com/np/search?q=', naver: 'https://search.shopping.naver.com/search/all?query=', '11st': 'https://search.11st.co.kr/Search.tmall?kwd=', gmarket: 'https://browse.gmarket.co.kr/search?keyword=', auction: 'https://browse.auction.co.kr/search?keyword=', ssg: 'https://www.ssg.com/search.ssg?query=', lotteon: 'https://www.lotteon.com/search/search/search.ecn?render=search&platform=pc&q=' };
+const shopUrl = (st, q) => SEARCH_URL[st] + encodeURIComponent(q);
 // 쇼핑몰 링크 알아보기
 const HOSTS = [['coupang.com', 'coupang'], ['naver.com', 'naver'], ['11st.co.kr', '11st'], ['gmarket.co.kr', 'gmarket'], ['auction.co.kr', 'auction'], ['ssg.com', 'ssg'], ['lotteon.com', 'lotteon']];
 function parseLink(q) {
@@ -382,17 +399,28 @@ function ruleText(r) {
 function cardPerk(c) { return c.r.map((r) => STORES[r.store] + ' ' + (r.amt ? fmt(r.amt / 1000) + '천원' : r.rate + '%') + (r.type === 'point' ? ' 적립' : '')).join(' · '); }
 function offer(o, mine, t) {
   const price = o.base - (t.coupon ? o.coupon : 0);
-  let best = null;
+  let best = null; const skipped = [];
   for (const name of mine) {
     const c = CARD[name]; if (!c) continue;
-    for (const r of c.r) {
-      if (r.store !== o.s) continue;
-      if (r.type === 'point' ? !t.point : !t.card) continue;
-      const a = ruleAmt(r, price);
-      if (a > 0 && (!best || a > best.amt)) best = { amt: a, card: name, rule: r };
+    const rules = c.r.filter((r) => r.store === o.s && (r.type === 'point' ? t.point : t.card));
+    if (!rules.length) continue;
+    const u = usageOf(name), req = REQ[name] || 0;
+    if (req && u.last === 'no') { skipped.push({ name, why: '지난달 실적을 못 채워 제외' }); continue; }
+    const capLeft = MCAP[name] ? Math.max(0, MCAP[name] - u.got) : Infinity;
+    if (capLeft === 0) { skipped.push({ name, why: '이번 달 할인 한도를 다 써서 제외' }); continue; }
+    for (const r of rules) {
+      const full = ruleAmt(r, price), a = Math.min(full, capLeft);
+      if (a > 0 && (!best || a > best.amt)) best = { amt: a, card: name, rule: r, req, check: !!req && u.last !== 'yes', capLeft, capped: full > capLeft };
     }
   }
-  return { s: o.s, base: o.base, coupon: t.coupon ? o.coupon : 0, couponAvail: o.coupon, ship: o.ship, best, final: price - (best ? best.amt : 0) + o.ship };
+  return { s: o.s, base: o.base, coupon: t.coupon ? o.coupon : 0, couponAvail: o.coupon, ship: o.ship, best, skipped, final: price - (best ? best.amt : 0) + o.ship };
+}
+function condText(b) {
+  const parts = [];
+  if (b.req) parts.push(b.check ? '<span class="chk">전월 실적 ' + fmt(b.req / 10000) + '만 원 확인 필요</span>' : '전월 실적 충족');
+  if (Number.isFinite(b.capLeft)) parts.push('월 한도 남은 ' + fmt(b.capLeft) + '원' + (b.capped ? '까지만' : ''));
+  if (b.rule.min) parts.push(fmt(b.rule.min / 10000) + '만 원 이상 결제');
+  return parts.join(' · ');
 }
 function ranking(p, mine, t) { return p.offers.map((o) => offer(o, mine, t)).sort((a, b) => a.final - b.final || a.base - b.base); }
 function noCardLow(p) { return Math.min(...p.offers.map((o) => o.base - o.coupon + o.ship)); }
@@ -442,11 +470,39 @@ function loadMine() {
   return DEFAULT_MINE.slice();
 }
 function saveMine(m) { try { localStorage.setItem(MINE_KEY, JSON.stringify(m)); } catch (e) {} }
+// 카드 조건(내가 입력): 지난달 실적 충족 여부, 이번 달 사용액, 이번 달 받은 할인
+const USAGE_KEY = 'card-price-app-v1:usage', ALERT_KEY = 'card-price-app-v1:alerts';
+const LAST = ['yes', 'no', 'unknown'];
+const okMoney = (v) => (Number.isFinite(v) && v >= 0 && v <= 100000000 ? Math.round(v) : 0);
+function cleanUsage(v) {
+  const o = {};
+  if (v && typeof v === 'object' && !Array.isArray(v)) for (const n of Object.keys(v)) {
+    const x = v[n]; if (!CARD[n] || !x || typeof x !== 'object') continue;
+    o[n] = { last: LAST.includes(x.last) ? x.last : 'unknown', spent: okMoney(+x.spent), got: okMoney(+x.got) };
+  }
+  return o;
+}
+function loadUsage() { try { return cleanUsage(JSON.parse(localStorage.getItem(USAGE_KEY))); } catch (e) { return {}; } }
+function saveUsage() { try { localStorage.setItem(USAGE_KEY, JSON.stringify(S.usage)); } catch (e) {} }
+const usageOf = (n) => S.usage[n] || { last: 'unknown', spent: 0, got: 0 };
+function cleanAlerts(v) {
+  const t = {}, on = {};
+  PRODUCTS.forEach((p) => { t[p.id] = p.target; on[p.id] = p.id <= 4; });
+  if (v && typeof v === 'object') for (const p of PRODUCTS) {
+    const x = v.targets && v.targets[p.id]; if (Number.isFinite(x) && x >= 0 && x < 1e9) t[p.id] = Math.round(x);
+    const y = v.ruleOn && v.ruleOn[p.id]; if (typeof y === 'boolean') on[p.id] = y;
+  }
+  return { targets: t, ruleOn: on };
+}
+function loadAlerts() { try { return cleanAlerts(JSON.parse(localStorage.getItem(ALERT_KEY))); } catch (e) { return cleanAlerts(null); } }
+function saveAlerts() { try { localStorage.setItem(ALERT_KEY, JSON.stringify({ targets: S.targets, ruleOn: S.ruleOn })); } catch (e) {} }
+const AL = loadAlerts();
 const S = {
   screen: 'home', stack: [], pid: 1, q: '', notFound: '', t: { ...ALL_ON }, period: 90, open: null, hover: null,
-  wishFilter: 'all', wishSort: 'drop', alertTab: 'inbox', read: new Set([4, 5]), ruleOn: { 1: true, 2: true, 3: true, 4: true, 5: false, 6: false },
-  targets: Object.fromEntries(PRODUCTS.map((p) => [p.id, p.target])), draft: 0, basis: 'final',
+  wishFilter: 'all', wishSort: 'drop', alertTab: 'inbox', read: new Set([4, 5]), ruleOn: AL.ruleOn,
+  targets: AL.targets, draft: 0, basis: 'final',
   cardKind: 'all', cardQ: '', asking: false, toast: '', mine: loadMine(), settings: window.CPA.get(),
+  usage: loadUsage(), cinfo: '', uDraft: null, backup: '', backupIn: false, link: null, fromStore: null,
 };
 let toastTimer = null;
 function toast(msg) { S.toast = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = ''; render(); }, 2600); }
@@ -510,22 +566,23 @@ function viewHome() {
     top3.map((n, i) => [n, i]).reverse().map(([n, i]) => '<i style="left:' + pos[i][0] + 'rem;top:' + pos[i][1] + 'rem;background:' + grad(n) + '"></i>').join('') + '</span>' + (m.length ? m.length + '장' : '카드 추가') + '</a>';
   const now = new Date(), daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
   const perfCards = m.filter((n) => CARD[n] && CARD[n].k === 'card' && REQ[n]).slice(0, 3);
-  const perf = perfCards.length ? '<section class="panel pad perf" aria-label="이번 달 카드 실적"><div class="row between"><h2 class="eyebrow" style="margin:0">이번 달 카드 실적</h2><span class="cap">' + (now.getMonth() + 1) + '월 · ' + daysLeft + '일 남음 · 예시</span></div>' +
-    perfCards.map((n) => { const req = REQ[n], sp = spentDemo(n), left = req - sp;
-      return '<div class="pf"><div class="row between" style="gap:.5rem"><span>' + esc(n) + '</span><span style="white-space:nowrap"><span class="mono">' + fmt(sp) + '</span><span class="cap"> / ' + fmt(req) + '</span></span></div>' +
-        '<div class="bar" role="img" aria-label="실적 ' + Math.min(100, Math.round((sp / req) * 100)) + '%"><i style="width:' + Math.min(100, (sp / req) * 100) + '%"></i></div>' +
-        '<span class="' + (left > 0 ? 'gold-t' : 'cap') + '">' + (left > 0 ? fmt(left) + '원 더 쓰면 다음 달 ' + perkShort(n) + ' 혜택이 유지돼요' : '실적 달성 · 다음 달 ' + perkShort(n) + ' 혜택 유지') + '</span></div>'; }).join('') + '</section>' : '';
+  const perf = perfCards.length ? '<section class="panel pad perf" aria-label="이번 달 카드 실적"><div class="row between"><h2 class="eyebrow" style="margin:0">이번 달 카드 실적</h2><span class="cap">' + (now.getMonth() + 1) + '월 · ' + daysLeft + '일 남음</span></div>' +
+    perfCards.map((n) => { const req = REQ[n], sp = usageOf(n).spent, left = req - sp, pct = Math.min(100, (sp / req) * 100);
+      return '<button class="pf pf-btn" data-act="cardinfo" data-arg="' + esc(n) + '"><span class="row between" style="gap:.5rem"><span>' + esc(n) + '</span><span style="white-space:nowrap">' + (sp ? '<span class="mono">' + fmt(sp) + '</span>' : '<span class="cap">입력 전</span>') + '<span class="cap"> / ' + fmt(req) + '</span></span></span>' +
+        '<span class="bar" role="img" aria-label="실적 ' + Math.round(pct) + '%"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="' + (sp && left > 0 ? 'gold-t' : 'cap') + '">' + (!sp ? '눌러서 이번 달 사용액을 입력하세요' : left > 0 ? fmt(left) + '원 더 쓰면 다음 달 ' + perkShort(n) + ' 혜택이 유지돼요' : '실적 달성 · 다음 달 ' + perkShort(n) + ' 혜택 유지') + '</span></button>'; }).join('') +
+    '<span class="cap">카드사 앱에서 본 금액을 직접 넣어요. 이 기기에만 저장돼요.</span></section>' : '';
   const recs = recommend(PRODUCTS.map((p) => p.id)).slice(0, 2);
-  const rec = recs.length ? '<section class="sec" aria-label="카드 추천"><div class="sec-head"><h2 class="eyebrow" style="margin:0">이 카드가 있다면</h2><span class="cap">관심상품 ' + PRODUCTS.length + '개 기준 · 예시 혜택</span></div><div class="list hair">' +
+  const rec = recs.length ? '<section class="sec" aria-label="카드 추천"><div class="sec-head"><h2 class="eyebrow" style="margin:0">이 카드가 있다면</h2><span class="cap">관심상품 ' + PRODUCTS.length + '개 기준 추정</span></div><div class="list hair">' +
     recs.map(({ c, gain }) => '<div class="rec"><span class="sw" style="background:' + grad(c.n) + '"></span><span class="grow"><b style="display:block;font-size:.9375rem;font-weight:500">' + esc(c.n) + '</b><span class="cap">' + esc(cardPerk(c).split(' · ').slice(0, 2).join(' · ')) + '</span></span>' +
-      '<span style="text-align:right"><span class="mono save-t" style="display:block;font-size:1.0625rem">−' + fmt(gain) + '</span><button class="btn" data-act="addcard" data-arg="' + esc(c.n) + '">있어요 · 추가</button></span></div>').join('') + '</div></section>' : '';
+      '<span style="text-align:right"><span class="mono save-t" style="display:block;font-size:1.0625rem">−' + fmt(gain) + '</span><button class="btn" data-act="addcard" data-arg="' + esc(c.n) + '">있어요 · 추가</button></span></div>').join('') + '</div><span class="cap">예시 혜택으로 계산한 추정치예요. 카드사와 제휴하지 않았고, 카드 발급을 권하지 않아요.</span></section>' : '';
   return '<main class="screen" style="gap:1.25rem">' +
     '<div class="top"><div class="brand grow" aria-label="최저픽">최저<b>픽</b></div>' + wallet + '</div>' +
     '<form class="search" data-form="search" role="search"><label for="q" class="sr">상품 이름이나 쇼핑몰 링크로 검색</label>' + ic('search') +
       '<input id="q" name="q" enterkeyhint="search" autocomplete="off" placeholder="상품명이나 쇼핑몰 링크" value="' + esc(S.q) + '"><button class="btn primary" type="submit">검색</button></form>' +
     perf +
     '<a href="#" class="today-row" data-act="product" data-arg="' + hero.p.id + '"><span class="thumb">' + ic(hero.p.icon) + '</span><span class="grow"><span class="eyebrow" style="display:block">오늘의 최저픽</span><span style="font-size:.875rem">' + esc(hero.p.name) + (hero.b.best ? ' · ' + esc(hero.b.best.card) : '') + '</span></span>' +
-      '<span style="text-align:right;flex-shrink:0"><span class="mono" style="display:block;font-size:1.5rem;line-height:1.2">' + fmt(hero.b.final) + '</span><span class="save-t" style="font-size:.75rem;font-weight:700">−' + fmt(heroSave) + '</span></span></a>' +
+      '<span style="text-align:right;flex-shrink:0"><span class="mono serif" style="display:block;font-size:1.5rem;line-height:1.2">' + fmt(hero.b.final) + '</span><span class="save-t" style="font-size:.75rem;font-weight:700">−' + fmt(heroSave) + '</span></span></a>' +
     '<section class="sec"><div class="sec-head"><h2 class="eyebrow" style="margin:0">관심상품</h2><button class="link" data-act="tab" data-arg="wish">전체 보기</button></div>' +
       '<div class="list hair">' + stats.filter((x) => x.p.id !== hero.p.id).slice(0, 3).map(({ p, b, delta }) =>
         '<a href="#" class="item" style="min-height:3.25rem;padding:.625rem 0" data-act="product" data-arg="' + p.id + '"><span class="grow" style="font-size:.9375rem">' + esc(p.name) + '</span>' +
@@ -564,7 +621,8 @@ function receipt(o, p) {
   const lines = [];
   lines.push('<div class="rline"><span>판매가 · ' + STORES[o.s] + '</span><span class="mono">' + fmt(o.base) + '</span></div>');
   lines.push(o.couponAvail ? (S.t.coupon ? '<div class="rline off"><span>쿠폰</span><span class="mono">− ' + fmt(o.coupon) + '</span></div>' : '<div class="rline na"><span>쿠폰 (제외함)</span><span class="mono">' + fmt(o.couponAvail) + '</span></div>') : '<div class="rline na"><span>쿠폰</span><span>없음</span></div>');
-  lines.push(o.best ? '<div class="rline off"><span>' + dot(o.best.card) + ' ' + esc(o.best.card) + ' ' + { instant: '즉시할인', bill: '청구할인', point: '적립' }[o.best.rule.type] + '</span><span class="mono">− ' + fmt(o.best.amt) + '</span></div>' : '<div class="rline na"><span>카드·페이 혜택</span><span>내 카드 해당 없음</span></div>');
+  lines.push(o.best ? '<div class="rline off"><span>' + dot(o.best.card) + ' ' + esc(o.best.card) + ' ' + { instant: '즉시할인', bill: '청구할인', point: '적립' }[o.best.rule.type] + (condText(o.best) ? '<small class="cond">' + condText(o.best) + '</small>' : '') + '</span><span class="mono">− ' + fmt(o.best.amt) + '</span></div>' : '<div class="rline na"><span>카드·페이 혜택</span><span>내 카드 해당 없음</span></div>');
+  (o.skipped || []).forEach((x) => lines.push('<div class="rline na"><span>' + esc(x.name) + ' · ' + x.why + '</span><span></span></div>'));
   lines.push('<div class="rline' + (o.ship ? '' : ' na') + '"><span>배송비</span><span class="mono">' + (o.ship ? '+ ' + fmt(o.ship) : '무료') + '</span></div>');
   return '<div class="receipt">' + lines.join('') + '<div class="rtotal"><span>실결제가</span><span class="mono">' + fmt(o.final) + '원</span></div></div>';
 }
@@ -585,12 +643,13 @@ function viewProduct() {
       return '<div class="banner" role="status">붙여넣은 <b>' + STORES[S.fromStore] + '</b> 링크 · ' + (!lo ? '이 상품의 ' + STORES[S.fromStore] + ' 가격 정보가 없어요(예시 데이터).' : lo.s === b.s ? '여기가 내 카드로 가장 싸요.' : '내 카드로 ' + fmt(lo.final) + '원인데, <b>' + STORES[b.s] + '에서 ' + fmt(lo.final - b.final) + '원 더 싸요.</b>') + '</div>'; })() : '') +
     '<section class="sec" aria-label="가장 싼 조합"><div class="luxe">' +
       '<div class="row" style="justify-content:space-between"><span class="eyebrow">내 카드 최저</span>' + (b.best ? '<span class="dot" style="width:1.75rem;height:1.125rem;border-radius:.25rem;background:linear-gradient(135deg,' + CARD[b.best.card].c[0] + ',' + CARD[b.best.card].c[1] + ')"></span>' : '') + '</div>' +
-      '<div class="mono" style="font-size:2.75rem;line-height:1.05;letter-spacing:-.02em">' + fmt(b.final) + '<span style="font-size:1.125rem;margin-left:.1875rem">원</span></div>' +
+      '<div class="mono serif" style="font-size:2.75rem;line-height:1.05;letter-spacing:-.02em">' + fmt(b.final) + '<span style="font-size:1.125rem;margin-left:.1875rem">원</span></div>' +
       '<div class="sub">' + STORES[b.s] + (b.best ? ' · ' + esc(b.best.card) : '') + ' · 예시 데이터</div>' +
       (save > 0 ? '<div class="gold">판매가보다 ' + fmt(save) + '원 싸요</div>' : '') +
       receipt(b, p) +
-    '</div><div class="cta2"><button class="btn pill" data-act="goal" data-arg="' + p.id + '">' + ic('bell', 'sm') + '가격 알림</button><a class="btn primary pill" href="#" data-act="buy">' + STORES[b.s] + '에서 구매</a></div>' +
-      (() => { const x = recommend([p.id])[0]; return x ? '<div class="rec panel" style="padding:.75rem 1rem"><span class="sw" style="background:' + grad(x.c.n) + '"></span><span class="grow" style="font-size:.875rem"><b style="font-weight:600">' + esc(x.c.n) + '</b>가 있으면 이 상품을 <b class="save-t">' + fmt(x.gain) + '원</b> 더 싸게 살 수 있어요 <span class="cap">(예시 혜택)</span></span><button class="btn" data-act="addcard" data-arg="' + esc(x.c.n) + '">있어요 · 추가</button></div>' : ''; })() +
+    '</div><div class="cta2"><button class="btn pill" data-act="goal" data-arg="' + p.id + '">' + ic('bell', 'sm') + '가격 알림</button><a class="btn primary pill" href="' + shopUrl(b.s, p.name) + '" target="_blank" rel="noopener">' + STORES[b.s] + '에서 보기 ↗</a></div>' +
+      '<span class="cap">실제 가격을 연결하기 전이라 ' + STORES[b.s] + ' 검색 결과로 이동해요.</span>' +
+      (() => { const x = recommend([p.id])[0]; return x ? '<div class="rec panel" style="padding:.75rem 1rem"><span class="sw" style="background:' + grad(x.c.n) + '"></span><span class="grow" style="font-size:.875rem"><b style="font-weight:600">' + esc(x.c.n) + '</b>가 있으면 이 상품을 <b class="save-t">' + fmt(x.gain) + '원</b> 더 싸게 살 수 있어요 <span class="cap">(예시 혜택 기준 추정)</span></span><button class="btn" data-act="addcard" data-arg="' + esc(x.c.n) + '">있어요 · 추가</button></div>' : ''; })() +
     '</section>' +
     '<section class="sec"><div class="sec-head"><h2 class="h2">구매처 순위</h2><span class="cap">눌러서 계산 보기</span></div><div class="rank list hair">' +
       r.map((o, i) => '<div><button class="rank-row' + (i === 0 ? ' first' : '') + '" data-act="open" data-arg="' + o.s + '" aria-expanded="' + (S.open === o.s) + '"><span class="rank-no">' + (i + 1) + '</span><span class="grow"><span class="row" style="justify-content:space-between;align-items:baseline;gap:.5rem"><span class="store">' + STORES[o.s] + '</span><b class="mono" style="font-size:1rem;white-space:nowrap">' + fmt(o.final) + '</b></span>' +
@@ -606,8 +665,9 @@ function viewNotFound() {
     '<div class="empty">' + ic('search') + '<b style="color:var(--text);font-size:1.0625rem">' + (S.link.store ? STORES[S.link.store] + ' 링크를 알아봤어요' : '쇼핑몰 링크예요') + '</b><span>실제 쇼핑몰과 연결하면 상품을 바로 알아내요. 시안에서는 어떤 상품인지 골라 주세요.</span>' + (S.link.store ? '' : '<span class="cap">' + esc(S.link.host) + '은(는) 아직 비교하지 않는 곳이에요.</span>') + '</div>' +
     '<div class="chips" style="justify-content:center">' + PRODUCTS.map((p) => '<button class="chip" data-act="linkpick" data-arg="' + p.id + '">' + esc(p.name) + '</button>').join('') + '</div></main>';
   return '<main class="screen">' + topbar('검색 결과') +
-    '<div class="empty">' + ic('search') + '<b style="color:var(--text);font-size:1.0625rem">"' + esc(S.notFound) + '" 상품을 찾지 못했어요</b><span>예시 데이터에는 아래 상품만 있어요.</span></div>' +
-    '<div class="chips" style="justify-content:center">' + PRODUCTS.map((p) => '<button class="chip" data-act="product" data-arg="' + p.id + '">' + esc(p.name) + '</button>').join('') + '</div></main>';
+    '<div class="empty" style="padding-bottom:0">' + ic('search') + '<b style="color:var(--text);font-size:1.0625rem">"' + esc(S.notFound) + '"은(는) 아직 비교할 수 없어요</b><span>실제 가격을 연결하기 전이라, 쇼핑몰에서 바로 찾아볼 수 있게 이어 드려요.</span></div>' +
+    '<section class="sec"><h2 class="h2">쇼핑몰에서 찾아보기</h2><div class="chips">' + Object.keys(STORES).map((st) => '<a class="chip" href="' + shopUrl(st, S.notFound) + '" target="_blank" rel="noopener">' + STORES[st] + ' ↗</a>').join('') + '</div></section>' +
+    '<section class="sec"><h2 class="h2">지금 비교할 수 있는 상품</h2><div class="chips">' + PRODUCTS.map((p) => '<button class="chip" data-act="product" data-arg="' + p.id + '">' + esc(p.name) + '</button>').join('') + '</div></section></main>';
 }
 
 // ───────── 화면: 목표가 알림 ─────────
@@ -623,7 +683,7 @@ function viewGoal() {
     '<section class="sec"><h2 class="h2">어떤 가격을 볼까요?</h2><div class="seg" role="group">' + basis.map(([k, l]) => '<button data-act="basis" data-arg="' + k + '" aria-pressed="' + (S.basis === k) + '">' + l + '</button>').join('') + '</div>' +
       '<p class="cap" style="margin:0">' + (S.basis === 'final' ? '등록한 카드·페이 혜택과 쿠폰까지 반영한 가격이 목표가 이하가 되면 알려드려요.' : S.basis === 'nocard' ? '쿠폰만 반영한 가격으로 알려드려요.' : '쇼핑몰 표시 가격으로 알려드려요.') + '</p></section>' +
     '<section class="sec"><h2 class="h2">목표가</h2><div class="stepper"><button class="btn" style="width:3rem;height:3rem;padding:0" data-act="step" data-arg="-1000" aria-label="1,000원 내리기">' + ic('minus') + '</button>' +
-      '<div class="val"><b class="mono">' + fmt(v) + '<span style="font-size:1rem">원</span></b><span class="cap">' + (diff > 0 ? '지금보다 ' + fmt(diff) + '원 낮게' : '지금 가격 이상이에요') + '</span></div>' +
+      '<div class="val"><b class="mono serif">' + fmt(v) + '<span style="font-size:1rem">원</span></b><span class="cap">' + (diff > 0 ? '지금보다 ' + fmt(diff) + '원 낮게' : '지금 가격 이상이에요') + '</span></div>' +
       '<button class="btn" style="width:3rem;height:3rem;padding:0" data-act="step" data-arg="1000" aria-label="1,000원 올리기">' + ic('plus') + '</button></div>' +
       '<label for="tg" class="sr">목표가 조절</label><input id="tg" type="range" min="' + Math.round(lo / 1000) * 1000 + '" max="' + Math.round(hi / 1000) * 1000 + '" step="1000" value="' + v + '" data-input="target">' +
       '<div class="chips">' + quick.map(([l, x]) => '<button class="chip" data-act="setdraft" data-arg="' + x + '" aria-pressed="' + (x === v) + '">' + l + '</button>').join('') + '</div></section>' +
@@ -673,7 +733,7 @@ function viewAlerts() {
   return '<main class="screen">' +
     '<div class="top"><h1 class="title grow">가격알림</h1>' + (S.alertTab === 'inbox' && unread ? '<button class="btn ghost" data-act="readall">모두 읽음</button>' : '') + '</div>' +
     '<div class="seg" role="group">' + tab('inbox', '받은 알림' + (unread ? ' ' + unread : '')) + tab('rules', '설정한 알림 ' + rules.length) + '</div>' +
-    (S.alertTab === 'inbox' ? groups.map((g) => '<section class="sec" style="gap:.25rem"><h2 class="eyebrow" style="margin:0 0 .25rem">' + g.day + '</h2>' +
+    (S.alertTab === 'inbox' ? '<p class="cap" style="margin:0">지금은 예시 알림이에요. 실제 가격을 연결하면 목표가에 닿을 때 진짜 알림을 보내요.</p>' + groups.map((g) => '<section class="sec" style="gap:.25rem"><h2 class="eyebrow" style="margin:0 0 .25rem">' + g.day + '</h2>' +
       g.items.map((m) => { const un = !S.read.has(m.id); return '<button class="msg' + (un ? ' unread' : '') + '" data-act="msg" data-arg="' + m.id + '"><span class="mi' + (m.type === 'goal' ? ' goal' : '') + '">' + ic(TYPE_LABEL_ICON[m.type], 'sm') + '</span><span class="grow"><span class="row" style="justify-content:space-between"><span class="eyebrow">' + TYPE_LABEL[m.type] + '</span><span class="cap mono">' + m.time + '</span></span><b style="display:block;font-size:.9375rem;line-height:1.4;margin:.125rem 0">' + esc(m.title) + '</b><span class="cap">' + esc(m.body) + '</span></span>' + (un ? '<span class="dotu" aria-label="안 읽음"></span>' : '') + '</button>'; }).join('') + '</section>').join('')
     : '<section class="panel" style="padding:0 1rem"><div class="list">' + rules.map((p) => { const st = prodStats(p); return '<div class="item"><a href="#" class="row grow" style="text-decoration:none;color:inherit" data-act="goal" data-arg="' + p.id + '"><span class="thumb">' + ic(p.icon) + '</span><span class="grow"><span class="nm" style="display:block">' + esc(p.name) + '</span><span class="cap">목표 <b class="mono" style="color:var(--text)">' + fmt(S.targets[p.id]) + '</b> · 지금 <span class="mono">' + fmt(st.b.final) + '</span></span></span></a><button class="switch" role="switch" aria-checked="' + !!S.ruleOn[p.id] + '" aria-label="' + esc(p.name) + ' 알림" data-act="rule" data-arg="' + p.id + '"></button></div>'; }).join('') + '</div></section><p class="cap" style="margin:0">알림 받을 카드 기준: ' + (S.mine.length ? S.mine.map(esc).join(' · ') : '없음') + '</p>') +
     '</main>' + tabbar('alerts');
@@ -692,8 +752,40 @@ function viewCards() {
     '<section class="sec"><h1 class="title" style="font-size:1.375rem">가지고 있는 카드와 페이를<br>모두 골라 주세요</h1><p class="cap" style="margin:0">카드 번호는 받지 않아요. 종류만 고르면 모든 화면의 실결제가가 바로 바뀌어요.</p></section>' +
     '<section class="sec"><div class="seg" role="group" aria-label="종류">' + kinds.map(([k, l]) => '<button data-act="kind" data-arg="' + k + '" aria-pressed="' + (S.cardKind === k) + '">' + l + '</button>').join('') + '</div>' +
       '<div class="search" style="border-width:1px;border-color:var(--line-strong);min-height:3rem"><label for="cq" class="sr">카드 검색</label>' + ic('search', 'sm') + '<input id="cq" data-input="cardq" placeholder="카드사·쇼핑몰 이름으로 찾기" value="' + esc(S.cardQ) + '" autocomplete="off"></div>' +
-      '<div class="cap" id="mine-count">선택 <b class="mono" style="color:var(--text)">' + S.mine.length + '</b>개 · 혜택은 예시예요</div><div id="card-grid">' + cardGrid() + '</div></section>' +
+      (S.mine.some((n) => REQ[n] || MCAP[n]) ? '<div class="panel" style="padding:0 1rem"><div class="list hair">' + S.mine.filter((n) => REQ[n] || MCAP[n]).map((n) => { const u = usageOf(n); return '<button class="item" style="width:100%;border:0;background:none;text-align:left;min-height:3.25rem" data-act="cardinfo" data-arg="' + esc(n) + '"><span class="sw" style="width:2rem;height:1.25rem;border-radius:.25rem;background:' + grad(n) + ';flex-shrink:0"></span><span class="grow"><span style="display:block;font-size:.9375rem">' + esc(n) + ' 조건</span><span class="cap">' + (u.spent || u.last !== 'unknown' ? '지난달 ' + { yes: '충족', no: '못 채움', unknown: '모름' }[u.last] + ' · 이번 달 ' + fmt(u.spent) + '원' : '실적·한도 입력 전') + '</span></span><span class="chev">' + ic('right', 'sm') + '</span></button>'; }).join('') + '</div></div>' : '') +
+      '<div class="cap" id="mine-count">선택 <b class="mono" style="color:var(--text)">' + S.mine.length + '</b>개 · 혜택은 예시예요. 실제 혜택은 카드 상품마다 달라요.</div><div id="card-grid">' + cardGrid() + '</div></section>' +
     '</main><div class="cta-bar"><button class="btn primary big" data-act="back">' + (S.mine.length ? S.mine.length + '개로 계산하기' : '카드 없이 계산하기') + '</button></div>';
+}
+
+// ───────── 화면: 카드 조건 입력 ─────────
+function viewCardInfo() {
+  const n = S.cinfo, c = CARD[n]; if (!c) return viewCards();
+  const d = S.uDraft || usageOf(n), req = REQ[n] || 0;
+  const seg = [['yes', '예'], ['no', '아니오'], ['unknown', '모름']];
+  return '<main class="screen">' + topbar(esc(n) + ' 조건') +
+    '<div style="max-width:13rem">' + plate(n) + '</div>' +
+    '<section class="sec"><h2 class="h2">혜택 (예시)</h2><div class="panel pad" style="display:flex;flex-direction:column;gap:.375rem;font-size:.875rem">' + c.r.map((r) => '<span>' + esc(ruleText(r)) + '</span>').join('') +
+      '<span class="cap">' + (req ? '전월 실적 ' + fmt(req) + '원 이상' : '실적 조건 없음') + (MCAP[n] ? ' · 월 할인 한도 ' + fmt(MCAP[n]) + '원' : '') + '</span><span class="cap">실제 혜택은 카드 상품마다 달라요. 카드사 앱에서 확인해 주세요.</span></div></section>' +
+    (req ? '<section class="sec"><h2 class="h2">지난달 실적을 채웠나요?</h2><div class="seg" role="group" aria-label="지난달 실적">' + seg.map(([k, l]) => '<button data-act="ulast" data-arg="' + k + '" aria-pressed="' + (d.last === k) + '">' + l + '</button>').join('') + '</div><span class="cap">못 채웠으면 이번 달 계산에서 이 카드 할인을 빼요. 모르면 할인에 "확인 필요"를 붙여요.</span></section>' : '') +
+    '<section class="sec"><label class="h2" for="uspent">이번 달 사용액</label><div class="search money"><input id="uspent" inputmode="numeric" data-input="uspent" value="' + (d.spent || '') + '" placeholder="0" autocomplete="off"><span class="cap">원</span></div>' + (req ? '<span class="cap">홈에서 다음 달 실적까지 얼마 남았는지 보여줘요.</span>' : '') + '</section>' +
+    (MCAP[n] ? '<section class="sec"><label class="h2" for="ugot">이번 달 이미 받은 할인</label><div class="search money"><input id="ugot" inputmode="numeric" data-input="ugot" value="' + (d.got || '') + '" placeholder="0" autocomplete="off"><span class="cap">원</span></div><span class="cap">월 한도 ' + fmt(MCAP[n]) + '원에서 빼고 남은 만큼만 할인으로 계산해요.</span></section>' : '') +
+    '</main><div class="cta-bar"><button class="btn primary big" data-act="usave">저장</button></div>';
+}
+
+// ───────── 백업 코드 ─────────
+const toB64 = (str) => btoa(unescape(encodeURIComponent(str)));
+const fromB64 = (b) => decodeURIComponent(escape(atob(b)));
+function makeBackup() { return 'CPK1.' + toB64(JSON.stringify({ mine: S.mine, usage: S.usage, targets: S.targets, ruleOn: S.ruleOn, settings: S.settings })); }
+function applyBackup(code) {
+  const c = String(code || '').trim().replace(/\s+/g, '');
+  if (!c.startsWith('CPK1.')) return false;
+  let v; try { v = JSON.parse(fromB64(c.slice(5))); } catch (e) { return false; }
+  if (!v || typeof v !== 'object') return false;
+  const mine = Array.isArray(v.mine) ? Array.from(new Set(v.mine.filter((x) => typeof x === 'string' && CARD[x]))) : S.mine;
+  setMine(mine); S.usage = cleanUsage(v.usage); saveUsage();
+  const al = cleanAlerts(v); S.targets = al.targets; S.ruleOn = al.ruleOn; saveAlerts();
+  const st = window.CPA.clean(v.settings); window.CPA.save(st); S.settings = st;
+  return true;
 }
 
 // ───────── 화면: 설정 ─────────
@@ -710,7 +802,11 @@ function viewSettings() {
     '<section class="sec"><h2 class="h2">저장된 정보</h2><span class="cap">내 카드와 화면 설정은 이 기기에만 저장돼요.</span>' +
       (S.asking ? '<div class="panel pad sec" role="alertdialog" aria-label="초기화 확인"><b style="font-size:.9375rem">내 카드와 화면 설정을 처음 상태로 되돌릴까요?</b><div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn grow" data-act="cancelreset">취소</button><button class="btn primary grow" data-act="doreset">초기화</button></div></div>'
         : '<button class="btn" data-act="askreset">저장된 정보 초기화</button>') + '</section>' +
-    '<section class="sec"><h2 class="h2">앱 정보</h2><div class="panel pad" style="display:flex;flex-direction:column;gap:.5rem"><div class="row" style="justify-content:space-between"><span class="cap">버전</span><span class="mono">0.4.0</span></div><div class="row" style="justify-content:space-between"><span class="cap">카드·페이 데이터</span><span>' + CARDS.length + '종 (예시)</span></div><span class="cap">화면 속 가격·혜택은 모두 예시 데이터예요.</span></div></section>' +
+    '<section class="sec"><h2 class="h2">백업</h2><span class="cap">폰을 바꾸거나 앱을 다시 설치할 때 쓰는 코드예요. 내 카드, 카드 조건, 가격 알림, 화면 설정이 들어 있어요.</span>' +
+      '<div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn grow" style="white-space:normal;flex-basis:8rem" data-act="bkmake">백업 코드 만들기</button><button class="btn grow" style="white-space:normal;flex-basis:8rem" data-act="bkin">백업 코드로 되돌리기</button></div>' +
+      (S.backup ? '<label class="cap" for="bkout">백업 코드 · 메모장이나 메신저에 보관하세요</label><textarea id="bkout" class="code" readonly rows="3">' + esc(S.backup) + '</textarea><button class="btn" data-act="bkcopy">코드 복사</button>' : '') +
+      (S.backupIn ? '<label class="cap" for="bkinput">백업 코드를 붙여 넣으세요</label><textarea id="bkinput" class="code" rows="3" autocomplete="off"></textarea><button class="btn primary" data-act="bkapply">이 코드로 되돌리기</button>' : '') + '</section>' +
+    '<section class="sec"><h2 class="h2">앱 정보</h2><div class="panel pad" style="display:flex;flex-direction:column;gap:.5rem"><div class="row" style="justify-content:space-between"><span class="cap">버전</span><span class="mono">0.5.0</span></div><div class="row" style="justify-content:space-between"><span class="cap">카드·페이 데이터</span><span>' + CARDS.length + '종 (예시)</span></div><span class="cap">화면 속 가격·혜택은 모두 예시 데이터예요.</span><a class="link" style="align-self:flex-start;padding:0" href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></div></section>' +
     '<section class="sec"><h2 class="h2">이 기기</h2><span class="cap mono" id="device">' + deviceLine() + '</span></section>' +
     '</main>' + tabbar('settings');
 }
@@ -719,7 +815,7 @@ function deviceLine() { return '화면 폭 ' + window.innerWidth + 'px · 글자
 // ───────── 그리기 ─────────
 const app = document.getElementById('app');
 function render() {
-  const v = { home: viewHome, product: viewProduct, notfound: viewNotFound, goal: viewGoal, wish: viewWish, alerts: viewAlerts, cards: viewCards, settings: viewSettings }[S.screen] || viewHome;
+  const v = { home: viewHome, product: viewProduct, notfound: viewNotFound, goal: viewGoal, wish: viewWish, alerts: viewAlerts, cards: viewCards, settings: viewSettings, cardinfo: viewCardInfo }[S.screen] || viewHome;
   app.innerHTML = v() + (S.toast ? '<div class="toast" role="status">' + S.toast + '</div>' : '');
 }
 function search(q) {
@@ -743,19 +839,26 @@ const ACT = {
   addcard: (a) => { if (CARD[a] && !S.mine.includes(a)) { setMine([...S.mine, a]); toast(esc(a) + '를 내 카드에 넣었어요. 모든 가격을 다시 계산했어요.'); } render(); },
   toggle: (a) => { S.t[a] = !S.t[a]; render(); }, open: (a) => { S.open = S.open === a ? null : a; render(); },
   period: (a) => { S.period = +a; S.hover = null; render(); },
-  buy: () => toast('시안이라 실제 쇼핑몰로 이동하지 않아요.'),
+  cardinfo: (a) => { if (!CARD[a]) return; S.cinfo = a; S.uDraft = { ...usageOf(a) }; go('cardinfo'); },
+  ulast: (a) => { if (S.uDraft && LAST.includes(a)) { S.uDraft.last = a; render(); } },
+  usave: () => { const n = S.cinfo; S.usage = { ...S.usage, ...cleanUsage({ [n]: S.uDraft }) }; saveUsage(); toast(esc(n) + ' 조건을 저장했어요. 모든 가격을 다시 계산했어요.'); navBack(); },
+  bkmake: () => { S.backup = makeBackup(); S.backupIn = false; render(); },
+  bkin: () => { S.backupIn = true; S.backup = ''; render(); },
+  bkcopy: () => { const t = document.getElementById('bkout'); const ok = () => toast('백업 코드를 복사했어요.'); const fail = () => { if (t) { t.focus(); t.select(); } toast('코드를 길게 눌러 복사해 주세요.'); };
+    try { navigator.clipboard.writeText(S.backup).then(ok, fail); } catch (e) { fail(); } },
+  bkapply: () => { const t = document.getElementById('bkinput'); if (applyBackup(t && t.value)) { S.backupIn = false; toast('백업 코드로 되돌렸어요.'); window.CPA.apply(S.settings); } else { toast('백업 코드가 올바르지 않아요. 다시 확인해 주세요.'); render(); } },
   goal: (a) => { S.pid = +a; S.draft = S.targets[+a] || 0; go('goal'); },
   step: (a) => { const p = PROD[S.pid]; S.draft = Math.max(1000, (S.draft || S.targets[p.id] || prodStats(p).b.final) + +a); render(); },
   setdraft: (a) => { S.draft = +a; render(); }, basis: (a) => { S.basis = a; render(); },
-  savegoal: () => { const p = PROD[S.pid]; const v = S.draft || S.targets[p.id] || prodStats(p).b.final; S.targets[p.id] = v; S.ruleOn[p.id] = true; S.draft = 0; toast(esc(p.name) + ' · ' + fmt(v) + '원 이하가 되면 알려드릴게요.'); navBack(); },
-  wf: (a) => { S.wishFilter = a; render(); }, rule: (a) => { S.ruleOn[a] = !S.ruleOn[a]; render(); },
+  savegoal: () => { const p = PROD[S.pid]; const v = S.draft || S.targets[p.id] || prodStats(p).b.final; S.targets[p.id] = v; S.ruleOn[p.id] = true; S.draft = 0; saveAlerts(); toast(esc(p.name) + ' · ' + fmt(v) + '원 이하가 되면 알려드릴게요.'); navBack(); },
+  wf: (a) => { S.wishFilter = a; render(); }, rule: (a) => { S.ruleOn[a] = !S.ruleOn[a]; saveAlerts(); render(); },
   atab: (a) => { S.alertTab = a; render(); }, readall: () => { INBOX.forEach((m) => S.read.add(m.id)); render(); },
   msg: (a) => { const m = INBOX.find((x) => x.id === +a); S.read.add(m.id); S.pid = m.pid; S.open = null; go('product'); },
   kind: (a) => { S.cardKind = a; render(); },
   pick: (a) => { const on = S.mine.includes(a); setMine(on ? S.mine.filter((x) => x !== a) : [...S.mine, a]); toast(on ? esc(a) + '를 뺐어요. 모든 가격을 다시 계산했어요.' : esc(a) + '를 넣었어요. 모든 가격을 다시 계산했어요.'); render(); },
   set: (a) => { const [k, v] = a.split(':'); const c = window.CPA.clean({ ...S.settings, [k]: v }); window.CPA.save(c); S.settings = c; window.CPA.apply(c); },
   askreset: () => { S.asking = true; render(); }, cancelreset: () => { S.asking = false; render(); },
-  doreset: () => { try { localStorage.removeItem(MINE_KEY); localStorage.removeItem(window.CPA.KEY); } catch (e) {} S.mine = DEFAULT_MINE.slice(); S.asking = false; const c = window.CPA.clean(null); S.settings = c; toast('처음 상태로 되돌렸어요.'); window.CPA.apply(c); },
+  doreset: () => { try { [MINE_KEY, window.CPA.KEY, USAGE_KEY, ALERT_KEY].forEach((k) => localStorage.removeItem(k)); } catch (e) {} S.mine = DEFAULT_MINE.slice(); S.usage = {}; const al = cleanAlerts(null); S.targets = al.targets; S.ruleOn = al.ruleOn; S.backup = ''; S.backupIn = false; S.asking = false; const c = window.CPA.clean(null); S.settings = c; toast('처음 상태로 되돌렸어요.'); window.CPA.apply(c); },
 };
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
@@ -767,6 +870,7 @@ document.addEventListener('submit', (e) => { const f = e.target.closest('[data-f
 document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.id === 'q') S.q = t.value;
+  if ((t.dataset.input === 'uspent' || t.dataset.input === 'ugot') && S.uDraft) { const v = +String(t.value).replace(/[^0-9]/g, '') || 0; S.uDraft[t.dataset.input === 'uspent' ? 'spent' : 'got'] = Math.min(v, 100000000); }
   if (t.dataset.input === 'cardq') { S.cardQ = t.value; document.getElementById('card-grid').innerHTML = cardGrid(); }
   if (t.dataset.input === 'target') { S.draft = +t.value; const y = window.scrollY; render(); window.scrollTo(0, y); const r = document.getElementById('tg'); if (r) r.focus(); }
 });
