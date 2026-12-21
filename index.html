@@ -117,11 +117,11 @@ a{color:inherit}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--sub);padding:.5rem .5rem}
 .link{border:0;background:none;padding:0 .25rem;min-height:2.75rem;min-width:2.75rem;justify-content:center;display:inline-flex;align-items:center;font-size:.875rem;font-weight:600;color:var(--text);text-decoration:underline;text-underline-offset:.25em;text-decoration-color:var(--line-strong)}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem}
-.chip{min-height:2.5rem;padding:.375rem .875rem;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);font-size:.875rem;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:.375rem;color:var(--text2)}
+.chip{min-height:2.75rem;padding:.375rem .875rem;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);font-size:.875rem;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:.375rem;color:var(--text2)}
 .chip[aria-pressed=true]{background:var(--gold-bg);border-color:var(--gold-line);color:var(--text);font-weight:600}
 .chip[aria-pressed=true] .ico{color:var(--gold-ink)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.25rem;padding:.25rem;background:var(--sunken);border-radius:.875rem}
-.seg button{min-width:0;overflow-wrap:anywhere;min-height:2.5rem;border:0;border-radius:.625rem;background:transparent;font-size:.875rem;font-weight:600;color:var(--sub);padding:.25rem .5rem;line-height:1.25}
+.seg button{min-width:0;overflow-wrap:anywhere;min-height:2.75rem;border:0;border-radius:.625rem;background:transparent;font-size:.875rem;font-weight:600;color:var(--sub);padding:.25rem .5rem;line-height:1.25}
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr));gap:.5rem}
 .choice.four{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -205,7 +205,7 @@ a{color:inherit}
 .rec{display:flex;align-items:center;gap:.75rem;padding:.875rem 0;flex-wrap:wrap}
 .rec .grow{min-width:8rem}
 .rec .sw{width:2.5rem;height:1.625rem;border-radius:.3125rem;flex-shrink:0}
-.rec .btn{min-height:2.5rem;padding:.25rem .875rem;font-size:.8125rem;border-radius:999px}
+.rec .btn{min-height:2.75rem;padding:.25rem .875rem;font-size:.8125rem;border-radius:999px}
 .banner{border:1px solid var(--gold-line);background:var(--gold-bg);border-radius:1rem;padding:.75rem 1rem;font-size:.875rem;line-height:1.55}
 
 /* 조건·백업·바깥 링크 */
@@ -331,6 +331,9 @@ input[type=range]{width:100%;accent-color:var(--ink);height:2.75rem;margin:0}
 @keyframes up{from{opacity:0;transform:translate(-50%,.5rem)}to{opacity:1;transform:translate(-50%,0)}}
 .empty{text-align:center;padding:2.5rem 1rem;display:flex;flex-direction:column;align-items:center;gap:.75rem;color:var(--sub)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* 글자를 작게 해도 손가락으로 누르는 영역은 44px 아래로 줄이지 않음 */
+#app :is(.chip,.seg button,.choice button,.btn,.icon-btn,select,.brand-link,a.row,.pf-btn,.link,.wallet-btn,input[type=range]){min-height:44px}
+#app :is(.icon-btn,.btn,.link){min-width:44px}
 </style>
 </head>
 <body>
@@ -744,7 +747,7 @@ function viewWish() {
     '<section class="row" style="gap:.5rem;align-items:stretch">' +
       [['오늘 내려감', counts.drop + '개', 'save-t'], ['목표가 근접', counts.near + '개', ''], ['알림 켜짐', (PRODUCTS.length - counts.off) + '개', '']].map(([l, v, c]) => '<div class="panel grow" style="padding:.75rem .875rem"><div class="cap">' + l + '</div><div class="mono ' + c + '" style="font-size:1.375rem;font-weight:600">' + v + '</div></div>').join('') + '</section>' +
     '<section class="sec"><div class="chips">' + fl.map(([k, l]) => '<button class="chip" data-act="wf" data-arg="' + k + '" aria-pressed="' + (S.wishFilter === k) + '">' + l + ' <span class="mono">' + counts[k] + '</span></button>').join('') + '</div>' +
-      '<div class="sec-head" style="align-items:center"><span class="cap">내 카드 기준 · 예시 데이터</span><label class="row" style="gap:.375rem;font-size:.875rem;color:var(--sub)">정렬<select data-input="sort" style="min-height:2.5rem;border:1px solid var(--line-strong);border-radius:.75rem;background:var(--surface);padding:0 .5rem">' +
+      '<div class="sec-head" style="align-items:center"><span class="cap">내 카드 기준 · 예시 데이터</span><label class="row" style="gap:.375rem;font-size:.875rem;color:var(--sub)">정렬<select data-input="sort" style="border:1px solid var(--line-strong);border-radius:.75rem;background:var(--surface);padding:0 .5rem">' +
       [['drop', '많이 내린 순'], ['cheap', '싼 순'], ['name', '이름 순']].map(([k, l]) => '<option value="' + k + '"' + (S.wishSort === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' +
       (list.length ? '<div class="list panel" style="padding:0 1rem">' + list.map((x) => {
         const p = x.p, tgt = S.targets[p.id];
@@ -842,7 +845,7 @@ function viewSettings() {
       '<div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn grow" style="white-space:normal;flex-basis:8rem" data-act="bkmake">백업 코드 만들기</button><button class="btn grow" style="white-space:normal;flex-basis:8rem" data-act="bkin">백업 코드로 되돌리기</button></div>' +
       (S.backup ? '<label class="cap" for="bkout">백업 코드 · 메모장이나 메신저에 보관하세요</label><textarea id="bkout" class="code" readonly rows="3">' + esc(S.backup) + '</textarea><button class="btn" data-act="bkcopy">코드 복사</button>' : '') +
       (S.backupIn ? '<label class="cap" for="bkinput">백업 코드를 붙여 넣으세요</label><textarea id="bkinput" class="code" rows="3" autocomplete="off"></textarea><button class="btn primary" data-act="bkapply">이 코드로 되돌리기</button>' : '') + '</section>' +
-    '<section class="sec"><h2 class="h2">앱 정보</h2><div class="panel pad" style="display:flex;flex-direction:column;gap:.5rem"><div class="row" style="justify-content:space-between"><span class="cap">버전</span><span class="mono">0.6.0</span></div><div class="row" style="justify-content:space-between"><span class="cap">카드·페이 데이터</span><span>' + CARDS.length + '종 (예시)</span></div><span class="cap">화면 속 가격·혜택은 모두 예시 데이터예요.</span><a class="link" style="align-self:flex-start;padding:0" href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></div></section>' +
+    '<section class="sec"><h2 class="h2">앱 정보</h2><div class="panel pad" style="display:flex;flex-direction:column;gap:.5rem"><div class="row" style="justify-content:space-between"><span class="cap">버전</span><span class="mono">0.6.1</span></div><div class="row" style="justify-content:space-between"><span class="cap">카드·페이 데이터</span><span>' + CARDS.length + '종 (예시)</span></div><span class="cap">화면 속 가격·혜택은 모두 예시 데이터예요.</span><a class="link" style="align-self:flex-start;padding:0" href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></div></section>' +
     '<section class="sec"><h2 class="h2">이 기기</h2><span class="cap mono" id="device">' + deviceLine() + '</span></section>' +
     '</main>' + tabbar('settings');
 }
