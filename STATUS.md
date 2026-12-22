@@ -48,7 +48,7 @@
 | `ocr/` | 캡처에서 글자를 읽는 도구(고치지 않는 원본) |
 | `app/` | Expo 안드로이드 앱(`io.github.allback100.cardprice`) |
 | `tests/` | 자동 검사, 캡처 견본, 가상 폰 검사 |
-| `design/` | 디자인 원본 |
+| `design/` | 디자인 원본, GPT에 맡길 이미지 요청서(`gpt-image-request.md`)와 참고 사진 |
 | `.claude/skills/settings-menu/SKILL.md` | 설정 메뉴 기본 규칙 |
 
 남은 일은 [ROADMAP.md](ROADMAP.md).
