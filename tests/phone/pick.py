@@ -3,7 +3,6 @@ import json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from run import *
 
-def js(code, sec=60): return subprocess.run(['node', os.path.join(HERE, 'cdp.js'), code], capture_output=True, text=True, timeout=sec).stdout.strip()
 LOOK = """(async () => { const f = (window.__d || {}).files && window.__d.files[0]; if (!f) return '파일 없음'; const o = { name: f.name, size: f.size, type: f.type, lm: f.lastModified }, say = (e) => String(e && e.name) + ': ' + String(e && e.message);
   try { const b = await f.arrayBuffer(); o.arrayBuffer = b.byteLength; o.head = [...new Uint8Array(b.slice(0, 8))].join(); } catch (e) { o.arrayBufferErr = say(e); }
   try { const b = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.length); r.onerror = () => no(r.error); r.readAsDataURL(f); }); o.fileReader = b; } catch (e) { o.fileReaderErr = say(e); }

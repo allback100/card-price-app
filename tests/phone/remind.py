@@ -3,7 +3,6 @@ import calendar, json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from run import *
 
-def js(code, sec=60): return subprocess.run(['node', os.path.join(HERE, 'cdp.js'), code], capture_output=True, text=True, timeout=sec).stdout.strip()
 def look(name):
     d = sh('dumpsys alarm'); print(f'--- {name} · 시계 {sh("date").strip()} · 켜진 지 {sh("cat /proc/uptime").split()[0]}초')
     for m in re.finditer(r'\n( *)(RTC\w*|ELAPSED\w*) #\d+: Alarm\{[^\n]*' + re.escape(PKG) + r'\}((?:\n\1 +[^\n]*)+)', d): print('  예약:', re.sub(r'\s+', ' ', m.group(0))[:700])

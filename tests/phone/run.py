@@ -65,6 +65,8 @@ def attempt(do):
         if ok or not new: break
         print('  (구글 서비스가 다시 시작하면서 앱이 함께 꺼짐 → 한 번 더)')
     return ok
+# 앱 안 웹 화면에 직접 물어보기(화면 글자 읽기 도구가 새로 뜬 웹 화면을 못 읽을 때가 있어요)
+def js(code, sec=60): return subprocess.run(['node', os.path.join(HERE, 'cdp.js'), code], capture_output=True, text=True, timeout=sec).stdout.strip()
 def pid(): return sh(f'pidof {PKG}').strip()
 
 def main(apk):
@@ -165,7 +167,7 @@ def main(apk):
         # 7) 메모리가 부족해서 안드로이드가 웹 화면만 끈 것처럼 만들면, 빈 화면으로 남지 않고 다시 떠야 해요(설정 화면 → 홈이 새로 뜸)
         time.sleep(2); at = wait(r'^화면색$', 20); was = pid(); ps = sh('ps -A -o PID,NAME | grep sandboxed_process').strip(); print('웹 화면 프로세스:', ps[:200])
         for l in ps.splitlines(): sh('kill -9 ' + l.split()[0])
-        ok = wait(r'어떤 카드로', 60); step('웹 화면이 꺼져도 다시 뜸', at and ps and ok and was == pid(), '' if ok else texts())
+        ok = wait(r'어떤 카드로', 30) or '어떤 카드로' in js("(document.querySelector('#app') || {}).innerText || ''"); step('웹 화면이 꺼져도 다시 뜸', at and ps and ok and was == pid(), '' if ok else texts())
     else: step('월말 알림 예약됨', False, '설정 단추를 못 찾음: ' + texts())
     log = adb('logcat', '-d', '-v', 'brief'); open(f'{OUT}/logcat.txt', 'w').write(log)
     crash = [l for l in log.splitlines() if re.search(r'Process: ' + PKG + r'|ANR in ' + PKG + r'|E/ReactNativeJS', l)]; step('멈춤·오류 기록 없음', not crash, ' / '.join(crash[:3]))
