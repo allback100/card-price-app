@@ -564,6 +564,8 @@ const SHOT = {
 // 결과: total(지금 결제할 금액) base·coupon·ship(계산 칸에 넣을 값) cardOff(이미 빠진 카드 할인) sure(두 곳 이상에서 같은 금액) cands(다른 금액)
 function shotParse(words) {
   const whole = shotRows(words), store = shotStore(whole), all = whole.flatMap((r) => r.won.map((a) => a.v));
+  // 또렷하게 읽힌 숫자인지(글자 읽기 도구의 자신감 80 이상). 흐리면 두 곳이 같아도 '확인 필요'로 둬요
+  const clear = (v) => whole.some((r) => r.won.some((a) => a.v === v && a.c >= 80));
   // '함께 보면 좋은 상품' 아래에 늘어선 다른 상품 가격은 보지 않아요(결제 단추는 남겨요)
   const cutAt = whole.findIndex((r, i) => i > 2 && SHOT.reco.test(r.k)), rows = cutAt < 0 ? whole : whole.filter((r, i) => i < cutAt || SHOT.btn.test(r.k)), votes = [], cands = [], offs = [], used = new Set(); let goods = 0, goodsBox = null, ship = 0, card = 0, open = false;
   const add = (r, a, label) => { if (!cands.some((c) => c.v === a.v)) cands.push({ v: a.v, label, box: r.box, c: a.c }); };
@@ -600,7 +602,7 @@ function shotParse(words) {
     const others = votes.filter((x) => x.v !== best.v);
     if (!fits && sum > 0 && others.length && oneOff(sum, best.v) && others.every((x) => x.v === sum || oneOff(sum, x.v))) { best = { ...best, v: sum }; fits = true; }
     if (sum > 0 && !fits) cands.push({ v: sum, label: '항목을 더한 값', box: best.r.box });
-    const total = best.v, agree = by(total).length + (fits ? 1 : 0), sure = agree > 1 && best.c >= 40;
+    const total = best.v, agree = by(total).length + (fits ? 1 : 0), sure = agree > 1 && clear(total);
     return { store, all, total, base: fits ? goods : total + card, coupon: fits ? off : 0, ship: fits ? ship : 0, cardOff: card, sure, page: false, box: best.r.box, cands: tidy(total) };
   }
   // 항목 이름을 못 읽었어도, 위에서부터 더하고 뺀 값이 아래 금액과 맞아떨어지면 그게 결제 금액이에요
@@ -609,7 +611,7 @@ function shotParse(words) {
     if (A[j].neg || A[j].plus) continue; let i = j - 1; while (i > 0 && (A[i].neg || A[i].plus)) i--; if (i === j - 1) continue;
     const mid = A.slice(i + 1, j), minus = mid.filter((x) => x.neg).map((x) => x.v), plus = mid.filter((x) => !x.neg).reduce((a, x) => a + x.v, 0);
     for (let a = 0; a < minus.length; a++) { let t = 0; for (let b = a + 1; b < minus.length; b++) { t += minus[b]; if (t === minus[a]) { minus.splice(a, 1); a--; break; } } }
-    const less = minus.reduce((a, b) => a + b, 0); if (A[i].v + plus - less === A[j].v) return { store, all, total: A[j].v, base: A[i].v, coupon: less, ship: plus, cardOff: 0, sure: true, page: false, box: A[j].r.box, cands: tidy(A[j].v) };
+    const less = minus.reduce((a, b) => a + b, 0); if (A[i].v + plus - less === A[j].v) return { store, all, total: A[j].v, base: A[i].v, coupon: less, ship: plus, cardOff: 0, sure: clear(A[j].v), page: false, box: A[j].r.box, cands: tidy(A[j].v) };
   }
   // 결제 금액 줄만 못 읽었으면 상품 금액에 배송비와 할인을 더하고 뺀 값을 써요(made: 직접 읽은 값이 아님)
   if (goods && sum > 0) return { store, all, total: sum, base: goods, coupon: off, ship, cardOff: card, sure: false, made: !!(ship || off || card), page: false, box: goodsBox, cands: tidy(sum) };
