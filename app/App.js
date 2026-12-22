@@ -16,8 +16,10 @@ const CHANNEL = 'perf';
 // 웹이 계산해 준 알림 목록을 폰에 예약해요. 서버도 인터넷도 필요 없어요.
 // 알림을 켤 때(ask)만 권한을 물어봐요. 권한이 없으면 false를 돌려줘요.
 async function schedule(list, ask) {
-  await Notifications.cancelAllScheduledNotificationsAsync();
-  const ok = (Array.isArray(list) ? list : []).filter((x) => x && Number.isFinite(x.at) && x.at > Date.now() && typeof x.title === 'string' && typeof x.body === 'string').slice(0, 4);
+  const now = Date.now(), ok = (Array.isArray(list) ? list : []).filter((x) => x && Number.isFinite(x.at) && x.at > now && typeof x.title === 'string' && typeof x.body === 'string').slice(0, 4);
+  // 안드로이드는 이런 알림을 정해진 시각부터 1시간 안에 다른 알람과 묶어서 울려요. 시각은 지났는데 아직 안 울린 알림은 지우지 않고 기다려요
+  const due = (n) => { const at = Number(n.trigger && n.trigger.value); return ok.length > 0 && at <= now && at > now - 3600000; };
+  for (const n of await Notifications.getAllScheduledNotificationsAsync()) if (!due(n)) await Notifications.cancelScheduledNotificationAsync(n.identifier);
   if (!ok.length) return true;
   await Notifications.setNotificationChannelAsync(CHANNEL, { name: '카드 실적 알림', importance: Notifications.AndroidImportance.DEFAULT });
   let p = await Notifications.getPermissionsAsync();

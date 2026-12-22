@@ -154,14 +154,14 @@ def main(apk):
         if sw: tap(sw); time.sleep(2); snap('알림권한'); al = find(r'^(Allow|허용)$'); al and tap(al); time.sleep(2)
         al = sh(f'dumpsys alarm | grep -A3 {PKG} | head -40'); planned = PKG in al; step('월말 알림 예약됨', planned, re.sub(r'\s+', ' ', al)[:200] if planned else texts())
         adb('root'); time.sleep(3); adb('wait-for-device'); y, m = int(sh('date +%Y')), int(sh('date +%m')); import calendar; last = calendar.monthrange(y, m)[1]
-        # 시계를 울릴 시각(10시) 바로 뒤로 옮겨요. 안드로이드는 이런 알림을 1시간 안에 다른 알람과 묶어서 울리므로, 10초 타이머를 하나 걸어 바로 묶이게 해요
-        sh('settings put global auto_time 0'); sh(f'date {m:02d}{last - 5:02d}1000{y}.20'); print('시계:', sh('date').strip()); hit = ''
-        sh('am start -a android.intent.action.SET_TIMER --ei android.intent.extra.alarm.LENGTH 10 --ez android.intent.extra.alarm.SKIP_UI true')
+        # 안드로이드는 이런 알림을 10시부터 11시 사이에 다른 알람과 묶어서 울려요. 11시까지는 꼭 울려야 하니 시계를 10:59:30으로 옮기고 기다려요
+        # (더 뒤로 옮기면, 켜진 지 얼마 안 된 가상 폰에서는 마감 계산이 음수가 돼서 안 울려요. 실제 폰에서는 생기지 않는 일이에요)
+        sh('settings put global auto_time 0'); sh(f'date {m:02d}{last - 5:02d}1059{y}.30'); print('시계:', sh('date').strip()); hit = ''
         for _ in range(60):
             hit = sh(f'dumpsys notification --noredact | grep -E "NotificationRecord.*{PKG}|android.title=|android.text=" | head -8')
             if PKG in hit: break
             time.sleep(3)
-        sh('cmd statusbar expand-notifications'); time.sleep(2); step('월말 알림이 실제로 뜸', PKG in hit, re.sub(r'\s+', ' ', hit)[:260] or sh('date').strip()); sh('cmd statusbar collapse; am force-stop com.google.android.deskclock'); start()
+        sh('cmd statusbar expand-notifications'); time.sleep(2); step('월말 알림이 실제로 뜸', PKG in hit, re.sub(r'\s+', ' ', hit)[:260] or sh('date').strip()); sh('cmd statusbar collapse')
         # 7) 메모리가 부족해서 안드로이드가 웹 화면만 끈 것처럼 만들면, 빈 화면으로 남지 않고 다시 떠야 해요(설정 화면 → 홈이 새로 뜸)
         time.sleep(2); at = wait(r'^화면색$', 20); was = pid(); ps = sh('ps -A -o PID,NAME | grep sandboxed_process').strip(); print('웹 화면 프로세스:', ps[:200])
         for l in ps.splitlines(): sh('kill -9 ' + l.split()[0])
