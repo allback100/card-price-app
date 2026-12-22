@@ -416,6 +416,7 @@ main:focus{outline:none}
 <body>
 <div id="app"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="say" class="sr" role="status" aria-live="polite"></div>
 <script>
 'use strict';
 // ───────── 쇼핑몰·카드 데이터 ─────────
@@ -642,7 +643,7 @@ function shotPrep(img, w, h) {
 }
 const shotErr = (m) => Object.assign(new Error(m), { say: m });
 const SIMD = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } })();
-let ocrLib = null, ocrWorker = null, ocrIdle = 0, ocrTick = null;
+let ocrLib = null, ocrWorker = null, ocrIdle = 0, ocrTick = null, ocrBusy = 0;
 // 글자 읽기 도구는 처음 쓸 때만 받아요. 1분 동안 안 쓰면 메모리에서 내려요
 function ocrReady() {
   const dir = new URL('ocr/', document.baseURI).href;
@@ -651,7 +652,7 @@ function ocrReady() {
   if (!ocrWorker) ocrWorker = ocrLib.then((T) => new Promise((ok, no) => { T.createWorker('kor', 1, { workerPath: dir + 'worker.min.js', corePath: dir + 'tesseract-core-simd-lstm.wasm.js', langPath: dir, workerBlobURL: false, cacheMethod: 'none', gzip: true, logger: (m) => { if (ocrTick) ocrTick(m); }, errorHandler: (e) => no(new Error(String(e))) }).then(ok, no); })).then((w) => w.setParameters({ debug_file: '/dev/null' }).then(() => w)).catch((e) => { ocrWorker = null; throw e; });
   return ocrWorker;
 }
-function ocrDrop() { clearTimeout(ocrIdle); const w = ocrWorker; ocrWorker = null; if (w) w.then((x) => x.terminate()).catch(() => {}); }
+function ocrDrop() { clearTimeout(ocrIdle); ocrBusy = 0; const w = ocrWorker; ocrWorker = null; if (w) w.then((x) => x.terminate()).catch(() => {}); }
 async function shotOpen(file) {
   if (!file || !/^image\//.test(file.type || 'image/') || file.size > 40e6) throw shotErr('사진 파일만 넣을 수 있어요.');
   const url = URL.createObjectURL(file), img = new Image();
@@ -670,7 +671,7 @@ async function shotRead(file, tick) {
   if (!SIMD) throw shotErr('이 기기의 브라우저에서는 글자 읽기를 쓸 수 없어요. 브라우저를 최신 버전으로 바꿔 주세요.');
   const img = await shotOpen(file); clearTimeout(ocrIdle); ocrTick = tick;
   let w; try { w = await ocrReady(); } catch (e) { throw shotErr('글자 읽기 도구를 받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'); }
-  const p = shotPrep(img, img.naturalWidth, img.naturalHeight), once = async (mode) => {
+  ocrBusy++; const p = shotPrep(img, img.naturalWidth, img.naturalHeight), once = async (mode) => {
     await w.setParameters({ tessedit_pageseg_mode: mode }); const { data } = await w.recognize(p.c, {}, { blocks: true, text: false }), words = [];
     for (const b of data.blocks || []) for (const g of b.paragraphs) for (const l of g.lines) for (const x of l.words) words.push({ t: x.text, c: x.confidence, x0: x.bbox.x0 / p.k, y0: x.bbox.y0 / p.k, x1: x.bbox.x1 / p.k, y1: x.bbox.y1 / p.k });
     return shotParse(words);
@@ -678,7 +679,7 @@ async function shotRead(file, tick) {
   // 확실하지 않으면 줄을 나누는 방식을 바꿔서 한 번 더 읽고, 더 나은 쪽을 써요
   let res = await once('4');
   if (!res.sure) { const b = await once('6'), better = b.total && (b.sure || !res.total || (res.page && !b.page) || (res.made && !b.made && !b.page)); if (better) res = { ...b, store: b.store || res.store }; else { res.store = res.store || b.store; if (b.total && b.total !== res.total && !res.cands.some((c) => c.v === b.total)) res.cands.unshift({ v: b.total, label: '', box: b.box }); } }
-  p.c.width = p.c.height = 0; ocrTick = null; ocrIdle = setTimeout(ocrDrop, 60000);
+  p.c.width = p.c.height = 0; ocrBusy--; clearTimeout(ocrIdle); if (!ocrBusy) { ocrTick = null; ocrIdle = setTimeout(ocrDrop, 60000); }
   return { res, img: res.total ? shotCrop(img, res.box) : '' };
 }
 
@@ -1078,11 +1079,11 @@ function calcMini() {
 function shotPanel() {
   const s = S.c.shot;
   if (!s) return '<button class="btn big shot-btn" data-act="shot">' + ic('scan', 'sm') + '결제창 캡처로 자동 입력</button>';
-  if (s.busy) return '<div class="panel pad shot"><div class="row between wrap"><b id="shot-msg" role="status">' + s.msg + '</b><button class="link" data-act="shotstop">그만두기</button></div><span class="bar" role="progressbar" aria-label="읽는 중" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + s.pct + '" id="shot-bar"><i style="width:' + s.pct + '%"></i></span><span class="cap">사진은 이 기기 안에서만 읽고 저장하지 않아요.' + (s.first ? ' 처음 한 번은 글자 읽기 도구(약 3MB)를 받아요.' : '') + '</span></div>';
-  if (s.err) return '<div class="banner err row wrap" role="alert"><span class="shot-say">' + s.err + '</span><button class="btn" data-act="shot">다른 사진 고르기</button></div>';
+  if (s.busy) return '<div class="panel pad shot"><div class="row between wrap"><b id="shot-msg">' + s.msg + '</b><button class="link" data-act="shotstop">그만두기</button></div><span class="bar" role="progressbar" aria-label="읽는 중" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + s.pct + '" id="shot-bar"><i style="width:' + s.pct + '%"></i></span><span class="cap">사진은 이 기기 안에서만 읽고 저장하지 않아요.' + (s.first ? ' 처음 한 번은 글자 읽기 도구(약 3MB)를 받아요.' : '') + '</span></div>';
+  if (s.err) return '<div class="banner err row wrap"><span class="shot-say">' + s.err + '</span><button class="btn" data-act="shot">다른 사진 고르기</button></div>';
   const r = s.res, c = S.c, base = r.base - r.coupon + r.ship, now = c.base - c.coupon + c.ship;
   const picks = [{ v: base, label: r.cardOff ? '카드 할인 빼기 전' : r.page ? '가장 크게 적힌 가격' : '결제 금액' }, ...(r.cardOff ? [{ v: r.total, label: '캡처에 적힌 금액' }] : []), ...r.cands].filter((x, i, a) => a.findIndex((y) => y.v === x.v) === i).slice(0, 5);
-  return '<div class="panel pad shot"><div class="row between wrap"><b role="status">' + fmt(r.total) + (r.made ? '원으로 계산했어요' : '원을 읽었어요') + '</b><button class="link" data-act="shot">다른 사진</button></div>' +
+  return '<div class="panel pad shot"><div class="row between wrap"><b>' + fmt(r.total) + (r.made ? '원으로 계산했어요' : '원을 읽었어요') + '</b><button class="link" data-act="shot">다른 사진</button></div>' +
     '<img class="shot-img" src="' + s.img + '" alt="캡처에서 ' + (r.made ? '상품 금액을' : fmt(r.total) + '원을') + ' 읽은 부분">' +
     '<span class="cap">' + (r.sure ? '<span class="tag save">확인됨</span> 캡처 안의 두 곳에서 같은 금액이 나왔어요.' : '<span class="tag up">확인 필요</span> ' + (r.made ? '결제 금액 줄을 읽지 못해서, 위의 상품 금액에 배송비와 할인을 더하고 뺀 값이에요.' : '위 사진의 금액과 같은지 봐 주세요.')) + (r.page ? ' 상품 화면이라 쿠폰은 빠져 있어요. 결제창을 캡처하면 더 정확해요.' : '') + '</span>' +
     (r.cardOff ? '<div class="banner">카드 할인 <b>' + fmt(r.cardOff) + '원</b>이 이미 빠져 있어요. 다른 카드와 바르게 비교하려고 빼기 전 금액 <b>' + fmt(base) + '원</b>으로 계산해요.</div>' : '') +
@@ -1320,13 +1321,15 @@ async function readShot(file) {
   } catch (e) { if (!alive()) return; S.c = { ...S.c, shot: { err: e.say || '사진을 읽지 못했어요. 다시 시도해 주세요.' } }; if (!e.say) ocrDrop(); }
   finally { clearInterval(watch); }
   render(); window.scrollTo(0, 0);
+  // 화면 낭독기에 결과를 알려요
+  const x = S.c.shot; document.getElementById('say').textContent = x.err || fmt(x.res.total) + (x.res.made ? '원으로 계산했어요. ' : '원을 읽었어요. ') + (x.res.sure ? '' : '금액이 맞는지 확인해 주세요. ') + document.getElementById('app').querySelector('.pickname, .calc-out .banner, .calc-out b').textContent;
 }
 const dataShot = (u) => { const m = /^data:(image\/[a-z+.-]+);base64,(.+)$/i.exec(u || ''); if (!m) return false; try { readShot(new Blob([Uint8Array.from(atob(m[2]), (x) => x.charCodeAt(0))], { type: m[1] })); return true; } catch (e) { return false; } };
 // PC: 캡처한 뒤 Ctrl+V, 또는 사진을 끌어다 놓기
 const pickImage = (list) => [...(list || [])].find((f) => /^image\//.test(f.type));
 document.addEventListener('paste', (e) => { const d = e.clipboardData, f = d && pickImage(d.files); if (!f || (e.target.closest && e.target.closest('input,textarea') && d.getData('text/plain'))) return; e.preventDefault(); readShot(f); });
 document.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
-document.addEventListener('drop', (e) => { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); const f = pickImage(e.dataTransfer.files); if (f) readShot(f); });
+document.addEventListener('drop', (e) => { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); const f = pickImage(e.dataTransfer.files); if (f) readShot(f); else toast('사진 파일만 넣을 수 있어요.'); });
 
 // ───────── 동작 ─────────
 const setSetting = (o) => { const c = window.CPA.clean({ ...S.settings, ...o }); window.CPA.save(c); S.settings = c; window.CPA.apply(c); };
@@ -1447,7 +1450,7 @@ window.CPA.onApply = () => { S.settings = window.CPA.get(); render(); };
 window.addEventListener('resize', () => { const d = document.getElementById('device'); if (d) d.textContent = deviceLine(); });
 window.__app = { S, go, render, search, readShot };
 // 폰 앱(APK)에서 '공유'한 캡처를 받아요. 사진이 커서 여러 조각으로 나눠 와요
-window.__shot = (part, end) => { if (typeof part === 'string') (window.__shotBuf = window.__shotBuf || []).push(part); if (end) { const u = (window.__shotBuf || []).join(''); window.__shotBuf = null; dataShot(u); } };
+window.__shot = (part, end) => { if (typeof part === 'string') (window.__shotBuf = window.__shotBuf || []).push(part); if (end) { const u = (window.__shotBuf || []).join(''); window.__shotBuf = null; if (!dataShot(u)) toast('공유한 사진을 열지 못했어요. 앱에서 사진을 직접 골라 주세요.'); } };
 // 폰에서 알림 권한을 거절하면 스위치를 다시 꺼요
 window.__remindOff = () => { if (S.settings.remind) { setSetting({ remind: false }); toast('폰 설정에서 최저픽 알림을 허용하면 켤 수 있어요.'); } };
 if (depth()) nav(() => history.replaceState(null, ''));
