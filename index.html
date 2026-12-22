@@ -558,11 +558,14 @@ function shotStore(rows) {
 }
 const SHOT = {
   total: /(총|종|충|홍|최종|최증|전체).{0,2}결[제재](예정)?금[액맥엑앤]|결[제재](예정|하실|할)금[액맥엑앤]|(총|최종)(합계|금[액맥])|^\W*(총|최종|전체)결[제재](?!하|수단|정보|상세|방법|내역)/, plain: /^\W*결[제재]금[액맥엑앤]/, btn: /([결절][제재]|구매|주문)하(?![면세고실여])|총\d{1,2}[건개]$/,
+  reco: /^(함께|추천|비슷한|연관|관련|최근본|다른고객|이런|인기)[가-힣]*상품|(좋은|추천|비슷한|본|찾는)상품$/, priced: /(판매|할인|회원|적용|구매|쿠폰|특|즉시)가/,
   goods: /상품(가격|금[액맥엑앤]|가\d)|주문금[액맥엑앤]/, ship: /배송[비료]/, card: /카드.*할인|할인.*카드/, off: /할인|쿠폰/, point: /포인트|캐시|머니|적립금|POINT|MONEY/i, skip: /적립(?!금)|할부|개월|이상|리뷰|보유|잔액|최대|혜택|무이자|하면|결제시|가입|발급|신규|매[달월]|추가/,
 };
 // 결과: total(지금 결제할 금액) base·coupon·ship(계산 칸에 넣을 값) cardOff(이미 빠진 카드 할인) sure(두 곳 이상에서 같은 금액) cands(다른 금액)
 function shotParse(words) {
-  const rows = shotRows(words), store = shotStore(rows), votes = [], cands = [], offs = [], used = new Set(); let goods = 0, goodsBox = null, ship = 0, card = 0, open = false;
+  const whole = shotRows(words), store = shotStore(whole), all = whole.flatMap((r) => r.won.map((a) => a.v));
+  // '함께 보면 좋은 상품' 아래에 늘어선 다른 상품 가격은 보지 않아요(결제 단추는 남겨요)
+  const cutAt = whole.findIndex((r, i) => i > 2 && SHOT.reco.test(r.k)), rows = cutAt < 0 ? whole : whole.filter((r, i) => i < cutAt || SHOT.btn.test(r.k)), votes = [], cands = [], offs = [], used = new Set(); let goods = 0, goodsBox = null, ship = 0, card = 0, open = false;
   const add = (r, a, label) => { if (!cands.some((c) => c.v === a.v)) cands.push({ v: a.v, label, box: r.box, c: a.c }); };
   const tidy = (v) => cands.filter((c) => c.v !== v && c.v > 0 && !(c.c < 55));
   rows.forEach((r, i) => {
@@ -581,6 +584,7 @@ function shotParse(words) {
     if (SHOT.skip.test(r.k)) return;
     if (!r.tail) { r.won.forEach((a) => { if (a.unit) add(r, a, ''); }); return; }
     if (SHOT.ship.test(r.k)) { ship = last.v; return; }
+    if (/^\W*(총|최종)주문금/.test(r.k) && goods && open) { votes.push({ v: last.v, by: 'total', r, c: last.c }); add(r, last, '결제 금액'); open = false; return; }
     if (SHOT.goods.test(r.k)) { if (!goods || /상품/.test(r.k)) { goods = last.v; goodsBox = r.box; } open = true; add(r, last, '상품 금액'); return; }
     // 할인·쿠폰·포인트, 그리고 상품 금액과 결제 금액 사이에서 이름을 못 읽었지만 빼기(-)로 적힌 줄
     if (SHOT.off.test(r.k) || SHOT.point.test(r.k) || (open && last.neg)) { offs.push(last.v); return; }
@@ -597,7 +601,7 @@ function shotParse(words) {
     if (!fits && sum > 0 && others.length && oneOff(sum, best.v) && others.every((x) => x.v === sum || oneOff(sum, x.v))) { best = { ...best, v: sum }; fits = true; }
     if (sum > 0 && !fits) cands.push({ v: sum, label: '항목을 더한 값', box: best.r.box });
     const total = best.v, agree = by(total).length + (fits ? 1 : 0), sure = agree > 1 && best.c >= 40;
-    return { store, total, base: fits ? goods : total + card, coupon: fits ? off : 0, ship: fits ? ship : 0, cardOff: card, sure, page: false, box: best.r.box, cands: tidy(total) };
+    return { store, all, total, base: fits ? goods : total + card, coupon: fits ? off : 0, ship: fits ? ship : 0, cardOff: card, sure, page: false, box: best.r.box, cands: tidy(total) };
   }
   // 항목 이름을 못 읽었어도, 위에서부터 더하고 뺀 값이 아래 금액과 맞아떨어지면 그게 결제 금액이에요
   const A = []; rows.forEach((r) => { if (r.won.length && r.tail && !SHOT.skip.test(r.k)) A.push({ ...r.won[r.won.length - 1], r }); });
@@ -605,14 +609,15 @@ function shotParse(words) {
     if (A[j].neg || A[j].plus) continue; let i = j - 1; while (i > 0 && (A[i].neg || A[i].plus)) i--; if (i === j - 1) continue;
     const mid = A.slice(i + 1, j), minus = mid.filter((x) => x.neg).map((x) => x.v), plus = mid.filter((x) => !x.neg).reduce((a, x) => a + x.v, 0);
     for (let a = 0; a < minus.length; a++) { let t = 0; for (let b = a + 1; b < minus.length; b++) { t += minus[b]; if (t === minus[a]) { minus.splice(a, 1); a--; break; } } }
-    const less = minus.reduce((a, b) => a + b, 0); if (A[i].v + plus - less === A[j].v) return { store, total: A[j].v, base: A[i].v, coupon: less, ship: plus, cardOff: 0, sure: true, page: false, box: A[j].r.box, cands: tidy(A[j].v) };
+    const less = minus.reduce((a, b) => a + b, 0); if (A[i].v + plus - less === A[j].v) return { store, all, total: A[j].v, base: A[i].v, coupon: less, ship: plus, cardOff: 0, sure: true, page: false, box: A[j].r.box, cands: tidy(A[j].v) };
   }
   // 결제 금액 줄만 못 읽었으면 상품 금액에 배송비와 할인을 더하고 뺀 값을 써요(made: 직접 읽은 값이 아님)
-  if (goods && sum > 0 && (ship || off || card)) return { store, total: sum, base: goods, coupon: off, ship, cardOff: card, sure: false, made: true, page: false, box: goodsBox, cands: tidy(sum) };
-  // 결제창이 아니라 상품 화면이면 가장 크게 적힌 가격을 골라요
-  const all = []; rows.forEach((r) => { if (!SHOT.skip.test(r.k) && !SHOT.ship.test(r.k)) r.won.forEach((a) => all.push({ ...a, r })); });
-  const top = all.sort((a, b) => b.h - a.h)[0]; if (!top) return { store, total: 0, cands: [] };
-  return { store, total: top.v, base: top.v, coupon: 0, ship, cardOff: 0, sure: false, page: !rows.some((r) => /결제(정보|수단|상세|하기|금액|예정)|주문서|주문.?결제/.test(r.k)), box: top.r.box, cands: tidy(top.v) };
+  if (goods && sum > 0) return { store, all, total: sum, base: goods, coupon: off, ship, cardOff: card, sure: false, made: !!(ship || off || card), page: false, box: goodsBox, cands: tidy(sum) };
+  // 결제창이 아니라 상품 화면이면 '판매가' 같은 이름이 붙은 가격(여럿이면 가장 싼 것), 없으면 가장 크게 적힌 가격을 골라요
+  const list = []; rows.forEach((r) => { if (!SHOT.skip.test(r.k) && !SHOT.ship.test(r.k)) r.won.forEach((a) => list.push({ ...a, r, many: r.won.length > 1 })); });
+  const named = list.filter((a) => SHOT.priced.test(a.r.k) && !/카드/.test(a.r.k) && !(a.c < 40)).sort((a, b) => a.v - b.v)[0];
+  const top = named || list.sort((a, b) => a.many - b.many || b.h - a.h)[0]; if (!top) return { store, all, total: 0, cands: [] };
+  return { store, all, total: top.v, base: top.v, coupon: 0, ship, cardOff: 0, sure: false, page: !rows.some((r) => /결제(정보|수단|상세|하기|금액|예정)|주문서|주문.?결제/.test(r.k)), box: top.r.box, cands: tidy(top.v) };
 }
 // 사진을 흑백으로 또렷하게 바꿔요. 어두운 화면은 뒤집고, 빨강·초록 글자도 진하게
 function shotInk(px) {
@@ -678,7 +683,7 @@ async function shotRead(file, tick) {
   };
   // 확실하지 않으면 줄을 나누는 방식을 바꿔서 한 번 더 읽고, 더 나은 쪽을 써요
   let res = await once('4');
-  if (!res.sure) { const b = await once('6'), better = b.total && (b.sure || !res.total || (res.page && !b.page) || (res.made && !b.made && !b.page)); if (better) res = { ...b, store: b.store || res.store }; else { res.store = res.store || b.store; if (b.total && b.total !== res.total && !res.cands.some((c) => c.v === b.total)) res.cands.unshift({ v: b.total, label: '', box: b.box }); } }
+  if (!res.sure) { const b = await once('6'), better = b.total && (b.sure || !res.total || (res.page && !b.page) || (res.made && !b.made && !b.page) || (b.all.includes(res.total) < res.all.includes(b.total))); if (better) res = { ...b, store: b.store || res.store }; else { res.store = res.store || b.store; if (b.total && b.total !== res.total && !res.cands.some((c) => c.v === b.total)) res.cands.unshift({ v: b.total, label: '', box: b.box }); } }
   p.c.width = p.c.height = 0; ocrBusy--; clearTimeout(ocrIdle); if (!ocrBusy) { ocrTick = null; ocrIdle = setTimeout(ocrDrop, 60000); }
   return { res, img: res.total ? shotCrop(img, res.box) : '' };
 }
