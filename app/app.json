@@ -50,6 +50,13 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notify.png",
+          "color": "#9A7430"
+        }
       ]
     ]
   }

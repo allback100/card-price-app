@@ -276,6 +276,7 @@ a.chip{text-decoration:none}
 
 /* 하단 탭 */
 .tabbar{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + .875rem);z-index:5;display:grid;grid-template-columns:repeat(4,1fr);margin:0 1.25rem calc(env(safe-area-inset-bottom,0px) + .875rem);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border:1px solid var(--line);border-radius:999px;padding:.25rem .5rem;box-shadow:var(--shadow)}
+.typing .tabbar{display:none}
 .tabbar a{min-height:3.25rem;border-radius:999px !important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;font-size:.6875rem;font-weight:500;color:var(--mute);text-decoration:none;position:relative;border-radius:.75rem}
 .tabbar a[aria-current=page]{color:var(--gold-ink);font-weight:700}
 .tabbar a[aria-current=page] .ico{stroke-width:2.2}
@@ -1492,6 +1493,10 @@ document.addEventListener('pointermove', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.stack.length) navBack(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ymOf() !== S.month) render(); });
 window.CPA.onApply = () => { S.settings = window.CPA.get(); render(); };
+// 글자판이 떠서 화면이 낮아졌을 때는 아래 메뉴를 잠깐 숨겨서 입력 칸이 더 보이게 해요
+let tall = window.innerHeight;
+const typing = () => { const e = document.activeElement, on = !!e && e.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea'); if (!on || window.innerHeight > tall) tall = window.innerHeight; document.body.classList.toggle('typing', on && window.innerHeight < tall - 150); };
+window.addEventListener('resize', typing); document.addEventListener('focusin', typing); document.addEventListener('focusout', () => setTimeout(typing, 0));
 window.addEventListener('resize', () => { const d = document.getElementById('device'); if (d) d.textContent = deviceLine(); });
 window.__app = { S, go, render, search, readShot };
 // 폰 앱(APK)에서 '공유'한 캡처를 받아요. 사진이 커서 여러 조각으로 나눠 와요
