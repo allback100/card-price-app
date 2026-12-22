@@ -647,7 +647,8 @@ let ocrLib = null, ocrWorker = null, ocrIdle = 0, ocrTick = null;
 function ocrReady() {
   const dir = new URL('ocr/', document.baseURI).href;
   if (!ocrLib) ocrLib = new Promise((ok, no) => { const t = document.createElement('script'); t.src = dir + 'tesseract.min.js'; t.onload = () => ok(window.Tesseract); t.onerror = () => { t.remove(); no(new Error('lib')); }; document.head.appendChild(t); }).catch((e) => { ocrLib = null; throw e; });
-  if (!ocrWorker) ocrWorker = ocrLib.then((T) => T.createWorker('kor', 1, { workerPath: dir + 'worker.min.js', corePath: dir + 'tesseract-core-simd-lstm.wasm.js', langPath: dir, workerBlobURL: false, cacheMethod: 'none', gzip: true, logger: (m) => { if (ocrTick) ocrTick(m); }, errorHandler: () => {} })).then((w) => w.setParameters({ debug_file: '/dev/null' }).then(() => w)).catch((e) => { ocrWorker = null; throw e; });
+  // 파일을 받다가 끊기면 도구가 조용히 멈춰 있어서, errorHandler로 바로 알아채요
+  if (!ocrWorker) ocrWorker = ocrLib.then((T) => new Promise((ok, no) => { T.createWorker('kor', 1, { workerPath: dir + 'worker.min.js', corePath: dir + 'tesseract-core-simd-lstm.wasm.js', langPath: dir, workerBlobURL: false, cacheMethod: 'none', gzip: true, logger: (m) => { if (ocrTick) ocrTick(m); }, errorHandler: (e) => no(new Error(String(e))) }).then(ok, no); })).then((w) => w.setParameters({ debug_file: '/dev/null' }).then(() => w)).catch((e) => { ocrWorker = null; throw e; });
   return ocrWorker;
 }
 function ocrDrop() { clearTimeout(ocrIdle); const w = ocrWorker; ocrWorker = null; if (w) w.then((x) => x.terminate()).catch(() => {}); }
