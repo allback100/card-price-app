@@ -689,7 +689,7 @@ function ocrDrop() { clearTimeout(ocrIdle); ocrBusy = 0; const w = ocrWorker; oc
 async function shotOpen(file) {
   if (!file || !/^image\//.test(file.type || 'image/') || file.size > 40e6) throw shotErr('사진 파일만 넣을 수 있어요.');
   const url = URL.createObjectURL(file), img = new Image();
-  try { await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(shotErr('이 사진은 열 수 없어요. 화면을 캡처한 PNG나 JPG 사진으로 넣어 주세요.')); img.src = url; }); } finally { setTimeout(() => URL.revokeObjectURL(url), 60000); }
+  try { await new Promise((ok, no) => { img.onload = ok; img.onerror = async () => { let read = true; try { await file.slice(0, 1).arrayBuffer(); } catch (e) { read = false; } no(shotErr(read ? '이 사진은 열 수 없어요. 화면을 캡처한 PNG나 JPG 사진으로 넣어 주세요.' : '사진을 넘겨받지 못했어요. 한 번 더 골라 주세요.')); }; img.src = url; }); } finally { setTimeout(() => URL.revokeObjectURL(url), 60000); }
   if (img.naturalWidth < 80 || img.naturalHeight < 40) throw shotErr('사진이 너무 작아서 글자를 읽을 수 없어요.');
   return img;
 }

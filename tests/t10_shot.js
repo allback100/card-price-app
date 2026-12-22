@@ -42,6 +42,7 @@ const say = (p) => p.evaluate(() => document.querySelector('#app').innerText);
     // 오류 안내
     const give = async (name, type, body) => { await p.setInputFiles('#shotfile', { name, mimeType: type, buffer: Buffer.from(body, 'base64') }); await done(p); return (await st(p)).err || ''; };
     t('사진이 아닌 파일', /사진 파일만/.test(await give('a.txt', 'text/plain', 'aGk='))); t('깨진 사진', /열 수 없어요/.test(await give('a.png', 'image/png', 'aGk='))); t('너무 작은 사진', /너무 작아서/.test(await give('a.png', 'image/png', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')));
+    await p.evaluate(() => { const f = new File(['x'], 'a.png', { type: 'image/png' }); f.slice = () => ({ arrayBuffer: () => Promise.reject(new DOMException('', 'NotReadableError')) }); readShot(f); }); await done(p); t('폰이 사진을 안 넘겨주면 다시 고르라고 안내', /한 번 더 골라/.test((await st(p)).err), (await st(p)).err);
     t('오류 뒤 다시 고르기 단추', /다른 사진 고르기/.test(await say(p))); await p.setInputFiles('#shotfile', file('11st.jpg')); await done(p); t('오류 뒤 정상 읽기', (await st(p)).r.total === 15670); t('사진을 밖으로 보내지 않음', !out.length, out.join()); t('오류 없음', !errs.length, errs.join(' | ')); await p.context().close();
     // 도구를 못 받을 때
     const q = await (await b.newContext({ serviceWorkers: 'block' })).newPage(); await q.goto(URL); await q.route('**/ocr/**', (r) => r.abort()); await q.setInputFiles('#shotfile', file('11st.jpg')); await done(q); t('도구를 못 받으면 안내', /받지 못했어요/.test((await st(q)).err));
