@@ -4,6 +4,10 @@ name: 가상 폰 검사
 
 on:
   workflow_dispatch:
+    inputs:
+      script:
+        description: 돌릴 검사(run.py = 전체, pick.py = 사진 고르기만)
+        default: run.py
   push:
     branches: ['claude/**']
     paths: ['app/**', 'tests/phone/**', '.github/workflows/phone-test.yml']
@@ -76,7 +80,9 @@ jobs:
           timeout 300 bash -c 'until [ "$('"$SDK"'/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 2; done'
 
       - name: 눌러 보기
-        run: python3 tests/phone/run.py app-x86_64.apk
+        run: python3 "tests/phone/$(basename "${SCRIPT:-run.py}")" app-x86_64.apk
+        env:
+          SCRIPT: ${{ inputs.script }}
 
       - name: 결과를 phone-test-result 가지에 올리기
         if: always()

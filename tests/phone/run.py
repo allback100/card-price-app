@@ -144,7 +144,7 @@ def main(apk):
         if sw: tap(sw); time.sleep(2); snap('알림권한'); al = find(r'^(Allow|허용)$'); al and tap(al); time.sleep(2)
         al = sh(f'dumpsys alarm | grep -A3 {PKG} | head -40'); planned = PKG in al; step('월말 알림 예약됨', planned, re.sub(r'\s+', ' ', al)[:200] if planned else texts())
         adb('root'); time.sleep(3); adb('wait-for-device'); y, m = int(sh('date +%Y')), int(sh('date +%m')); import calendar; last = calendar.monthrange(y, m)[1]
-        sh('settings put global auto_time 0'); sh(f'date {m:02d}{last - 5:02d}1020{y}.00'); print('시계:', sh('date').strip()); hit = ''
+        sh('settings put global auto_time 0'); sh(f'date {m:02d}{last - 5:02d}1105{y}.00'); print('시계:', sh('date').strip()); hit = ''
         for _ in range(60):
             hit = sh(f'dumpsys notification --noredact | grep -E "NotificationRecord.*{PKG}|android.title=|android.text=" | head -8')
             if PKG in hit: break
@@ -160,4 +160,4 @@ def main(apk):
     bad = [r for r in results if not r[1]]; open(f'{OUT}/result.txt', 'w').write('\n'.join(('성공 ' if o else '실패 ') + n + ' ' + t for n, o, t in results) + '\n' + ver)
     print(f'\n{len(results) - len(bad)}/{len(results)} 성공'); sys.exit(1 if bad else 0)
 
-main(sys.argv[1])
+if __name__ == '__main__': main(sys.argv[1])
