@@ -1,14 +1,14 @@
 {
-  "name": "최저픽 — 카드 맞춤 최저가",
+  "name": "최저픽: 결제 전 카드 계산",
   "short_name": "최저픽",
-  "description": "내 카드·페이 혜택까지 반영한 실결제가로 어디서 사는 게 가장 싼지 알려줘요 (시안, 예시 데이터)",
+  "description": "결제창에서 본 가격만 넣으면 내 카드 중 어떤 카드가 가장 이득인지 실적과 할인 한도까지 따져서 알려줘요",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F4F5F2",
-  "theme_color": "#F4F5F2",
+  "background_color": "#0D0E10",
+  "theme_color": "#0D0E10",
   "icons": [
     {
       "src": "icon-192.png",
@@ -22,5 +22,14 @@
       "type": "image/png",
       "purpose": "any"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

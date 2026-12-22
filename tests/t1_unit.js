@@ -2,73 +2,71 @@ const { chromium, open } = require('./lib');
 (async () => {
   const b = await chromium.launch(); const { page, errs } = await open(b);
   const res = await page.evaluate(() => {
-    const out = []; const ok = (c, m) => out.push([!!c, m]);
-    const S = window.__app.S;
-    // ruleAmt
-    ok(ruleAmt(R('x', 'bill', 5, { cap: 20000 }), 300000) === 15000, '5% 계산');
-    ok(ruleAmt(R('x', 'bill', 5, { cap: 20000 }), 500000) === 20000, '최대 한도');
-    ok(ruleAmt(R('x', 'instant', 0, { amt: 10000, min: 100000 }), 99999) === 0, '최소 결제 미만 0원');
-    ok(ruleAmt(R('x', 'instant', 0, { amt: 10000, min: 100000 }), 100000) === 10000, '최소 결제 정확히');
-    ok(ruleAmt(R('x', 'bill', 3), 12345) === 370, '10원 단위 내림');
-    // offer: 쿠폰·카드·적립 켜고 끄기
-    const o = { s: 'naver', base: 309000, coupon: 5000, ship: 0 };
-    S.usage = {};
-    ok(offer(o, ['네이버페이'], ALL_ON).final === 288800, '네이버 + 쿠폰 + 적립 = 288,800');
-    ok(offer(o, ['네이버페이'], { coupon: true, card: true, point: false }).final === 304000, '적립 끄면 304,000');
-    ok(offer(o, ['네이버페이'], { coupon: false, card: true, point: true }).final === 309000 - 15450, '쿠폰 끄면 적립이 판매가 기준');
-    ok(offer(o, [], ALL_ON).final === 304000, '카드 없으면 쿠폰만');
-    ok(offer({ s: 'naver', base: 64800, coupon: 0, ship: 3000 }, [], ALL_ON).final === 67800, '배송비 더하기');
-    // 실적·한도
-    const c = { s: 'coupang', base: 319000, coupon: 0, ship: 0 };
-    S.usage = { '삼성카드': { last: 'no', spent: 0, got: 0 } };
-    const x1 = offer(c, ['삼성카드'], ALL_ON); ok(!x1.best && x1.skipped.length === 1, '실적 미달 → 제외');
-    S.usage = { '삼성카드': { last: 'yes', spent: 0, got: 25000 } };
-    const x2 = offer(c, ['삼성카드'], ALL_ON); ok(x2.best.amt === 5000 && x2.best.capped, '월 한도 남은 5,000원까지');
-    S.usage = { '삼성카드': { last: 'yes', spent: 0, got: 30000 } };
-    const x3 = offer(c, ['삼성카드'], ALL_ON); ok(!x3.best && /한도/.test(x3.skipped[0].why), '한도 소진 → 제외');
-    S.usage = {};
-    const x4 = offer(c, ['삼성카드'], ALL_ON); ok(x4.best.check === true && /확인 필요/.test(condText(x4.best)), '실적 모름 → 확인 필요 표시');
-    S.usage = { '네이버페이': { last: 'no', spent: 0, got: 0 } };
-    ok(offer(o, ['네이버페이'], ALL_ON).final === 288800, '실적 조건 없는 페이는 영향 없음');
-    S.usage = {};
-    // 여러 카드 중 가장 큰 할인
-    ok(offer(c, ['삼성카드', '우리카드', 'KB국민카드'], ALL_ON).best.card === '삼성카드', '가장 큰 할인 카드 고르기');
-    // ranking 정렬
-    const r = ranking(PROD[1], ['삼성카드', '신한카드', '네이버페이'], ALL_ON);
-    ok(r.every((v, i) => i === 0 || r[i - 1].final <= v.final), '순위 정렬');
-    ok(PRODUCTS.every((p) => ranking(p, CARDS.map((k) => k.n), ALL_ON).every((v) => v.final > 0 && Number.isFinite(v.final))), '모든 카드로도 가격이 양수');
-    // 링크
-    const L = (u) => parseLink(u);
-    ok(L('https://www.coupang.com/vp/products/1').store === 'coupang', '쿠팡 링크');
-    ok(L('m.11st.co.kr/products/9').store === '11st', '모바일 11번가');
-    ok(L('https://smartstore.naver.com/a/b').store === 'naver', '스마트스토어');
-    ok(L('https://item.gmarket.co.kr/Item?goodscode=1').store === 'gmarket', 'G마켓');
-    ok(L('https://www.ssg.com/item/itemView.ssg').store === 'ssg', 'SSG');
-    ok(L('https://www.lotteon.com/p/product/1').store === 'lotteon', '롯데ON');
-    ok(L('http://itempage3.auction.co.kr/x').store === 'auction', '옥션');
-    ok(L('https://evilcoupang.com/x').store === null, '비슷한 가짜 주소는 쿠팡 아님');
-    ok(L('https://www.amazon.com/x').store === null, '모르는 쇼핑몰');
-    ok(L('에어팟 프로') === null && L('27인치 4k') === null && L('') === null, '일반 검색어는 링크 아님');
-    // 백업
-    S.mine = ['삼성카드', '토스페이']; S.usage = { '삼성카드': { last: 'yes', spent: 123000, got: 1000 } }; S.targets[1] = 277000;
-    const code = makeBackup(); S.mine = []; S.usage = {}; S.targets[1] = 1;
-    ok(applyBackup(code) && S.mine.join() === '삼성카드,토스페이' && S.usage['삼성카드'].spent === 123000 && S.targets[1] === 277000, '백업 왕복(한글 포함)');
-    ok(!applyBackup('') && !applyBackup('CPK1.@@@') && !applyBackup('abc') && !applyBackup('CPK1.' + btoa('[1,2]')) && !applyBackup('CPK1.' + btoa('null')) && !applyBackup('CPK1.' + btoa('7')), '망가진 백업 거부(빈 값·깨진 글자·배열·null·숫자)');
-    ok(applyBackup('CPK1.' + toB64(JSON.stringify({ mine: ['없는카드', 3, '신한카드'], usage: { '신한카드': { last: 'hack', spent: -5, got: 1e12 } }, settings: { theme: 'neon' } }))) && S.mine.join() === '신한카드' && S.usage['신한카드'].last === 'unknown' && S.usage['신한카드'].spent === 0 && S.usage['신한카드'].got === 0 && S.settings.theme === 'system', '백업 속 이상한 값은 걸러냄');
+    const out = [], ok = (c, m) => out.push([!!c, m]), S = window.__app.S, M = S.month;
+    // 표시
+    ok(won(15000) === '1만 5천 원' && won(20000) === '2만 원' && won(3500) === '3,500원' && won(300000) === '30만 원' && won(12340) === '12,340원', '금액 표시: 1만 5천을 2만으로 올리지 않음');
+    ok(josa('에어팟', '이', '가') === '에어팟이' && josa('모니터', '이', '가') === '모니터가' && josa('에어팟 프로 2 (USB-C)', '이', '가').endsWith('가'), '조사');
+    // 한 규칙
+    ok(ruleAmt(R('x', 'bill', 5, { cap: 20000 }), 300000) === 15000, '5% 계산'); ok(ruleAmt(R('x', 'bill', 5, { cap: 20000 }), 500000) === 20000, '한 번에 최대');
+    ok(ruleAmt(R('x', 'instant', 0, { amt: 10000, min: 100000 }), 99999) === 0 && ruleAmt(R('x', 'instant', 0, { amt: 10000, min: 100000 }), 100000) === 10000, '최소 결제 경계');
+    ok(ruleAmt(R('x', 'bill', 3), 12345) === 370 && ruleAmt(R('x', 'bill', 1.2), 10000) === 120, '10원 단위 내림, 소수 할인율'); ok(ruleAmt(R('x', 'instant', 0, { amt: 5000 }), 3000) === 3000, '할인이 가격보다 클 수 없음');
+    // 한 쇼핑몰
+    S.usage = {}; const o = O('naver', 309000, 5000), c = O('coupang', 319000);
+    ok(offer(o, ['네이버페이']).final === 288800 && offer(o, ['네이버페이']).payNow === 304000 && offer(o, ['네이버페이']).later === 15200, '적립: 결제창 304,000 / 나중 15,200');
+    ok(offer(o, ['네이버페이'], { coupon: true, card: true, point: false }).final === 304000, '적립 끄기'); ok(offer(o, []).final === 304000 && offer(O('naver', 64800, 0, 3000), []).final === 67800, '카드 없음, 배송비');
+    const i1 = offer(O('11st', 305000), ['신한카드']); ok(i1.payNow === 295000 && i1.final === 295000 && i1.later === 0, '즉시할인은 결제창에서 바로'); const b1 = offer(c, ['삼성카드']); ok(b1.payNow === 319000 && b1.later === 15950, '청구할인은 나중에');
+    ok(offer(O('coupang', 5000, 9000, 0), ['삼성카드']).final === 0, '쿠폰이 가격보다 커도 음수가 안 됨');
+    S.usage = { '삼성카드': { m: M, last: 'no', spent: 0, got: 0 } }; const x1 = offer(c, ['삼성카드']); ok(!x1.best && x1.skipped.length === 1, '실적 미달 제외');
+    S.usage = { '삼성카드': { m: M, last: 'yes', spent: 0, got: 25000 } }; const x2 = offer(c, ['삼성카드']); ok(x2.best.amt === 5000 && x2.best.capped, '남은 한도만큼');
+    S.usage = { '삼성카드': { m: M, last: 'yes', spent: 0, got: 30000 } }; ok(!offer(c, ['삼성카드']).best, '한도 소진 제외');
+    S.settings = { ...S.settings, perf: false }; ok(offer(c, ['삼성카드']).best.amt === 15950, '실적 관리 끄면 조건 없이 계산'); S.settings = { ...S.settings, perf: true };
+    S.usage = {}; ok(offer(c, ['삼성카드']).best.check && /확인 필요/.test(condText(offer(c, ['삼성카드']).best)), '실적 모름 표시'); ok(offer(c, ['우리카드', '삼성카드', 'KB국민카드']).best.card === '삼성카드', '가장 큰 할인');
+    ok(SAMPLES.every((p) => ranking(p, CARDS.map((k) => k.n)).every((v, i, a) => v.final > 0 && (!i || a[i - 1].final <= v.final))), '모든 카드 순위 정렬, 양수');
+    // 기록 → 실적·한도
+    const T = ymd(); S.records = cleanRecords([{ d: T, card: '삼성카드', s: 'coupang', pay: 100000, got: 5000 }, { d: T, card: '삼성카드', s: 'ssg', pay: 50000, got: 2000, cnt: false }, { d: '2020-01-01', card: '삼성카드', s: 'ssg', pay: 9, got: 9 }]);
+    ok(usageOf('삼성카드').spent === 100000 && usageOf('삼성카드').got === 7000, '기록이 실적·받은 할인에 더해짐(실적 제외 결제도 한도는 씀)');
+    S.usage = { '삼성카드': { m: M, last: 'yes', spent: -30000, got: 0 } }; ok(usageOf('삼성카드').spent === 70000, '총액을 낮게 고친 값도 유지');
+    const pk = perfPick(cardOptions(O('coupang', 300000), ['삼성카드', '신한카드'])); ok(pk && pk.card === '삼성카드' && pk.same, '이 결제로 실적 달성');
+    S.usage = { '신한카드': { m: M, last: 'yes', spent: 250000, got: 0 } }; S.records = []; const pk2 = perfPick(cardOptions(O('coupang', 60000), ['삼성카드', '신한카드'])); ok(pk2.card === '신한카드' && !pk2.same && pk2.extra === 1200, '할인 2등이어도 실적을 채우는 카드 안내');
+    // 달 바뀜
+    const roll = rollUsage(cleanUsage({ '삼성카드': { m: '2026-11', last: 'no', spent: 350000, got: 9000 }, '신한카드': { m: '2026-11', last: 'yes', spent: 100000, got: 1 }, '현대카드': { m: '2026-09', last: 'yes', spent: 900000, got: 1 } }), [], '2026-12');
+    ok(roll['삼성카드'].last === 'yes' && roll['삼성카드'].spent === 0 && roll['삼성카드'].got === 0, '달이 바뀌면 0부터, 채운 실적은 충족으로'); ok(!roll['신한카드'] && !roll['현대카드'], '덜 채웠거나 오래된 값은 모름으로');
+    ok(rollUsage({}, cleanRecords([{ d: '2026-12-05', card: '삼성카드', pay: 300000, got: 0 }]), '2027-01')['삼성카드'].last === 'yes', '해가 바뀌어도 기록만으로 실적 판단');
+    ok(rollUsage(cleanUsage({ '삼성카드': { last: 'no', spent: 5, got: 6 } }), [], M)['삼성카드'].spent === 5, '예전 버전 저장값 유지');
+    // 카드 나누기: 모든 경우를 다 세어 본 값과 비교
+    S.usage = {}; S.records = []; let x = 77; const rnd = (n) => ((x = (x * 1103515245 + 12345) % 2147483648) >> 8) % n; let same = 0, better = 0; const N = 60;
+    for (let t = 0; t < N; t++) {
+      const mine = CARDS.map((k) => k.n).sort(() => rnd(3) - 1).slice(0, 3), ps = Array.from({ length: 3 }, (_, i) => ({ id: 'z' + i, name: 'z', offers: Object.keys(STORES).slice(rnd(3), 4 + rnd(3)).map((s) => O(s, 20000 + rnd(60) * 10000, rnd(3) * 3000, rnd(2) * 3000)) }));
+      const opt = ps.map((p) => p.offers.flatMap((o) => [null, ...mine].map((n) => ({ pr: o.base - o.coupon, sh: o.ship, n, full: n ? Math.max(0, ...CARD[n].r.filter((r) => r.store === o.s).map((r) => ruleAmt(r, o.base - o.coupon))) : 0 }))));
+      let min = Infinity; for (const a of opt[0]) for (const b2 of opt[1]) for (const c2 of opt[2]) { const u = {}; let s = 0; for (const z of [a, b2, c2]) { s += z.pr + z.sh; if (z.n) u[z.n] = (u[z.n] || 0) + z.full; } for (const n in u) s -= Math.min(u[n], CARD[n].mcap || Infinity); min = Math.min(min, s); }
+      const r = splitPlan(ps, mine); if (r.total === min && r.rows.reduce((q, z) => q + z.final, 0) === r.total) same++; if (r.gain >= 0) better++;
+    }
+    ok(same === N && better === N, '카드 나누기 ' + N + '가지가 전수 계산과 같음 (' + same + ')');
+    const t0 = performance.now(); splitPlan([...SAMPLES, SAMPLES[0], SAMPLES[1]], CARDS.map((k) => k.n)); ok(performance.now() - t0 < 1500, '8개 × 17장도 1.5초 안');
+    // 링크·공유 글·한 줄 입력
+    const L = (u) => (parseLink(u) || {}).store;
+    ok(L('https://www.coupang.com/vp/products/1') === 'coupang' && L('m.11st.co.kr/products/9') === '11st' && L('https://smartstore.naver.com/a/b') === 'naver' && L('https://naver.me/xAb') === 'naver' && L('https://item.gmarket.co.kr/Item?goodscode=1') === 'gmarket' && L('http://itempage3.auction.co.kr/x') === 'auction', '쇼핑몰 링크');
+    ok(parseLink('https://evilcoupang.com/x').store === null && parseLink('에어팟 프로') === null && parseLink('') === null, '가짜 주소·일반 글');
+    const sh = parseShare('쿠팡을 추천합니다! 로봇청소기 물걸레 https://link.coupang.com/a/abc'); ok(sh.store === 'coupang' && sh.name === '로봇청소기 물걸레' && sh.url.startsWith('https://link.coupang.com/'), '공유한 글에서 이름과 링크');
+    const Q = (q) => JSON.stringify(parseQuick(q)); const E = (store, price, name) => JSON.stringify({ store, price, name });
+    ok(Q('쿠팡 89,000') === E('coupang', 89000, '') && Q('쿠팡 기저귀 89000원') === E('coupang', 89000, '기저귀') && Q('모니터 39만 5천원') === E(null, 395000, '모니터') && Q('11번가 12만') === E('11st', 120000, '') && Q('89000') === E(null, 89000, ''), '한 줄 입력');
+    ok([ '닌텐도 스위치 2', '27인치 4K', '아이폰 15', '에어팟 프로 2', '', '9'.repeat(40), 'ㅇㅇ', '갤럭시 S24' ].every((q) => parseQuick(q) === null), '모델 번호는 가격으로 안 읽음');
     // 저장값 검증
-    ok(JSON.stringify(cleanUsage([1, 2])) === '{}' && JSON.stringify(cleanUsage({ '없는카드': {} })) === '{}', '카드 조건 검증');
-    const al = cleanAlerts({ targets: { 1: -3, 2: 'x', 3: 400000 }, ruleOn: { 1: 'yes', 2: false } });
-    ok(al.targets[1] === PROD[1].target && al.targets[3] === 400000 && al.ruleOn[1] === true && al.ruleOn[2] === false, '알림 설정 검증');
-    // 추천
-    S.mine = ['삼성카드', '신한카드', '네이버페이']; S.usage = {};
-    const rec = recommend(PRODUCTS.map((p) => p.id));
-    ok(rec.length > 0 && rec.every((x) => !S.mine.includes(x.c.n) && x.gain > 0) && rec.every((x, i) => i === 0 || rec[i - 1].gain >= x.gain), '추천: 안 가진 카드, 절약 큰 순');
-    ok(recommend([]).length === 0, '상품 없으면 추천 없음');
-    // 이스케이프
+    ok(JSON.stringify(cleanUsage([1])) === '{}' && JSON.stringify(cleanUsage({ '없는카드': {}, constructor: {}, __proto__: { a: 1 } })) === '{}', '카드 조건 검증'); ok(cleanRecords([null, 1, {}, { d: 'x', card: 'a' }, { d: '2026-12-01', card: 'a', pay: 'abc', s: 'hack' }]).length === 1, '기록 검증');
+    const ow = cleanOwn([{ id: '"><img>', name: '<b>x</b>', offers: [{ s: 'coupang', base: 1000, url: 'javascript:alert(1)' }, { s: 'coupang', base: 5 }, { s: 'zz', base: 5 }] }, { name: 'y', offers: [] }, 5]); ok(ow.length === 1 && /^u[a-z0-9]+$/.test(ow[0].id) && ow[0].offers.length === 1 && ow[0].offers[0].url === '', '상품 검증: 위험한 링크·아이디 제거');
+    const bn = cleanBenefits({ '삼성카드': { r: [{ store: 'coupang', type: 'bill', rate: 99 }, { store: 'x', type: 'bill', rate: 1 }], color: 99 }, '': {}, 'a': 3 }); ok(Object.keys(bn).length === 1 && bn['삼성카드'].r.length === 1 && bn['삼성카드'].r[0].rate === 50 && bn['삼성카드'].color === 0, '혜택 검증');
+    const al = cleanAlerts({ targets: { 1: -3, 2: 'x', 3: 400000 }, hidden: ['2', 'zz'] }); ok(al.targets[1] === 285000 && al.targets[3] === 400000 && al.hidden.join() === '2', '목표가 검증');
+    // 백업
+    S.ben = cleanBenefits({ '내 카드😀': { color: 3, r: [{ store: 'all', type: 'point', rate: 1.5 }] } }); buildCards(S.ben); S.mine = ['내 카드😀', '토스페이']; S.records = cleanRecords([{ d: T, card: '내 카드😀', s: 'etc', pay: 100, got: 1 }]); S.own = ow; S.targets[1] = 277000; S.hidden = ['4'];
+    const code = makeBackup(); S.ben = {}; buildCards({}); S.mine = []; S.records = []; S.own = []; S.targets[1] = 1; S.hidden = [];
+    ok(applyBackup(code) && S.mine.join() === '내 카드😀,토스페이' && S.records.length === 1 && S.own.length === 1 && S.targets[1] === 277000 && S.hidden.join() === '4' && CARD['내 카드😀'].r[0].rate === 1.5, '백업 왕복(직접 만든 카드·기록·상품·이모지)');
+    ok(applyBackup('CPK1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ mine: ['신한카드'], usage: { '신한카드': { last: 'yes', spent: 5, got: 1 } }, targets: { 1: 5000 }, ruleOn: { 1: false }, settings: { theme: 'neon' } }))))) && S.mine.join() === '신한카드' && usageOf('신한카드').spent === 5 && S.settings.theme === 'system', '예전 버전(0.6) 백업 코드도 읽음');
+    ok(['', 'abc', 'CPK1.@@@', 'CPK1.' + btoa('[1]'), 'CPK1.' + btoa('null'), 'CPK1.' + btoa('7')].every((z) => !applyBackup(z)), '망가진 백업 거부');
+    // 추천·알림 계획
+    S.mine = DEFAULT_MINE.slice(); S.usage = {}; const rc = recommend(SAMPLES); ok(rc.length && rc.every((z, i) => z.gain > 0 && !S.mine.includes(z.c.n) && (!i || rc[i - 1].gain >= z.gain)) && !recommend([]).length, '카드 추천');
+    S.settings = { ...S.settings, remind: true, perf: true }; const rp = remindPlan(new Date(2026, 11, 3)); ok(rp.length === 2 && new Date(rp[0].at).getDate() === 26 && new Date(rp[1].at).getMonth() === 0, '월말·월초 알림 날짜'); ok(remindPlan(new Date(2026, 11, 30)).length === 1, '지난 알림은 안 보냄'); S.settings.remind = false; ok(!remindPlan().length, '끄면 알림 없음');
     ok(esc('<img src=x onerror=alert(1)>') === '&lt;img src=x onerror=alert(1)&gt;', 'HTML 이스케이프');
     return out;
   });
-  const fail = res.filter((x) => !x[0]);
-  console.log('단위 검사: 통과', res.length - fail.length, '/', res.length); fail.forEach((x) => console.log('  FAIL', x[1]));
-  console.log('오류:', errs); await b.close();
+  const fail = res.filter((x) => !x[0]); console.log('단위 검사: 통과', res.length - fail.length, '/', res.length); fail.forEach((x) => console.log('  FAIL', x[1])); console.log('오류:', errs); await b.close();
 })();

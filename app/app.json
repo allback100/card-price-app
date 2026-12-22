@@ -1,16 +1,23 @@
 {
   "expo": {
-    "name": "카드최저가",
+    "name": "최저픽",
     "slug": "card-price-app",
-    "version": "0.1.0",
+    "version": "0.7.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#FFFFFF" },
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D0E10"
+    },
     "android": {
       "package": "io.github.allback100.cardprice",
-      "versionCode": 1,
-      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#2F5BEA" }
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#17181C"
+      }
     }
   }
 }

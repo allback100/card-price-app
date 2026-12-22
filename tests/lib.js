@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const URL = 'http://127.0.0.1:8765/index.html';
 async function open(b, { width = 390, height = 844, theme = 'light', size = 'normal', init = '', colorScheme } = {}) {
   const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme });
-  await ctx.addInitScript(([t, s, extra]) => { try { localStorage.setItem('card-price-app-v1:settings', JSON.stringify({ theme: t, size: s })); } catch (e) {} if (extra) (0, eval)(extra); }, [theme, size, init]);
+  await ctx.addInitScript(([t, s, extra]) => { try { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); localStorage.setItem('card-price-app-v1:settings', JSON.stringify({ theme: t, size: s })); } } catch (e) {} if (extra) (0, eval)(extra); }, [theme, size, init]);
   const page = await ctx.newPage(); const errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) errs.push('console: ' + m.text()); });
@@ -11,8 +11,16 @@ async function open(b, { width = 390, height = 844, theme = 'light', size = 'nor
   await page.goto(URL); await page.waitForTimeout(120);
   return { ctx, page, errs };
 }
-const SCREENS = [['home'], ['product', { pid: 1, open: '11st' }], ['product', { pid: 6 }], ['notfound', { notFound: '냉장고', link: null }], ['notfound', { notFound: 'x', link: { store: 'naver', host: 'smartstore.naver.com' } }], ['goal', { pid: 3 }], ['wish'], ['alerts', { alertTab: 'inbox' }], ['alerts', { alertTab: 'rules' }], ['cards'], ['settings', { backup: 'CPK1.' + 'eyJtaW5lIjpbXX0'.repeat(10), backupIn: true }], ['settings', { asking: true }], ['cardinfo', { cinfo: '삼성카드', uDraft: { last: 'unknown', spent: 210000, got: 5000 } }]];
+// 검사용 데이터: 내가 넣은 상품·기록·직접 만든 카드까지 채운 상태
+const SEED = `(() => { const S = window.__app.S, T = ymd();
+  S.ben = cleanBenefits({ '내 생활비 카드 이름이 길어요': { color: 6, req: 400000, mcap: 25000, r: [{ store: 'all', type: 'bill', rate: 1.2 }, { store: 'coupang', type: 'instant', rate: 7, cap: 15000, min: 30000 }] } }); buildCards(S.ben);
+  S.mine = ['삼성카드', '신한카드', '네이버페이', '내 생활비 카드 이름이 길어요']; S.first = false; S.usage = { '신한카드': { m: S.month, last: 'no', spent: 0, got: 0 } };
+  S.records = cleanRecords([{ id: 'r1', d: T, card: '삼성카드', s: 'coupang', name: '기저귀 대용량 특가 아주 긴 상품 이름 테스트', pay: 1289000, got: 30000 }, { id: 'r2', d: T, card: '신한카드', s: '11st', name: '', pay: 214000, got: 10000, cnt: false }]);
+  S.own = cleanOwn([{ id: 'utest1', name: '다이슨 헤어드라이어 슈퍼소닉 뉴럴 특별 한정판', offers: [{ s: 'coupang', base: 489000, at: '2026-12-01' }, { s: 'ssg', base: 499000, coupon: 20000, ship: 3000, at: '2026-12-01' }], log: [{ d: '2026-11-20', v: 492000 }, { d: '2026-12-01', v: 478000 }] }]); S.targets.utest1 = 480000; S.hidden = []; S.cart = ['utest1', '1', '3']; })()`;
+const RD = { n: '내 생활비 카드 이름이 길어요', isNew: true, custom: true, name: '새 카드', color: 2, req: 300000, mcap: 0, r: [{ store: 'all', type: 'bill', unit: '%', val: '1.5', cap: 10000, min: 0 }, { store: 'coupang', type: 'instant', unit: '원', val: '5,000', cap: 0, min: 50000 }] };
+const C0 = { s: 'coupang', base: 0, coupon: 0, ship: 0, name: '', pid: null, url: '', more: false, pick: null, link: false };
+const SCREENS = [['home'], ['calc', { c: C0 }], ['calc', { c: { ...C0, base: 1289000, coupon: 10000, ship: 3000, name: '아주 긴 상품 이름을 넣어 본 경우', more: true } }], ['calc', { c: { ...C0, s: 'etc', base: 89000, link: true } }], ['product', { pid: '1', open: '11st' }], ['product', { pid: 'utest1', open: 'ssg' }], ['product', { pid: '6' }], ['results', { hits: [], notFound: '냉장고' }], ['results', { hits: ['3', '4', 'utest1'], q: '청' }], ['goal', { pid: '3' }], ['goal', { pid: 'utest1' }], ['wish', { wishFilter: 'all' }], ['cart'], ['cards', { cardTab: 'cards' }], ['cards', { cardTab: 'records' }], ['pick'], ['cardinfo', { cinfo: '삼성카드', uDraft: null }], ['rules', { rd: RD, rerr: '카드 이름을 넣어 주세요.' }], ['settings', { backup: 'CPK1.' + 'eyJtaW5lIjpbXX0'.repeat(10), backupIn: true }], ['settings', { asking: true }]];
 async function show(page, sc, extra) {
-  await page.evaluate(([sc, extra]) => { const A = window.__app; Object.assign(A.S, { backup: '', backupIn: false, asking: false, link: null }, extra || {}); A.S.screen = sc; A.render(); }, [sc, extra]);
+  await page.evaluate(([sc, extra, seed]) => { (0, eval)(seed); const A = window.__app; Object.assign(A.S, { backup: '', backupIn: false, asking: false, link: null, fromStore: null, open: null, draft: 0, hover: null, rerr: '' }, structuredClone(extra || {})); A.S.screen = sc; A.render(); }, [sc, extra, SEED]);
 }
-module.exports = { chromium, URL, open, SCREENS, show };
+module.exports = { chromium, URL, open, SCREENS, show, SEED };

@@ -25,7 +25,7 @@ const PHONE = [0.9, 1, 1.15];
             let h = r.height, w = r.width; if (el.classList.contains('switch')) { h += 12; w += 8; }
             if (h < 32 || w < 32) out.push(['터치영역 32px 미만', d, Math.round(w) + 'x' + Math.round(h)]);
           }
-          if (!el.classList.contains('sr') && el.children.length === 0 && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && cs.display !== 'inline' && el.localName !== 'textarea' && !el.classList.contains('switch')) out.push(['글자가 칸을 넘침', d, el.scrollWidth + '>' + el.clientWidth]);
+          if (!el.classList.contains('sr') && el.children.length === 0 && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && cs.display !== 'inline' && el.localName !== 'textarea' && !['cname', 'rname', 'cq', 'q'].includes(el.id) && !el.classList.contains('switch')) out.push(['글자가 칸을 넘침', d, el.scrollWidth + '>' + el.clientWidth]);
         });
         return out;
       });

@@ -3,11 +3,36 @@ import { BackHandler, StyleSheet, View, Text, Pressable, Linking, useColorScheme
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { WebView } from 'react-native-webview';
+import * as Notifications from 'expo-notifications';
 
 const URL = 'https://allback100.github.io/card-price-app/';
+// 웹이 "이 앱은 월말 알림을 보낼 수 있다"는 걸 알 수 있게 알려줘요
+const BRIDGE = 'window.__CPA_NATIVE = { remind: true }; true;';
+const CHANNEL = 'perf';
+
+// 웹이 계산해 준 알림 목록을 폰에 예약해요. 서버도 인터넷도 필요 없어요.
+// 알림을 켤 때(ask)만 권한을 물어봐요. 권한이 없으면 false를 돌려줘요.
+async function schedule(list, ask) {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  const ok = (Array.isArray(list) ? list : []).filter((x) => x && Number.isFinite(x.at) && x.at > Date.now() && typeof x.title === 'string' && typeof x.body === 'string').slice(0, 4);
+  if (!ok.length) return true;
+  await Notifications.setNotificationChannelAsync(CHANNEL, { name: '카드 실적 알림', importance: Notifications.AndroidImportance.DEFAULT });
+  let p = await Notifications.getPermissionsAsync();
+  if (!p.granted && ask) p = await Notifications.requestPermissionsAsync();
+  if (!p.granted) return false;
+  for (const x of ok) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: x.title.slice(0, 80), body: x.body.slice(0, 160) },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: x.at, channelId: CHANNEL },
+    });
+  }
+  return true;
+}
 
 export default function App() {
   const web = useRef(null);
+  // 예약은 한 번에 하나씩 차례로 해요(겹치면 같은 알림이 두 번 예약될 수 있어요)
+  const queue = useRef(Promise.resolve());
   const [canBack, setCanBack] = useState(false);
   const [failed, setFailed] = useState(false);
   // 화면색: 웹 설정(밝게/어둡게/기기 설정)이 보내 주는 값을 따르고, 오기 전에는 기기 설정을 써요
@@ -24,14 +49,25 @@ export default function App() {
     return () => sub.remove();
   }, [canBack]);
 
+  const onMessage = (e) => {
+    let m; try { m = JSON.parse(e.nativeEvent.data); } catch (err) { return; }
+    if (!m) return;
+    if (m.type === 'theme') setWebDark(!!m.dark);
+    if (m.type === 'remind') {
+      queue.current = queue.current.then(() => schedule(m.list, !!m.ask)).catch(() => false).then((done) => {
+        if (!done && web.current) web.current.injectJavaScript('window.__remindOff && window.__remindOff(); true;');
+      });
+    }
+  };
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={[styles.root, { backgroundColor: bg }]} edges={['top', 'bottom']}>
         <StatusBar style={dark ? 'light' : 'dark'} />
         {failed ? (
           <View style={styles.center}>
-            <Text style={[styles.msg, dark && { color: '#F2F3F5' }]}>화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</Text>
-            <Pressable style={styles.btn} onPress={() => { setFailed(false); web.current && web.current.reload(); }}>
+            <Text style={[styles.msg, dark && { color: '#F2EFE8' }]}>화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</Text>
+            <Pressable style={styles.btn} accessibilityRole="button" onPress={() => { setFailed(false); web.current && web.current.reload(); }}>
               <Text style={styles.btnText}>다시 시도</Text>
             </Pressable>
           </View>
@@ -40,9 +76,8 @@ export default function App() {
           ref={web}
           source={{ uri: URL }}
           style={[styles.root, { backgroundColor: bg }, failed && { display: 'none' }]}
-          onMessage={(e) => {
-            try { const m = JSON.parse(e.nativeEvent.data); if (m && m.type === 'theme') setWebDark(!!m.dark); } catch (err) {}
-          }}
+          injectedJavaScriptBeforeContentLoaded={BRIDGE}
+          onMessage={onMessage}
           textZoom={100}
           domStorageEnabled
           javaScriptEnabled
@@ -52,7 +87,8 @@ export default function App() {
           onError={() => setFailed(true)}
           onShouldStartLoadWithRequest={(req) => {
             if (req.url.startsWith(URL) || req.url === 'about:blank') return true;
-            Linking.openURL(req.url);
+            // 쇼핑몰은 폰에 설치된 쇼핑 앱이나 브라우저로 열어요
+            if (/^https?:/i.test(req.url)) Linking.openURL(req.url).catch(() => {});
             return false;
           }}
         />
@@ -62,9 +98,9 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
+  root: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
-  msg: { fontSize: 16, color: '#16181D', textAlign: 'center', lineHeight: 24 },
-  btn: { height: 48, paddingHorizontal: 24, borderRadius: 12, backgroundColor: '#2F5BEA', justifyContent: 'center' },
-  btnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  msg: { fontSize: 16, color: '#16151A', textAlign: 'center', lineHeight: 24 },
+  btn: { minHeight: 48, paddingHorizontal: 24, borderRadius: 14, backgroundColor: '#D9B877', justifyContent: 'center' },
+  btnText: { color: '#1A1508', fontSize: 16, fontWeight: '700' },
 });

@@ -15,11 +15,11 @@
   var THEMES = ['system', 'light', 'dark'];
   var SIZES = { small: 0.9, normal: 1, large: 1.15, xlarge: 1.3 };
   function clean(v) {
-    var o = { theme: 'system', size: 'normal', perf: true };
+    var o = { theme: 'system', size: 'normal', perf: true, sample: true, remind: false };
     if (v && typeof v === 'object') {
       if (THEMES.indexOf(v.theme) >= 0) o.theme = v.theme;
       if (typeof v.size === 'string' && Object.prototype.hasOwnProperty.call(SIZES, v.size)) o.size = v.size;
-      if (typeof v.perf === 'boolean') o.perf = v.perf;
+      ['perf', 'sample', 'remind'].forEach(function (k) { if (typeof v[k] === 'boolean') o[k] = v[k]; });
     }
     return o;
   }
@@ -108,7 +108,7 @@ a{color:inherit}
 .icon-btn{width:2.75rem;height:2.75rem;flex-shrink:0;display:grid;place-items:center;border:0;background:transparent;border-radius:.875rem;color:var(--text);position:relative;text-decoration:none}
 .icon-btn:active{background:var(--sunken)}
 .icon-btn.ring{border:1px solid var(--line-strong);border-radius:999px}
-.ico{width:1.375rem;height:1.375rem;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico{width:1.375rem;height:1.375rem;display:block;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ico.sm{width:1.125rem;height:1.125rem}
 .btn{min-height:2.75rem;white-space:nowrap;padding:.5rem 1rem;border-radius:.875rem;border:1px solid var(--line-strong);background:var(--surface);font-weight:600;font-size:.9375rem;display:inline-flex;align-items:center;justify-content:center;gap:.375rem;text-decoration:none;color:var(--text)}
 .btn.primary{background:var(--cta);border-color:transparent;color:var(--on-cta);font-weight:700}
@@ -144,9 +144,7 @@ a{color:inherit}
 .list{display:flex;flex-direction:column}
 .list>*+*{border-top:1px solid var(--line)}
 
-/* 가격표 스티커 */
-.sticker{display:inline-flex;align-items:center;gap:.375rem;border:1px solid var(--gold-line);background:var(--gold-bg);color:var(--gold-ink);font-weight:600;font-size:.75rem;letter-spacing:.1em;padding:.25rem .625rem;border-radius:999px;white-space:nowrap}
-.sticker::before{content:'';width:.3125rem;height:.3125rem;border-radius:50%;background:currentColor}
+/* 표시 */
 .tag{display:inline-flex;align-items:center;gap:.25rem;font-size:.75rem;font-weight:600;padding:.125rem .5rem;border-radius:.375rem;background:var(--sunken);color:var(--text2);white-space:nowrap}
 .tag.save{background:var(--save-bg);color:var(--save)}
 .tag.up{background:var(--up-bg);color:var(--up)}
@@ -155,24 +153,10 @@ a{color:inherit}
 /* 홈 */
 .brand{display:flex;align-items:center;font-family:var(--serif);font-weight:600;font-size:1.375rem;letter-spacing:-.02em}
 .brand b{color:var(--gold-ink);font-weight:600}
-.badge{position:absolute;top:.375rem;right:.375rem;min-width:1.125rem;height:1.125rem;padding:0 .25rem;border-radius:.5625rem;background:#D9B877;color:#1A1508;font-size:.6875rem;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg)}
 .search{display:flex;align-items:center;gap:.5rem;background:var(--surface);border:1px solid var(--line-strong);border-radius:999px;padding:.25rem .25rem .25rem 1rem;min-height:3.5rem}
 .search input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:1rem;padding:.5rem 0;color:var(--text)}
 .search input::placeholder{color:var(--mute)}
 .search .btn{flex-shrink:0;min-height:2.875rem;padding:.5rem 1.25rem;white-space:nowrap;border-radius:999px}
-.stack{position:relative;display:block;height:12rem;text-decoration:none;color:#F2EFE8;margin-top:.25rem}
-.stack .bk{position:absolute;height:9rem;border-radius:1rem;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.stack .bk1{left:2rem;right:2rem;top:0;opacity:.5}
-.stack .bk2{left:1rem;right:1rem;top:1.125rem;opacity:.8}
-.stack .front{position:absolute;left:0;right:0;top:2.25rem;height:9.75rem;border-radius:1.125rem;background:linear-gradient(140deg,#2A2C33 0%,#14151A 55%,#2E2A22 100%);border:1px solid var(--luxe-line);padding:1.125rem 1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1.25rem 2.5rem rgba(0,0,0,.35)}
-.stack .chipg{width:2.25rem;height:1.625rem;border-radius:.3125rem;background:linear-gradient(135deg,#F0D49A,#A88646)}
-.stack .lbl{font-size:.6875rem;letter-spacing:.2em;color:#A6A29A}
-.stack .nm{font-size:1.0625rem;font-weight:700}
-.stack .pk{font-size:.75rem;color:#D9B877;text-align:right;min-width:0}
-.stack.empty .front{background:transparent;border:1.5px dashed var(--line-strong);color:var(--sub);box-shadow:none;align-items:center;justify-content:center;gap:.5rem;flex-direction:row}
-.today{display:flex;flex-direction:column;gap:.5rem;text-decoration:none;color:var(--text);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1.125rem 0}
-.today .big{font-size:2.5rem;line-height:1.1}
-.today .big small{font-size:1.125rem;margin-left:.1875rem}
 .hair>*{border-top:1px solid var(--line)}
 .hair>*:first-child{border-top:0}
 .luxe{position:relative;overflow:hidden;isolation:isolate;background:var(--luxe);color:var(--luxe-text);border:1px solid var(--luxe-line);border-radius:1.25rem;padding:1.375rem 1.25rem 1.125rem;display:flex;flex-direction:column;gap:.75rem;box-shadow:var(--shadow)}
@@ -186,13 +170,9 @@ a{color:inherit}
 .luxe .rline.off .mono{color:var(--luxe-gold)}
 .luxe .rline.na span{color:#8E8A82}
 .luxe .rtotal{border-color:rgba(255,255,255,.18);color:var(--luxe-text)}
-.wallet{display:flex;gap:.625rem;overflow-x:auto;scroll-padding-inline:1.25rem;padding:.25rem .125rem .5rem;margin:0 -1.25rem;padding-left:1.25rem;padding-right:1.25rem;scroll-snap-type:x mandatory;scrollbar-width:none}
-.wallet::-webkit-scrollbar{display:none}
-.wallet>*{scroll-snap-align:start;flex-shrink:0}
 
 /* C3 홈: 작은 지갑 버튼, 카드 실적, 카드 추천 */
 .between{justify-content:space-between}
-.wallet-btn{min-height:2.75rem;padding:0 .875rem 0 .5rem;border-radius:999px;border:1px solid var(--line-strong);display:inline-flex;align-items:center;gap:.5rem;text-decoration:none;color:var(--text);font-size:.8125rem;font-weight:500;flex-shrink:0}
 .mini-stack{position:relative;width:2.25rem;height:1.5rem;flex-shrink:0}
 .mini-stack i{position:absolute;width:1.75rem;height:1.125rem;border-radius:.1875rem}
 .perf{display:flex;flex-direction:column;gap:.875rem}
@@ -201,10 +181,8 @@ a{color:inherit}
 .gold-t{color:var(--gold-ink)}
 .bar{height:.375rem;border-radius:.1875rem;background:var(--line)}
 .bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#C2A05A,#F0D49A)}
-.today-row{display:flex;align-items:center;gap:.875rem;text-decoration:none;color:var(--text);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1rem 0}
 .rec{display:flex;align-items:center;gap:.75rem;padding:.875rem 0;flex-wrap:wrap}
 .rec .grow{min-width:8rem}
-.rec .sw{width:2.5rem;height:1.625rem;border-radius:.3125rem;flex-shrink:0}
 .rec .btn{min-height:2.75rem;padding:.25rem .875rem;font-size:.8125rem;border-radius:999px}
 .banner{border:1px solid var(--gold-line);background:var(--gold-bg);border-radius:1rem;padding:.75rem 1rem;font-size:.875rem;line-height:1.55}
 
@@ -243,8 +221,6 @@ a.chip{text-decoration:none}
 .tilt .plate{transform:rotateX(var(--rx,9deg)) rotateY(var(--ry,-14deg)) rotateZ(.6deg);transform-style:preserve-3d;transition:transform .25s ease-out;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.12),.15rem .2rem 0 -.05rem rgba(0,0,0,.45),0 1.5rem 2.5rem -1rem rgba(0,0,0,.55)}
 @media (prefers-reduced-motion:reduce){.tilt .plate,.plate .sheen{transition:none}}
-.mini{width:7.5rem}
-.mini.add{border:1.5px dashed var(--line-strong);background:transparent;color:var(--sub);display:grid;place-items:center;aspect-ratio:1.586;border-radius:.75rem;font-weight:600;font-size:.8125rem;text-decoration:none;gap:.25rem}
 .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:.75rem}
 .pick{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:.375rem;border-radius:.875rem;color:var(--text)}
 .pick .plate{transition:transform .15s,opacity .15s}
@@ -295,36 +271,22 @@ a.chip{text-decoration:none}
 .axis{display:flex;justify-content:space-between;font-size:.75rem;color:var(--mute);margin-top:.25rem}
 
 /* 목록 줄 */
-.item{display:flex;align-items:center;gap:.875rem;padding:.875rem 0;text-decoration:none;color:var(--text);min-height:4rem}
-.item .nm{font-weight:600;font-size:.9375rem;line-height:1.35}
+.item{display:flex;align-items:center;gap:.875rem;padding:.75rem 0;text-decoration:none;color:var(--text);min-height:4rem;min-width:0}
 .spark{width:3.5rem;height:1.75rem;flex-shrink:0}
-.wish-item{flex-wrap:wrap}
-.wish-item>a{flex:1 1 11rem;min-width:0}
-.wish-side{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:.5rem;flex-shrink:0}
 
 /* 하단 탭 */
 .tabbar{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + .875rem);z-index:5;display:grid;grid-template-columns:repeat(4,1fr);margin:0 1.25rem calc(env(safe-area-inset-bottom,0px) + .875rem);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border:1px solid var(--line);border-radius:999px;padding:.25rem .5rem;box-shadow:var(--shadow)}
 .tabbar a{min-height:3.25rem;border-radius:999px !important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;font-size:.6875rem;font-weight:500;color:var(--mute);text-decoration:none;position:relative;border-radius:.75rem}
 .tabbar a[aria-current=page]{color:var(--gold-ink);font-weight:700}
 .tabbar a[aria-current=page] .ico{stroke-width:2.2}
-.tabbar .badge{top:.25rem;right:calc(50% - 1.375rem)}
 .cta-bar{position:sticky;bottom:0;z-index:5;padding:.75rem 1.25rem calc(env(safe-area-inset-bottom,0px) + .75rem);background:linear-gradient(to top,var(--bg) 70%,transparent)}
 
 /* 알림 */
-.msg{display:flex;gap:.875rem;padding:.875rem .75rem;margin:0 -.75rem;border-radius:1rem;text-decoration:none;color:var(--text);border:0;background:transparent;width:calc(100% + 1.5rem);text-align:left}
-.msg.unread{background:var(--surface)}
-.msg .mi{width:2.5rem;height:2.5rem;border-radius:.875rem;background:var(--sunken);display:grid;place-items:center;flex-shrink:0;color:var(--text2)}
-.msg .mi.goal{background:var(--gold-bg);color:var(--gold-ink);box-shadow:inset 0 0 0 1px var(--gold-line)}
-.msg .dotu{width:.5rem;height:.5rem;border-radius:50%;background:var(--up);flex-shrink:0;margin-top:.375rem}
 
 /* 목표가 */
 .stepper{display:flex;align-items:center;gap:.75rem}
 .stepper .val{flex:1;text-align:center;min-width:0}
 .stepper .val b{font-size:2rem;letter-spacing:-.03em;display:block;line-height:1.2}
-.range{position:relative;height:3.25rem;margin:0 .5rem}
-.range .track{position:absolute;left:0;right:0;top:1.25rem;height:.5rem;border-radius:.25rem;background:linear-gradient(90deg,var(--save-bg),var(--sunken))}
-.range .mk{position:absolute;top:.875rem;width:.25rem;height:1.25rem;margin-left:-.125rem;border-radius:.125rem}
-.range .ml{position:absolute;top:2.25rem;transform:translateX(-50%);font-size:.6875rem;font-weight:700;white-space:nowrap}
 input[type=range]{width:100%;accent-color:var(--ink);height:2.75rem;margin:0}
 
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 5.5rem);transform:translateX(-50%);width:min(26rem,calc(100% - 2.5rem));background:var(--ink);color:var(--on-ink);border-radius:1rem;padding:.75rem 1rem;font-size:.875rem;line-height:1.5;z-index:20;box-shadow:var(--shadow);animation:up .25s ease-out}
@@ -334,137 +296,456 @@ input[type=range]{width:100%;accent-color:var(--ink);height:2.75rem;margin:0}
 /* 글자를 작게 해도 손가락으로 누르는 영역은 44px 아래로 줄이지 않음 */
 #app :is(.chip,.seg button,.choice button,.btn,.icon-btn,select,.brand-link,a.row,.pf-btn,.link,.wallet-btn,input[type=range]){min-height:44px}
 #app :is(.icon-btn,.btn,.link){min-width:44px}
+/* ── 0.7.0 구조: 계산·카드·기록 ── */
+main:focus{outline:none}
+.title.tight{margin-top:-.75rem}
+.nm{font-weight:600;font-size:.9375rem;line-height:1.4;display:block}
+.nm .tag,.h2 .tag,.check .tag{font-size:.6875rem;font-weight:500;padding:.0625rem .375rem;vertical-align:.1em}
+.h2 .tag{color:var(--sub)} .h2 .tag.save{color:var(--save)}
+.cap b{color:var(--text);font-weight:600}
+.row.wrap,.wrap{flex-wrap:wrap}
+.row.wrap{gap:.5rem .75rem}
+.row.wrap>.btn.grow{flex:1 1 9rem;white-space:normal}
+.link.start{align-self:flex-start;padding:0;justify-content:flex-start}
+.unit{font-size:.875rem;color:var(--sub);flex-shrink:0}
+.mcard{display:inline-block;flex-shrink:0;width:2.5rem;height:1.5625rem}
+.mcard.xs{width:1.75rem;height:1.125rem;border-radius:.1875rem}
+.mcard.sm{width:2.75rem;height:1.75rem}
+.mcard.md{width:3.25rem;height:2.0625rem;border-radius:.3125rem}
+.luxe h2{margin:0;font-size:min(1.5rem,7vw);line-height:1.3;letter-spacing:-.02em}
+.luxe p{margin:0}
+.luxe .btn.primary{color:var(--on-cta)}
+.luxe .mini-stack{width:3.25rem;height:2.25rem;margin-top:.25rem}
+.luxe .mini-stack i{width:2.25rem;height:1.4375rem}
+.luxe .icon-btn{color:var(--luxe-text)} .luxe .icon-btn:active{background:rgba(255,255,255,.08)} .luxe .icon-btn:disabled{opacity:.3;cursor:default}
+.luxe .rline .mono b,.luxe .rline.mid span{color:var(--luxe-text)}
+.rline.mid{border-top:1px dashed var(--line-strong);margin-top:.25rem;padding-top:.5rem}
+.luxe .rline.mid{border-color:rgba(255,255,255,.18)}
+.luxe small.cond b{color:var(--luxe-text);font-weight:600}
+.bigp{font-size:2.75rem;line-height:1.05;letter-spacing:-.02em}
+.bigp span{font-size:1.125rem;margin-left:.1875rem}
+.pickname{font-size:1.75rem;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}
+.perf small{font-size:.875rem;margin-left:.125rem}
+.tasks .task,.opts .opt,.check{display:flex;align-items:center;gap:.75rem;width:100%;min-height:3.75rem;padding:.75rem 1rem;border:0;background:none;text-align:left;color:var(--text)}
+.list>.task+.task,.list>.opt+.opt,.list>.check+.check{border-top:1px solid var(--line)}
+.task .mi{width:2.25rem;height:2.25rem;border-radius:.75rem;background:var(--gold-bg);color:var(--gold-ink);display:grid;place-items:center;flex-shrink:0}
+.task b{display:block;font-size:.9375rem;font-weight:600;line-height:1.4}
+.opt[aria-pressed=true]{background:var(--gold-bg)}
+.opts{overflow:hidden}
+.opt>b{white-space:nowrap}
+.item .pr .tag{margin-top:.125rem}
+.empty b{color:var(--text);font-size:1.0625rem;line-height:1.4}
+.empty>.ico{width:1.75rem;height:1.75rem;color:var(--gold-ink)}
+.stores{display:grid;grid-template-columns:repeat(auto-fit,minmax(4.5rem,1fr));gap:.375rem}
+.stores button{min-height:max(2.75rem,44px);border-radius:.75rem;border:1px solid var(--line-strong);background:var(--surface);color:var(--text2);font-size:.875rem;font-weight:500;padding:.25rem}
+.stores button[aria-pressed=true]{background:var(--gold-bg);border-color:var(--gold-ink);color:var(--text);font-weight:700}
+.fld{display:flex;flex-direction:column;gap:.375rem;min-width:0}
+.fl{font-size:.8125rem;font-weight:500;color:var(--sub)}
+.fld .search{border-radius:.875rem;padding-left:.875rem;gap:.375rem}
+.fld .search:focus-within,.search:focus-within{border-color:var(--gold-ink);box-shadow:0 0 0 1px var(--gold-ink)}
+.search input:focus-visible{outline:none}
+.money.big{min-height:4.25rem}
+.money.big input{font-family:var(--serif);font-size:min(2rem,8.4vw);font-weight:500;letter-spacing:-.02em;text-align:right}
+.money.big .unit{font-size:1.0625rem}
+.search.slim{min-height:3rem}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.75rem}
+.fld select,.sort select{border:1px solid var(--line-strong);border-radius:.75rem;background:var(--surface);color:var(--text);padding:0 .625rem;width:100%;min-width:0}
+.fld select{min-height:3rem}
+.sort{gap:.375rem;font-size:.875rem;color:var(--sub);flex-shrink:0}
+.mini-ans{display:flex;align-items:center;gap:.5rem;font-size:.9375rem;padding:0 .25rem;flex-wrap:wrap}
+.mini-ans:empty{display:none}
+.calc-out{display:flex;flex-direction:column;gap:1rem}
+.hint ol{margin:.5rem 0 0;padding-left:1.25rem;color:var(--sub);font-size:.875rem;display:grid;gap:.25rem}
+.wish-item{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.wish-item>.item{flex:1 1 12rem;min-width:0}
+.goal-btn{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:.25rem;min-height:3.5rem;min-width:4.5rem;margin-left:auto;border:0;background:none;padding:.25rem 0;color:var(--mute)}
+.goal-btn .cap{white-space:nowrap}
+.heart .ico{color:var(--mute)} .heart[aria-pressed=true] .ico{fill:var(--gold-ink);color:var(--gold-ink)}
+.check .cb{width:1.5rem;height:1.5rem;border-radius:.5rem;border:1.5px solid var(--line-strong);display:grid;place-items:center;flex-shrink:0}
+.check[aria-checked=true] .cb{background:#D9B877;border-color:#D9B877;color:#1A1508}
+.wallet-list{display:flex;flex-direction:column;gap:.75rem}
+.wcard{display:flex;flex-direction:column;gap:.875rem;padding:1rem;text-align:left;color:var(--text);width:100%}
+.wcard>.tag{align-self:flex-start;white-space:normal}
+.wlines{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.75rem 1rem}
+.bar.thin i{background:var(--mute)}
+.pf .bar,.pf .bar i{display:block}
+.recrow{padding:.875rem 0 .375rem;display:flex;flex-direction:column;gap:.25rem}
+.recrow .chip{border-color:transparent;background:none;padding-left:0;color:var(--sub)}
+.recrow .chip[aria-pressed=true]{color:var(--text)}
+.rules{display:flex;flex-direction:column;gap:.375rem;font-size:.875rem}
+.rule{display:flex;flex-direction:column;gap:.75rem}
+.rule>.btn{align-self:flex-end;min-height:44px}
+.swatches{display:flex;flex-wrap:wrap;gap:.625rem}
+.swatches button{width:max(2.75rem,44px);height:max(2.75rem,44px);border-radius:50%;border:3px solid var(--bg);background:linear-gradient(135deg,var(--c0),var(--c1));box-shadow:0 0 0 1px var(--line-strong)}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 2px var(--gold-ink)}
+.tilt{max-width:17rem;width:100%}
+.btn.sq{width:max(3rem,44px);height:max(3rem,44px);padding:0;flex-shrink:0}
+.banner.row{gap:.5rem .75rem}
+.banner.err{border-color:var(--up);background:var(--up-bg)}
+.swrow{padding:.875rem 1rem;gap:1rem}
+.list>.swrow+.swrow{border-top:1px solid var(--line)}
+.swrow .cap{display:block}
+.faq details{padding:0 1rem} .faq details+details{border-top:1px solid var(--line)}
+.faq summary{min-height:max(3.25rem,44px);display:flex;align-items:center;font-weight:600;font-size:.9375rem;cursor:pointer;list-style:none;gap:.75rem;justify-content:space-between}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';font-size:1.25rem;font-weight:400;color:var(--mute)} .faq details[open] summary::after{content:'−'}
+.faq p{margin:0 0 1rem;font-size:.875rem;color:var(--sub);line-height:1.65}
+.toast{display:flex;align-items:center;gap:.75rem}
+.toast{pointer-events:none}
+.two .money{padding-right:.75rem;padding-left:.75rem}
+.two .money input{font-size:min(1.0625rem,5vw)}
+.btn.wide{white-space:normal;width:100%}
+.toast-btn{pointer-events:auto;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.25em;min-height:44px;min-width:44px;margin:-.5rem 0;flex-shrink:0}
+.rank-detail{display:flex;flex-direction:column;gap:.75rem}
+#app :is(.wallet-btn,.stores button,.chev){flex-shrink:0}
+
 </style>
 </head>
 <body>
-<div id="app" aria-live="polite"></div>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-// ───────── 예시 데이터 ─────────
-const STORES = {
-  coupang: '쿠팡', naver: '네이버쇼핑', '11st': '11번가', gmarket: 'G마켓', auction: '옥션', ssg: 'SSG.COM', lotteon: '롯데ON',
-};
+// ───────── 쇼핑몰·카드 데이터 ─────────
+const STORES = { coupang: '쿠팡', naver: '네이버쇼핑', '11st': '11번가', gmarket: 'G마켓', auction: '옥션', ssg: 'SSG.COM', lotteon: '롯데ON' };
+const SNAME = { ...STORES, etc: '그 밖의 곳', all: '모든 곳' };
+const SSHORT = { coupang: '쿠팡', naver: '네이버', '11st': '11번가', gmarket: 'G마켓', auction: '옥션', ssg: 'SSG', lotteon: '롯데ON', etc: '그 밖' };
+const KIND = { instant: '즉시할인', bill: '청구할인', point: '적립' };
 const R = (store, type, rate, o = {}) => ({ store, type, rate, amt: o.amt || 0, cap: o.cap || 0, min: o.min || 0 });
-// 카드사 11곳 + 간편결제 6종 (혜택은 예시)
+// 카드사 11곳 + 간편결제 6종. req=전월 실적, mcap=월 할인 한도. 혜택은 모두 예시이고, 사용자가 자기 카드에 맞게 고칠 수 있어요.
 const CARDS = [
-  { n: '삼성카드', k: 'card', c: ['#1C2230', '#3E4C6E'], r: [R('coupang', 'bill', 5, { cap: 20000 }), R('ssg', 'bill', 5, { cap: 20000 }), R('gmarket', 'bill', 2)] },
-  { n: '신한카드', k: 'card', c: ['#0A2F70', '#1F55C4'], r: [R('11st', 'instant', 0, { amt: 10000, min: 100000 }), R('coupang', 'bill', 3, { cap: 10000 })] },
-  { n: '현대카드', k: 'card', c: ['#1E1E1E', '#585858'], r: [R('gmarket', 'bill', 3), R('auction', 'bill', 3), R('ssg', 'bill', 3)] },
-  { n: 'KB국민카드', k: 'card', c: ['#4A3C14', '#715C27'], r: [R('11st', 'instant', 0, { amt: 8000, min: 100000 }), R('coupang', 'bill', 3), R('lotteon', 'instant', 5, { cap: 15000 })] },
-  { n: '롯데카드', k: 'card', c: ['#6A0D1B', '#B0233A'], r: [R('lotteon', 'instant', 7, { cap: 20000 }), R('11st', 'bill', 2)] },
-  { n: '하나카드', k: 'card', c: ['#0A4D40', '#126C5C'], r: [R('11st', 'instant', 7, { cap: 15000, min: 50000 }), R('gmarket', 'bill', 3)] },
-  { n: '우리카드', k: 'card', c: ['#083E66', '#1B6399'], r: [R('coupang', 'bill', 3, { cap: 15000 }), R('ssg', 'instant', 4, { cap: 10000 })] },
-  { n: 'BC카드', k: 'card', c: ['#7A1717', '#B3362E'], r: [R('11st', 'instant', 5, { cap: 10000 }), R('auction', 'instant', 3)] },
-  { n: 'NH농협카드', k: 'card', c: ['#244A17', '#3D6B26'], r: [R('lotteon', 'instant', 3), R('11st', 'bill', 3, { cap: 10000 })] },
-  { n: 'IBK기업은행카드', k: 'card', c: ['#102C4E', '#2F5D8E'], r: [R('gmarket', 'instant', 2), R('coupang', 'bill', 2)] },
-  { n: '카카오뱅크카드', k: 'card', c: ['#3D3400', '#6E5F0A'], r: [R('coupang', 'point', 1), R('naver', 'point', 1)] },
-  { n: '네이버페이', k: 'pay', c: ['#0B5A30', '#12703D'], r: [R('naver', 'point', 5, { cap: 20000 })] },
-  { n: '카카오페이', k: 'pay', c: ['#4A3E00', '#6F5E00'], r: [R('11st', 'instant', 0, { amt: 3000, min: 30000 }), R('gmarket', 'instant', 2, { cap: 5000 })] },
-  { n: '토스페이', k: 'pay', c: ['#10327A', '#2B5BC7'], r: [R('11st', 'instant', 3, { cap: 10000 }), R('lotteon', 'instant', 2)] },
-  { n: '스마일페이', k: 'pay', c: ['#33195E', '#6A40AD'], r: [R('gmarket', 'point', 2), R('auction', 'point', 2)] },
-  { n: 'SSG페이', k: 'pay', c: ['#5E0D25', '#A21F45'], r: [R('ssg', 'point', 5, { cap: 20000 })] },
-  { n: '페이코', k: 'pay', c: ['#6A1818', '#B13838'], r: [R('11st', 'point', 1), R('lotteon', 'instant', 2, { cap: 5000 })] },
+  { n: '삼성카드', k: 'card', req: 300000, mcap: 30000, c: ['#1C2230', '#3E4C6E'], r: [R('coupang', 'bill', 5, { cap: 20000 }), R('ssg', 'bill', 5, { cap: 20000 }), R('gmarket', 'bill', 2)] },
+  { n: '신한카드', k: 'card', req: 300000, mcap: 20000, c: ['#0A2F70', '#1F55C4'], r: [R('11st', 'instant', 0, { amt: 10000, min: 100000 }), R('coupang', 'bill', 3, { cap: 10000 })] },
+  { n: '현대카드', k: 'card', req: 500000, mcap: 30000, c: ['#1E1E1E', '#585858'], r: [R('gmarket', 'bill', 3), R('auction', 'bill', 3), R('ssg', 'bill', 3)] },
+  { n: 'KB국민카드', k: 'card', req: 300000, mcap: 20000, c: ['#4A3C14', '#715C27'], r: [R('11st', 'instant', 0, { amt: 8000, min: 100000 }), R('coupang', 'bill', 3), R('lotteon', 'instant', 5, { cap: 15000 })] },
+  { n: '롯데카드', k: 'card', req: 400000, mcap: 30000, c: ['#6A0D1B', '#B0233A'], r: [R('lotteon', 'instant', 7, { cap: 20000 }), R('11st', 'bill', 2)] },
+  { n: '하나카드', k: 'card', req: 300000, mcap: 20000, c: ['#0A4D40', '#126C5C'], r: [R('11st', 'instant', 7, { cap: 15000, min: 50000 }), R('gmarket', 'bill', 3)] },
+  { n: '우리카드', k: 'card', req: 300000, mcap: 20000, c: ['#083E66', '#1B6399'], r: [R('coupang', 'bill', 3, { cap: 15000 }), R('ssg', 'instant', 4, { cap: 10000 })] },
+  { n: 'BC카드', k: 'card', req: 200000, mcap: 15000, c: ['#7A1717', '#B3362E'], r: [R('11st', 'instant', 5, { cap: 10000 }), R('auction', 'instant', 3)] },
+  { n: 'NH농협카드', k: 'card', req: 300000, mcap: 15000, c: ['#244A17', '#3D6B26'], r: [R('lotteon', 'instant', 3), R('11st', 'bill', 3, { cap: 10000 })] },
+  { n: 'IBK기업은행카드', k: 'card', req: 300000, mcap: 10000, c: ['#102C4E', '#2F5D8E'], r: [R('gmarket', 'instant', 2), R('coupang', 'bill', 2)] },
+  { n: '카카오뱅크카드', k: 'card', req: 0, mcap: 10000, c: ['#3D3400', '#6E5F0A'], r: [R('coupang', 'point', 1), R('naver', 'point', 1)] },
+  { n: '네이버페이', k: 'pay', req: 0, mcap: 0, c: ['#0B5A30', '#12703D'], r: [R('naver', 'point', 5, { cap: 20000 })] },
+  { n: '카카오페이', k: 'pay', req: 0, mcap: 0, c: ['#4A3E00', '#6F5E00'], r: [R('11st', 'instant', 0, { amt: 3000, min: 30000 }), R('gmarket', 'instant', 2, { cap: 5000 })] },
+  { n: '토스페이', k: 'pay', req: 0, mcap: 0, c: ['#10327A', '#2B5BC7'], r: [R('11st', 'instant', 3, { cap: 10000 }), R('lotteon', 'instant', 2)] },
+  { n: '스마일페이', k: 'pay', req: 0, mcap: 0, c: ['#33195E', '#6A40AD'], r: [R('gmarket', 'point', 2), R('auction', 'point', 2)] },
+  { n: 'SSG페이', k: 'pay', req: 0, mcap: 0, c: ['#5E0D25', '#A21F45'], r: [R('ssg', 'point', 5, { cap: 20000 })] },
+  { n: '페이코', k: 'pay', req: 0, mcap: 0, c: ['#6A1818', '#B13838'], r: [R('11st', 'point', 1), R('lotteon', 'instant', 2, { cap: 5000 })] },
 ];
-const CARD = Object.fromEntries(CARDS.map((c) => [c.n, c]));
-// 전월 실적 조건과 이번 달 사용액은 예시예요(카드만, 0은 조건 없음)
-const REQ = { '삼성카드': 300000, '신한카드': 300000, '현대카드': 500000, 'KB국민카드': 300000, '롯데카드': 400000, '하나카드': 300000, '우리카드': 300000, 'BC카드': 200000, 'NH농협카드': 300000, 'IBK기업은행카드': 300000, '카카오뱅크카드': 0 };
-// 카드별 월 통합 할인 한도(예시)
-const MCAP = { '삼성카드': 30000, '신한카드': 20000, '현대카드': 30000, 'KB국민카드': 20000, '롯데카드': 30000, '하나카드': 20000, '우리카드': 20000, 'BC카드': 15000, 'NH농협카드': 15000, 'IBK기업은행카드': 10000, '카카오뱅크카드': 10000 };
+// 직접 만드는 카드의 색(저장할 때는 번호만 저장해요)
+const COLORS = [['네이비', '#1C2230', '#3E4C6E'], ['블루', '#0A2F70', '#1F55C4'], ['그린', '#0A4D40', '#126C5C'], ['와인', '#6A0D1B', '#A32036'], ['브라운', '#4A3C14', '#715C27'], ['차콜', '#1E1E1E', '#4E4E4E'], ['퍼플', '#33195E', '#6A40AD'], ['로즈', '#5E0D25', '#A21F45']];
 // 쇼핑몰 검색 주소: 실제 가격을 연결하기 전까지 '보러 가기'는 각 쇼핑몰 검색 결과로 보내요
 const SEARCH_URL = { coupang: 'https://www.coupang.com/np/search?q=', naver: 'https://search.shopping.naver.com/search/all?query=', '11st': 'https://search.11st.co.kr/Search.tmall?kwd=', gmarket: 'https://browse.gmarket.co.kr/search?keyword=', auction: 'https://browse.auction.co.kr/search?keyword=', ssg: 'https://www.ssg.com/search.ssg?query=', lotteon: 'https://www.lotteon.com/search/search/search.ecn?render=search&platform=pc&q=' };
-const shopUrl = (st, q) => SEARCH_URL[st] + encodeURIComponent(q);
-// 쇼핑몰 링크 알아보기
-const HOSTS = [['coupang.com', 'coupang'], ['naver.com', 'naver'], ['11st.co.kr', '11st'], ['gmarket.co.kr', 'gmarket'], ['auction.co.kr', 'auction'], ['ssg.com', 'ssg'], ['lotteon.com', 'lotteon']];
+const shopUrl = (st, q) => (SEARCH_URL[st] || 'https://www.google.com/search?q=') + encodeURIComponent(q);
+const HOSTS = [['coupang.com', 'coupang'], ['naver.com', 'naver'], ['naver.me', 'naver'], ['11st.co.kr', '11st'], ['gmarket.co.kr', 'gmarket'], ['auction.co.kr', 'auction'], ['ssg.com', 'ssg'], ['lotteon.com', 'lotteon']];
+const O = (s, base, coupon = 0, ship = 0) => ({ s, base, coupon, ship });
+const SAMPLES = [
+  { id: '1', name: '에어팟 프로 2 (USB-C)', cat: '이어폰', icon: 'phones', keys: ['에어팟', 'airpods', '이어폰', '애플', 'apple'], target: 285000, seed: 11,
+    offers: [O('coupang', 319000), O('naver', 309000, 5000), O('11st', 305000), O('gmarket', 308000, 3000), O('auction', 310000, 3000), O('ssg', 329000, 10000), O('lotteon', 315000, 5000)] },
+  { id: '2', name: '27인치 4K 모니터', cat: '모니터', icon: 'monitor', keys: ['모니터', 'monitor', '4k', '27인치'], target: 370000, seed: 23,
+    offers: [O('coupang', 405000), O('11st', 394000, 5000), O('gmarket', 392000), O('auction', 395000), O('ssg', 410000, 10000), O('lotteon', 399000, 8000)] },
+  { id: '3', name: '무선 청소기', cat: '청소기', icon: 'vacuum', keys: ['청소기', '무선', 'vacuum', 'cleaner'], target: 420000, seed: 41,
+    offers: [O('coupang', 479000), O('11st', 472000, 10000), O('ssg', 485000), O('lotteon', 476000, 15000), O('gmarket', 474000)] },
+  { id: '4', name: '공기청정기 (거실용)', cat: '가전', icon: 'air', keys: ['공기청정기', '청정기', 'purifier'], target: 270000, seed: 37,
+    offers: [O('gmarket', 285000), O('11st', 289000), O('naver', 287000), O('lotteon', 292000, 10000), O('coupang', 294000)] },
+  { id: '5', name: '닌텐도 스위치 2', cat: '게임기', icon: 'game', keys: ['닌텐도', '스위치', 'switch', '게임'], target: 560000, seed: 53,
+    offers: [O('coupang', 598000), O('11st', 589000, 5000), O('gmarket', 593000), O('naver', 596000), O('ssg', 608000, 10000), O('lotteon', 599000)] },
+  { id: '6', name: '캠핑 의자 2개 세트', cat: '캠핑', icon: 'chair', keys: ['캠핑', '의자', 'camping', 'chair'], target: 0, seed: 67,
+    offers: [O('naver', 64800, 0, 3000), O('coupang', 66900), O('11st', 63900, 0, 3000), O('gmarket', 65500, 0, 2500)] },
+];
+const DEFAULT_MINE = ['삼성카드', '신한카드', '네이버페이'];
+
+// ───────── 작은 도구 ─────────
+const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
+// 15000 → 1만 5천 원 (반올림해서 2만으로 보이면 안 돼요)
+function won(n) {
+  n = Math.round(n);
+  if (n >= 10000 && n % 1000 === 0) { const m = Math.floor(n / 10000), c = (n % 10000) / 1000; return fmt(m) + '만' + (c ? ' ' + c + '천' : '') + ' 원'; }
+  return fmt(n) + '원';
+}
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const p2 = (n) => String(n).padStart(2, '0');
+const ymd = (d = new Date()) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+const ymOf = (d = new Date()) => ymd(d).slice(0, 7);
+const ymShift = (ym, k) => { const [y, m] = ym.split('-').map(Number); return ymOf(new Date(y, m - 1 + k, 1)); };
+const dayText = (s) => { const [, m, d] = s.split('-').map(Number); return m + '월 ' + d + '일'; };
+const daysSince = (s, now = new Date()) => { const [y, m, d] = s.split('-').map(Number); return Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(y, m - 1, d)) / 86400000); };
+const daysLeft = (now = new Date()) => new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+const money = (v, max = 100000000) => { v = +v; return Number.isFinite(v) && v > 0 ? Math.min(Math.round(v), max) : 0; };
+const cut = (s, n = 16) => (s.length > n ? s.slice(0, n).trim() + '…' : s);
+const digits = (s) => money(String(s).replace(/[^0-9]/g, '').slice(0, 12));
+const text = (s, n = 60) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+const isYmd = (s) => typeof s === 'string' && /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s);
+let idSeq = 0; const newId = (p) => p + Date.now().toString(36) + (idSeq++).toString(36);
+// 받침에 맞는 조사
+const josa = (w, a, b) => { const c = String(w).replace(/[)\]"'…\s]+$/, '').charCodeAt(String(w).replace(/[)\]"'…\s]+$/, '').length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? a : b) : b); };
+
+// ───────── 링크·한 줄 입력 읽기 ─────────
 function parseLink(q) {
   const t = q.trim();
-  if (!/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(\/|\?|$)/i.test(t)) return null;
+  if (!/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(\/|\?|$)/i.test(t) || /\s/.test(t)) return null;
   let u; try { u = new URL(/^https?:/i.test(t) ? t : 'https://' + t); } catch (e) { return null; }
   const host = u.hostname.toLowerCase(), hit = HOSTS.find(([h]) => host === h || host.endsWith('.' + h));
   let words; try { words = decodeURIComponent(u.pathname + ' ' + u.search); } catch (e) { words = u.pathname + ' ' + u.search; }
-  return { store: hit ? hit[1] : null, host, words: words.toLowerCase().replace(/[-_+%/?=&.]/g, ' ') };
+  return { store: hit ? hit[1] : null, host, url: u.href.slice(0, 500), words: words.toLowerCase().replace(/[-_+%/?=&.]/g, ' ') };
 }
-const DEFAULT_MINE = ['삼성카드', '신한카드', '네이버페이'];
-const O = (s, base, coupon = 0, ship = 0) => ({ s, base, coupon, ship });
-const PRODUCTS = [
-  { id: 1, name: '에어팟 프로 2 (USB-C)', cat: '이어폰', icon: 'phones', keys: ['에어팟', 'airpods', '이어폰', '애플', 'apple'], target: 285000, seed: 11,
-    offers: [O('coupang', 319000), O('naver', 309000, 5000), O('11st', 305000), O('gmarket', 308000, 3000), O('auction', 310000, 3000), O('ssg', 329000, 10000), O('lotteon', 315000, 5000)] },
-  { id: 2, name: '27인치 4K 모니터', cat: '모니터', icon: 'monitor', keys: ['모니터', 'monitor', '4k', '27인치'], target: 370000, seed: 23,
-    offers: [O('coupang', 405000), O('11st', 394000, 5000), O('gmarket', 392000), O('auction', 395000), O('ssg', 410000, 10000), O('lotteon', 399000, 8000)] },
-  { id: 3, name: '무선 청소기', cat: '청소기', icon: 'vacuum', keys: ['청소기', '무선', 'vacuum', 'cleaner'], target: 420000, seed: 41,
-    offers: [O('coupang', 479000), O('11st', 472000, 10000), O('ssg', 485000), O('lotteon', 476000, 15000), O('gmarket', 474000)] },
-  { id: 4, name: '공기청정기 (거실용)', cat: '가전', icon: 'air', keys: ['공기청정기', '청정기', 'purifier'], target: 270000, seed: 37,
-    offers: [O('gmarket', 285000), O('11st', 289000), O('naver', 287000), O('lotteon', 292000, 10000), O('coupang', 294000)] },
-  { id: 5, name: '닌텐도 스위치 2', cat: '게임기', icon: 'game', keys: ['닌텐도', '스위치', 'switch', '게임'], target: 560000, seed: 53,
-    offers: [O('coupang', 598000), O('11st', 589000, 5000), O('gmarket', 593000), O('naver', 596000), O('ssg', 608000, 10000), O('lotteon', 599000)] },
-  { id: 6, name: '캠핑 의자 2개 세트', cat: '캠핑', icon: 'chair', keys: ['캠핑', '의자', 'camping', 'chair'], target: 0, seed: 67,
-    offers: [O('naver', 64800, 0, 3000), O('coupang', 66900), O('11st', 63900, 0, 3000), O('gmarket', 65500, 0, 2500)] },
-];
-const PROD = Object.fromEntries(PRODUCTS.map((p) => [p.id, p]));
-const RECENT = ['에어팟 프로 2', '27인치 모니터', '무선 청소기', '닌텐도 스위치 2'];
-const INBOX = [
-  { id: 1, day: '오늘', time: '09:12', type: 'goal', pid: 4, title: '공기청정기 (거실용)이 목표가에 가까워졌어요', body: '내 카드 기준 최저가가 목표가와 1만 원 차이로 좁혀졌어요.' },
-  { id: 2, day: '오늘', time: '08:30', type: 'card', pid: 1, title: '11번가 신한카드 즉시할인이 시작됐어요', body: '10만 원 이상 결제 시 10,000원 할인 · 12월 25일까지' },
-  { id: 3, day: '어제', time: '21:05', type: 'low', pid: 2, title: '27인치 4K 모니터가 1년 중 가장 싸요', body: 'G마켓 + 삼성카드 조합 기준이에요.' },
-  { id: 4, day: '어제', time: '13:40', type: 'coupon', pid: 1, title: '네이버쇼핑 에어팟 쿠폰 5,000원이 열렸어요', body: '쿠폰은 선착순이에요.' },
-  { id: 5, day: '12월 17일', time: '18:20', type: 'down', pid: 3, title: '무선 청소기 가격이 내려갔어요', body: '롯데ON 쿠폰 15,000원이 붙었어요.' },
-];
-const TYPE_LABEL = { goal: '목표가', card: '카드 할인', low: '1년 최저가', coupon: '쿠폰', down: '가격 하락' };
-const TYPE_LABEL_ICON = { goal: 'target', card: 'card', low: 'trend', coupon: 'ticket', down: 'down' };
+// 쇼핑 앱에서 '공유'한 글(상품 이름 + 링크)도 읽어요
+function parseShare(q) {
+  const m = q.match(/https?:\/\/[^\s"'<>]+/i);
+  const link = parseLink(m ? m[0] : q);
+  if (!link) return null;
+  const name = m ? text(q.replace(m[0], ' ').replace(/\[[^\]]*\]|쿠팡을 추천합니다!?|https?:\/\/\S+/g, ' ').replace(/^[\s"'“”·:-]+|[\s"'“”·:-]+$/g, '')) : '';
+  return { ...link, name };
+}
+const ALIAS = [[/쿠팡/, 'coupang'], [/네이버(쇼핑)?(?!페이)/, 'naver'], [/11번가/, '11st'], [/[gG지]마켓/, 'gmarket'], [/옥션/, 'auction'], [/ssg(\.com)?|쓱/i, 'ssg'], [/롯데(on|온)/i, 'lotteon']];
+// "쿠팡 89,000" "모니터 39만 5천원"처럼 적으면 바로 계산으로 보내요
+function parseQuick(q) {
+  let t = ' ' + q + ' ', store = null;
+  for (const [re, s] of ALIAS) if (re.test(t)) { store = s; t = t.replace(re, ' '); break; }
+  let price = 0, sure = false, m;
+  if ((m = t.match(/(^|[^\d.,])(\d{1,4}(?:\.\d)?)\s*만(?:\s*(\d)\s*천)?\s*원?/))) { price = Math.round(+m[2] * 10000) + (m[3] ? +m[3] * 1000 : 0); sure = true; }
+  else if ((m = t.match(/(^|[^\d,])(\d{1,3}(?:,\d{3})+|\d{3,9})(?![\d,])\s*(원)?/))) { price = +m[2].replace(/,/g, ''); sure = !!m[3] || m[2].includes(','); if (!sure && price < 1000 && !store) price = 0; }
+  if (!price || price > 100000000) return null;
+  const name = text(t.replace(m[0], ' '));
+  if (!(sure || store || !name || price >= 10000)) return null;
+  return { store, price, name };
+}
+
+// ───────── 저장과 검증 ─────────
+const K = { mine: 'card-price-app-v1:mine', usage: 'card-price-app-v1:usage', alerts: 'card-price-app-v1:alerts', own: 'card-price-app-v1:own', records: 'card-price-app-v1:records', benefits: 'card-price-app-v1:benefits' };
+const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+let saveFail = false;
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); saveFail = false; } catch (e) { saveFail = true; } };
+const LAST = ['yes', 'no', 'unknown'];
+
+function cleanRule(x) {
+  if (!isObj(x) || !Object.prototype.hasOwnProperty.call(SNAME, x.store) || !Object.prototype.hasOwnProperty.call(KIND, x.type)) return null;
+  const rate = Number.isFinite(+x.rate) ? Math.max(0, Math.min(50, Math.round(+x.rate * 100) / 100)) : 0, amt = money(x.amt, 10000000);
+  if (!rate && !amt) return null;
+  return { store: x.store, type: x.type, rate: amt ? 0 : rate, amt, cap: money(x.cap, 10000000), min: money(x.min) };
+}
+// 내가 고친 혜택과 직접 만든 카드 { 카드이름: { custom, color, req, mcap, r } }
+function cleanBenefits(v) {
+  const o = {}, base = new Set(CARDS.map((c) => c.n));
+  if (isObj(v)) for (const key of Object.keys(v).slice(0, 60)) {
+    const n = text(key, 20), x = v[key]; if (!n || !isObj(x)) continue;
+    o[n] = { custom: !base.has(n), color: Number.isInteger(x.color) && COLORS[x.color] ? x.color : 0, req: money(x.req), mcap: money(x.mcap), r: (Array.isArray(x.r) ? x.r : []).map(cleanRule).filter(Boolean).slice(0, 12) };
+  }
+  return o;
+}
+const CARD = Object.create(null);
+function buildCards(ben) {
+  for (const n of Object.keys(CARD)) delete CARD[n];
+  for (const c of CARDS) { const b = ben[c.n]; CARD[c.n] = b ? { ...c, req: b.req, mcap: b.mcap, r: b.r, edited: true } : { ...c }; }
+  for (const n of Object.keys(ben)) if (ben[n].custom) { const b = ben[n], c = COLORS[b.color]; CARD[n] = { n, k: 'card', c: [c[1], c[2]], req: b.req, mcap: b.mcap, r: b.r, edited: true, custom: true, color: b.color }; }
+}
+const cleanMine = (v) => (Array.isArray(v) ? Array.from(new Set(v.filter((x) => typeof x === 'string' && CARD[x]))) : null);
+const adj = (v) => (Number.isFinite(+v) ? Math.max(-100000000, Math.min(100000000, Math.round(+v))) : 0);
+function cleanUsage(v) {
+  const o = {};
+  if (isObj(v)) for (const n of Object.keys(v)) {
+    const x = v[n]; if (!CARD[n] || !isObj(x)) continue;
+    o[n] = { m: typeof x.m === 'string' && /^20\d\d-(0[1-9]|1[0-2])$/.test(x.m) ? x.m : '', last: LAST.includes(x.last) ? x.last : 'unknown', spent: adj(x.spent), got: adj(x.got) };
+  }
+  return o;
+}
+function cleanRecords(v) {
+  return (Array.isArray(v) ? v : []).filter((x) => isObj(x) && isYmd(x.d) && typeof x.card === 'string' && x.card).slice(-2000)
+    .map((x) => ({ id: text(x.id, 24) || newId('r'), d: x.d, card: text(x.card, 20), s: SNAME[x.s] && x.s !== 'all' ? x.s : 'etc', name: text(x.name), pay: money(x.pay), got: money(x.got, 10000000), cnt: x.cnt !== false }));
+}
+function cleanOwn(v) {
+  const seen = new Set();
+  return (Array.isArray(v) ? v : []).filter((x) => isObj(x) && text(x.name)).slice(0, 200).map((x) => {
+    const id = typeof x.id === 'string' && /^u[a-z0-9]{1,24}$/.test(x.id) && !seen.has(x.id) ? x.id : newId('u'); seen.add(id);
+    const st = new Set(), offers = (Array.isArray(x.offers) ? x.offers : []).filter((o) => isObj(o) && SSHORT[o.s] && money(o.base) && !st.has(o.s) && st.add(o.s))
+      .map((o) => ({ s: o.s, base: money(o.base), coupon: money(o.coupon), ship: money(o.ship, 10000000), at: isYmd(o.at) ? o.at : ymd(), url: typeof o.url === 'string' && /^https?:\/\//i.test(o.url) ? o.url.slice(0, 500) : '' }));
+    return { id, own: true, name: text(x.name), cat: '내가 넣은 상품', icon: 'bag', keys: [], target: 0, offers, log: (Array.isArray(x.log) ? x.log : []).filter((l) => isObj(l) && isYmd(l.d) && money(l.v)).slice(-400).map((l) => ({ d: l.d, v: money(l.v) })) };
+  }).filter((x) => x.offers.length);
+}
+// 목표가와 숨긴 예시 상품
+function cleanAlerts(v, own = []) {
+  const targets = {}, ids = [...SAMPLES, ...own];
+  SAMPLES.forEach((p) => { targets[p.id] = p.target; });
+  if (isObj(v) && isObj(v.targets)) ids.forEach((p) => { const x = v.targets[p.id]; if (Number.isFinite(x) && x >= 0 && x < 1e9) targets[p.id] = Math.round(x); });
+  const hidden = isObj(v) && Array.isArray(v.hidden) ? SAMPLES.map((p) => p.id).filter((id) => v.hidden.map(String).includes(id)) : [];
+  return { targets, hidden };
+}
+// 달이 바뀌면: 이번 달 값은 0부터, 지난달에 실적을 채운 게 확실하면 '충족'으로 넘겨요
+function rollUsage(usage, records, cur) {
+  const prev = ymShift(cur, -1), out = {}, names = new Set([...Object.keys(usage), ...records.filter((r) => r.d.startsWith(prev)).map((r) => r.card)]);
+  for (const n of names) {
+    if (!CARD[n]) continue;
+    const u = usage[n];
+    if (u && (!u.m || u.m === cur)) { out[n] = { ...u, m: cur }; continue; }
+    const sum = records.filter((r) => r.card === n && r.cnt && r.d.startsWith(prev)).reduce((a, r) => a + r.pay, 0) + (u && u.m === prev ? u.spent : 0);
+    if (CARD[n].req && sum >= CARD[n].req) out[n] = { m: cur, last: 'yes', spent: 0, got: 0 };
+  }
+  return out;
+}
+
+const BEN = cleanBenefits(read(K.benefits)); buildCards(BEN);
+const REC0 = cleanRecords(read(K.records)), OWN0 = cleanOwn(read(K.own)), AL0 = cleanAlerts(read(K.alerts), OWN0), MINE0 = cleanMine(read(K.mine));
+const NOCALC = () => ({ s: 'coupang', base: 0, coupon: 0, ship: 0, name: '', pid: null, url: '', more: false, pick: null, link: false });
+const ALL_ON = { coupon: true, card: true, point: true };
+const S = {
+  screen: 'home', stack: [], pid: '1', q: '', notFound: '', hits: [], t: { ...ALL_ON }, period: 90, open: null, hover: null,
+  wishFilter: 'all', wishSort: 'drop', cart: [], targets: AL0.targets, hidden: AL0.hidden, draft: 0,
+  cardKind: 'all', cardQ: '', cardTab: 'cards', recYm: ymOf(), asking: false,
+  first: MINE0 === null, mine: MINE0 && (MINE0.length || Array.isArray(read(K.mine))) ? MINE0 : DEFAULT_MINE.slice(),
+  settings: window.CPA.get(), ben: BEN, records: REC0, own: OWN0, usage: rollUsage(cleanUsage(read(K.usage)), REC0, ymOf()), month: ymOf(),
+  c: NOCALC(), cinfo: '', uDraft: null, rd: null, rerr: '', backup: '', backupIn: false, link: null, fromStore: null,
+};
+const save = {
+  mine: () => { S.first = false; write(K.mine, S.mine); }, usage: () => { write(K.usage, S.usage); remind(); }, records: () => { write(K.records, S.records); remind(); },
+  own: () => write(K.own, S.own), alerts: () => write(K.alerts, { targets: S.targets, hidden: S.hidden }), ben: () => write(K.benefits, S.ben),
+};
+const setMine = (m) => { S.mine = m; save.mine(); };
+
+// ───────── 상품 ─────────
+const visible = () => [...S.own, ...(S.settings.sample === false ? [] : SAMPLES.filter((p) => !S.hidden.includes(p.id)))];
+const prod = (id) => S.own.find((p) => p.id === String(id)) || SAMPLES.find((p) => p.id === String(id)) || null;
 
 // ───────── 계산 ─────────
-const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const recSum = (name, ym) => S.records.reduce((a, r) => { if (r.card === name && r.d.startsWith(ym)) { if (r.cnt) a.spent += r.pay; a.got += r.got; } return a; }, { spent: 0, got: 0 });
+function usageOf(n) {
+  const u = S.usage[n] || { last: 'unknown', spent: 0, got: 0 }, r = recSum(n, S.month);
+  return { last: u.last, spent: Math.max(0, u.spent + r.spent), got: Math.max(0, u.got + r.got) };
+}
 function ruleAmt(r, price) {
-  if (r.min && price < r.min) return 0;
-  let a = r.amt || Math.floor((price * r.rate) / 100 / 10) * 10;
+  if (price <= 0 || (r.min && price < r.min)) return 0;
+  let a = r.amt || Math.floor((price * r.rate) / 100 / 10 + 1e-9) * 10;
   if (r.cap) a = Math.min(a, r.cap);
-  return a;
+  return Math.min(a, price);
 }
-function ruleText(r) {
-  const kind = { instant: '즉시할인', bill: '청구할인', point: '적립' }[r.type];
-  const v = r.amt ? fmt(r.amt) + '원' : r.rate + '%';
-  return STORES[r.store] + ' ' + v + ' ' + kind + (r.cap ? ' (최대 ' + fmt(r.cap / 10000) + '만)' : '') + (r.min ? ' · ' + fmt(r.min / 10000) + '만 원 이상' : '');
-}
-function cardPerk(c) { return c.r.map((r) => STORES[r.store] + ' ' + (r.amt ? fmt(r.amt / 1000) + '천원' : r.rate + '%') + (r.type === 'point' ? ' 적립' : '')).join(' · '); }
-function offer(o, mine, t) {
-  const price = o.base - (t.coupon ? o.coupon : 0);
-  let best = null; const skipped = [];
+const ruleVal = (r) => (r.amt ? won(r.amt) : r.rate + '%');
+const ruleText = (r) => SNAME[r.store] + ' ' + ruleVal(r) + ' ' + KIND[r.type] + (r.cap ? ' (한 번에 최대 ' + won(r.cap) + ')' : '') + (r.min ? ' · ' + won(r.min) + ' 이상' : '');
+const cardPerk = (c) => (c.r.length ? c.r.map((r) => SNAME[r.store] + ' ' + ruleVal(r) + (r.type === 'point' ? ' 적립' : '')).join(' · ') : '아직 넣은 혜택이 없어요');
+const ORDER = { instant: 0, bill: 1, point: 2 };
+// 한 쇼핑몰 가격에 대해 내 카드마다 얼마나 이득인지, 왜 빠졌는지
+function cardOptions(o, mine, t = ALL_ON) {
+  const price = Math.max(0, o.base - (t.coupon ? o.coupon : 0)), cond = S.settings.perf !== false, out = [];
   for (const name of mine) {
     const c = CARD[name]; if (!c) continue;
-    const rules = c.r.filter((r) => r.store === o.s && (r.type === 'point' ? t.point : t.card));
-    if (!rules.length) continue;
-    const cond = S.settings.perf !== false, u = usageOf(name), req = cond ? REQ[name] || 0 : 0;
-    if (req && u.last === 'no') { skipped.push({ name, why: '지난달 실적을 못 채워 제외' }); continue; }
-    const capLeft = cond && MCAP[name] ? Math.max(0, MCAP[name] - u.got) : Infinity;
-    if (capLeft === 0) { skipped.push({ name, why: '이번 달 할인 한도를 다 써서 제외' }); continue; }
-    for (const r of rules) {
-      const full = ruleAmt(r, price), a = Math.min(full, capLeft);
-      if (a > 0 && (!best || a > best.amt)) best = { amt: a, card: name, rule: r, req, check: !!req && u.last !== 'yes', capLeft, capped: full > capLeft };
+    const u = usageOf(name), req = cond ? c.req : 0, capLeft = cond && c.mcap ? Math.max(0, c.mcap - u.got) : Infinity;
+    const rules = c.r.filter((r) => (r.store === o.s || r.store === 'all') && (r.type === 'point' ? t.point : t.card));
+    const x = { card: name, amt: 0, rule: null, req, check: !!req && u.last === 'unknown', capLeft, capped: false, why: '' };
+    if (!rules.length) x.why = '이 쇼핑몰 혜택 없음';
+    else if (req && u.last === 'no') { x.why = '지난달 실적을 못 채워 제외'; x.cut = true; }
+    else if (capLeft === 0) { x.why = '이번 달 할인 한도를 다 써서 제외'; x.cut = true; }
+    else {
+      for (const r of rules) { const full = ruleAmt(r, price), a = Math.min(full, capLeft); if (a > x.amt || (a === x.amt && a && ORDER[r.type] < ORDER[x.rule.type])) Object.assign(x, { amt: a, rule: r, capped: full > capLeft }); }
+      if (!x.amt) { const mn = Math.min(...rules.map((r) => r.min || Infinity)); x.why = Number.isFinite(mn) && price < mn ? won(mn) + '부터 할인' : '할인 금액 없음'; }
     }
+    const now = x.rule && x.rule.type === 'instant' ? x.amt : 0;
+    x.payNow = price + o.ship - now; x.later = x.amt - now; x.final = price + o.ship - x.amt;
+    out.push(x);
   }
-  return { s: o.s, base: o.base, coupon: t.coupon ? o.coupon : 0, couponAvail: o.coupon, ship: o.ship, best, skipped, final: price - (best ? best.amt : 0) + o.ship };
+  return out.sort((a, b) => b.amt - a.amt || (a.rule && b.rule ? ORDER[a.rule.type] - ORDER[b.rule.type] : 0) || a.check - b.check);
+}
+function offer(o, mine, t = ALL_ON) {
+  const opts = cardOptions(o, mine, t), best = opts[0] && opts[0].amt ? opts[0] : null, price = Math.max(0, o.base - (t.coupon ? o.coupon : 0));
+  return { ...o, coupon: t.coupon ? o.coupon : 0, best, skipped: opts.filter((x) => x.cut), payNow: best ? best.payNow : price + o.ship, later: best ? best.later : 0, final: price + o.ship - (best ? best.amt : 0) };
 }
 function condText(b) {
   const parts = [];
-  if (b.req) parts.push(b.check ? '<span class="chk">전월 실적 ' + fmt(b.req / 10000) + '만 원 확인 필요</span>' : '전월 실적 충족');
-  if (Number.isFinite(b.capLeft)) parts.push('월 한도 남은 ' + fmt(b.capLeft) + '원' + (b.capped ? '까지만' : ''));
-  if (b.rule.min) parts.push(fmt(b.rule.min / 10000) + '만 원 이상 결제');
+  if (b.req) parts.push(b.check ? '<span class="chk">전월 실적 ' + won(b.req) + ' 확인 필요</span>' : '전월 실적 충족');
+  if (Number.isFinite(b.capLeft)) parts.push('월 한도 ' + fmt(b.capLeft) + '원 남음' + (b.capped ? ' (그만큼만 할인)' : ''));
+  if (b.rule && b.rule.min) parts.push(won(b.rule.min) + ' 이상 결제');
   return parts.join(' · ');
 }
-function ranking(p, mine, t) { return p.offers.map((o) => offer(o, mine, t)).sort((a, b) => a.final - b.final || a.base - b.base); }
-function noCardLow(p) { return Math.min(...p.offers.map((o) => o.base - o.coupon + o.ship)); }
-function baseLow(p) { return Math.min(...p.offers.map((o) => o.base + o.ship)); }
-const ALL_ON = { coupon: true, card: true, point: true };
-function priceHistory(p, final) {
+const ranking = (p, mine, t = ALL_ON) => p.offers.map((o) => offer(o, mine, t)).sort((a, b) => a.final - b.final || a.payNow - b.payNow || a.base - b.base);
+const plainLow = (p) => Math.min(...p.offers.map((o) => Math.max(0, o.base - o.coupon) + o.ship));
+// 이 결제로 이번 달 실적이 채워지는 카드(할인 1등이 아니어도 알려줘요)
+function perfPick(opts) {
+  if (S.settings.perf === false || !opts.length) return null;
+  const best = opts[0];
+  const c = opts.map((x) => ({ ...x, left: (CARD[x.card].req || 0) - usageOf(x.card).spent })).filter((x) => CARD[x.card].req && x.left > 0 && x.payNow >= x.left).sort((a, b) => a.final - b.final || a.left - b.left)[0];
+  return c ? { ...c, same: c.card === best.card, extra: c.final - best.final } : null;
+}
+// 함께 살 때 카드 나누기: 월 할인 한도를 나눠 쓰는 가장 싼 조합을 찾아요
+function splitPlan(ps, mine) {
+  const cond = S.settings.perf !== false, cap = {};
+  mine.forEach((n) => { if (CARD[n]) cap[n] = cond && CARD[n].mcap ? Math.max(0, CARD[n].mcap - usageOf(n).got) : Infinity; });
+  const items = ps.map((p) => {
+    const all = [];
+    for (const o of p.offers) {
+      const price = Math.max(0, o.base - o.coupon), sum = price + o.ship; all.push({ s: o.s, sum, full: 0, card: null });
+      for (const n of mine) { const c = CARD[n]; if (!c || (cond && c.req && usageOf(n).last === 'no')) continue;
+        const full = Math.max(0, ...c.r.filter((r) => r.store === o.s || r.store === 'all').map((r) => ruleAmt(r, price))); if (full && cap[n]) all.push({ s: o.s, sum, full, card: n }); }
+    }
+    const opts = all.filter((a, i) => !all.some((b, j) => j !== i && b.card === a.card && b.sum <= a.sum && b.sum - b.full <= a.sum - a.full && (b.sum < a.sum || b.full > a.full || j < i)));
+    const solo = (x) => x.sum - Math.min(x.full, x.card ? cap[x.card] : 0);
+    opts.sort((a, b) => solo(a) - solo(b) || a.sum - b.sum);
+    return { p, opts, low: solo(opts[0]) };
+  });
+  const order = items.map((_, i) => i).sort((a, b) => items[b].low - items[a].low), rest = []; let acc = 0;
+  for (let k = order.length - 1; k >= 0; k--) { acc += items[order[k]].low; rest[k] = acc; }
+  const cost = (sel) => { const used = {}; let sum = 0; const rows = sel.map((x, i) => { const left = x.card ? cap[x.card] - (used[x.card] || 0) : 0, amt = Math.min(x.full, left); if (x.card) used[x.card] = (used[x.card] || 0) + amt; sum += x.sum - amt; return { p: items[i].p, s: x.s, card: amt ? x.card : null, amt, final: x.sum - amt }; }); return { sum, rows }; };
+  const naive = cost(items.map((it) => it.opts[0]));
+  let best = items.map((it) => it.opts[0]), bestSum = naive.sum, nodes = 0; const sel = [], used = {};
+  (function dfs(k, sum) {
+    if (nodes++ > 250000 || sum + (rest[k] || 0) >= bestSum) return;
+    if (k === order.length) { bestSum = sum; best = sel.slice(); return; }
+    for (const x of items[order[k]].opts) {
+      const u = x.card ? used[x.card] || 0 : 0, amt = x.card ? Math.min(x.full, cap[x.card] - u) : 0;
+      if (x.card && amt <= 0) continue;
+      sel[order[k]] = x; if (x.card) used[x.card] = u + amt;
+      dfs(k + 1, sum + x.sum - amt);
+      if (x.card) used[x.card] = u;
+    }
+  })(0, 0);
+  const r = cost(best);
+  return { rows: r.rows, total: r.sum, naive: naive.sum, gain: naive.sum - r.sum, plain: ps.reduce((a, p) => a + plainLow(p), 0) };
+}
+function sampleHistory(p, final) {
   const n = 365, out = []; let x = p.seed;
   const rnd = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
-  for (let i = 0; i < n; i++) {
-    const t = i / n;
-    out.push(1 + 0.05 * Math.sin(i / 29 + p.seed) + 0.025 * Math.sin(i / 6.5 + p.seed * 2) + 0.06 * (1 - t) + (rnd() - 0.5) * 0.012);
-  }
+  for (let i = 0; i < n; i++) out.push(1 + 0.05 * Math.sin(i / 29 + p.seed) + 0.025 * Math.sin(i / 6.5 + p.seed * 2) + 0.06 * (1 - i / n) + (rnd() - 0.5) * 0.012);
   const k = final / out[n - 1];
   return out.map((v, i) => (i === n - 1 ? final : Math.round((v * k) / 100) * 100));
 }
+// 가격 기록: 예시는 만든 그래프, 내가 넣은 상품은 가격을 넣은 날의 기록
+function priceLog(p, final) {
+  if (!p.own) { const v = sampleHistory(p, final); return { v, lab: (i) => (i === v.length - 1 ? '오늘' : v.length - 1 - i + '일 전') }; }
+  const l = p.log.length ? p.log.slice() : [{ d: ymd(), v: final }];
+  l[l.length - 1] = { ...l[l.length - 1], v: final };
+  return { v: l.map((x) => x.v), lab: (i) => dayText(l[i].d) };
+}
+function prodStats(p) {
+  const r = ranking(p, S.mine), b = r[0], log = priceLog(p, b.final), h = log.v;
+  return { p, r, b, h, log, delta: h.length > 1 ? b.final - h[h.length - 2] : 0, low: Math.min(...h), high: Math.max(...h), hit: !!S.targets[p.id] && b.final <= S.targets[p.id] };
+}
+// 안 가진 카드 중, 이 상품들을 살 때 더 아끼게 해 주는 카드(예시 혜택 기준)
+function recommend(ps) {
+  const total = (mine) => ps.reduce((sum, p) => sum + ranking(p, mine)[0].final, 0), now = total(S.mine);
+  return CARDS.filter((c) => !S.mine.includes(c.n)).map((c) => ({ c: CARD[c.n], gain: now - total([...S.mine, c.n]) })).filter((x) => x.gain > 0).sort((a, b) => b.gain - a.gain);
+}
+const monthSum = (ym) => S.records.filter((r) => r.d.startsWith(ym)).reduce((a, r) => ({ n: a.n + 1, pay: a.pay + r.pay, got: a.got + r.got }), { n: 0, pay: 0, got: 0 });
+// 지금 챙길 것: 저장된 값으로 실제로 계산한 것만 보여줘요
+function tasks() {
+  const out = [], perf = S.settings.perf !== false;
+  if (S.first) out.push({ i: 'card', t: '가진 카드를 먼저 골라 주세요', b: '지금은 예시 카드 3장으로 계산하고 있어요.', a: 'go', g: 'pick' });
+  for (const p of visible()) { const st = prodStats(p); if (st.hit) out.push({ i: 'target', t: josa(cut(p.name), '이', '가') + ' 목표가에 왔어요', b: fmt(st.b.final) + '원 · ' + SNAME[st.b.s] + (p.own ? '' : ' · 예시'), a: 'product', g: p.id }); }
+  if (perf && !S.first) {
+    const un = S.mine.filter((n) => CARD[n].req && usageOf(n).last === 'unknown');
+    if (un.length) out.push({ i: 'check', t: '지난달 실적을 알려 주세요', b: un[0] + (un.length > 1 ? ' 외 ' + (un.length - 1) + '장' : '') + ' · 할인을 받을 수 있는지 확실해져요', a: 'cardinfo', g: un[0] });
+    S.mine.filter((n) => CARD[n].mcap && usageOf(n).got >= CARD[n].mcap).forEach((n) => out.push({ i: 'ticket', t: n + ' 할인 한도를 다 썼어요', b: '이번 달에는 다른 카드가 유리해요.', a: 'cardinfo', g: n }));
+  }
+  for (const p of S.own) { const d = Math.max(...p.offers.map((o) => -daysSince(o.at))) * -1; if (d >= 7) out.push({ i: 'refresh', t: josa(cut(p.name), '은', '는') + ' ' + d + '일 전 가격이에요', b: '다시 보고 고치면 가격 기록이 쌓여요.', a: 'product', g: p.id }); }
+  return out.slice(0, 4);
+}
+// 앱(APK)에 월말·월초 실적 알림을 맡겨요. 웹에서는 아무 일도 하지 않아요.
+function remindPlan(now = new Date()) {
+  if (S.settings.perf === false || S.settings.remind !== true) return [];
+  const cards = S.mine.filter((n) => CARD[n].req); if (!cards.length) return [];
+  const y = now.getFullYear(), m = now.getMonth(), end = new Date(y, m + 1, 0).getDate(), left = cards.map((n) => [n, CARD[n].req - usageOf(n).spent]).filter((x) => x[1] > 0), out = [];
+  if (left.length) out.push({ at: new Date(y, m, end - 5, 10).getTime(), title: '이번 달 실적 마감 5일 전이에요', body: left.slice(0, 2).map(([n, v]) => n + ' ' + fmt(v) + '원').join(', ') + ' 남았어요' });
+  out.push({ at: new Date(y, m + 1, 1, 10).getTime(), title: '새 달이 시작됐어요', body: '지난달 실적을 채웠는지 확인하면 할인 계산이 정확해져요.' });
+  return out.filter((x) => x.at > now.getTime());
+}
+const nativeCan = (k) => !!(window.ReactNativeWebView && window.__CPA_NATIVE && window.__CPA_NATIVE[k]);
+function remind(ask) { if (nativeCan('remind')) try { window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'remind', ask: !!ask, list: remindPlan() })); } catch (e) {} }
 
 // ───────── 아이콘 ─────────
 const ICON = {
@@ -486,461 +767,469 @@ const ICON = {
   trend: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>', down: '<path d="m3 7 6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',
   ticket: '<path d="M3 8.5V6h18v2.5a2.5 2.5 0 0 0 0 5V16H3v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M14 6v10" stroke-dasharray="2 2"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  calc: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',
+  gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  bag: '<path d="M5 8h14l1 13H4z"/><path d="M8.5 8V7a3.5 3.5 0 0 1 7 0v1"/>', refresh: '<path d="M20 5v5h-5"/><path d="M19.5 10A8 8 0 1 0 20 14"/>',
+  trash: '<path d="M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5l1 14h9l1-14"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', left: '<path d="m15 5-7 7 7 7"/>',
 };
 const ic = (n, cls = '') => '<svg class="ico ' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICON[n] || '') + '</svg>';
 
-// ───────── 상태 ─────────
-const MINE_KEY = 'card-price-app-v1:mine';
-function loadMine() {
-  try {
-    const v = JSON.parse(localStorage.getItem(MINE_KEY));
-    if (Array.isArray(v)) { const ok = Array.from(new Set(v.filter((x) => typeof x === 'string' && CARD[x]))); if (ok.length || v.length === 0) return ok; }
-  } catch (e) {}
-  return DEFAULT_MINE.slice();
+// ───────── 안내 문구(화면을 다시 그리지 않아서 입력하던 칸이 풀리지 않아요) ─────────
+let toastTimer = null, undoFn = null;
+function toast(msg, undo) {
+  const el = document.getElementById('toast'); undoFn = undo || null;
+  el.innerHTML = '<div class="toast"><span class="grow">' + esc(msg) + '</span>' + (undo ? '<button class="toast-btn" data-act="undo">되돌리기</button>' : '') + '</div>';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.innerHTML = ''; undoFn = null; }, undo ? 6000 : 2800);
 }
-function saveMine(m) { try { localStorage.setItem(MINE_KEY, JSON.stringify(m)); } catch (e) {} }
-// 카드 조건(내가 입력): 지난달 실적 충족 여부, 이번 달 사용액, 이번 달 받은 할인
-const USAGE_KEY = 'card-price-app-v1:usage', ALERT_KEY = 'card-price-app-v1:alerts';
-const LAST = ['yes', 'no', 'unknown'];
-const okMoney = (v) => (Number.isFinite(v) && v >= 0 && v <= 100000000 ? Math.round(v) : 0);
-function cleanUsage(v) {
-  const o = {};
-  if (v && typeof v === 'object' && !Array.isArray(v)) for (const n of Object.keys(v)) {
-    const x = v[n]; if (!CARD[n] || !x || typeof x !== 'object') continue;
-    o[n] = { last: LAST.includes(x.last) ? x.last : 'unknown', spent: okMoney(+x.spent), got: okMoney(+x.got) };
-  }
-  return o;
-}
-function loadUsage() { try { return cleanUsage(JSON.parse(localStorage.getItem(USAGE_KEY))); } catch (e) { return {}; } }
-function saveUsage() { try { localStorage.setItem(USAGE_KEY, JSON.stringify(S.usage)); } catch (e) {} }
-const usageOf = (n) => S.usage[n] || { last: 'unknown', spent: 0, got: 0 };
-function cleanAlerts(v) {
-  const t = {}, on = {};
-  PRODUCTS.forEach((p) => { t[p.id] = p.target; on[p.id] = p.id <= 4; });
-  if (v && typeof v === 'object') for (const p of PRODUCTS) {
-    const x = v.targets && v.targets[p.id]; if (Number.isFinite(x) && x >= 0 && x < 1e9) t[p.id] = Math.round(x);
-    const y = v.ruleOn && v.ruleOn[p.id]; if (typeof y === 'boolean') on[p.id] = y;
-  }
-  return { targets: t, ruleOn: on };
-}
-function loadAlerts() { try { return cleanAlerts(JSON.parse(localStorage.getItem(ALERT_KEY))); } catch (e) { return cleanAlerts(null); } }
-function saveAlerts() { try { localStorage.setItem(ALERT_KEY, JSON.stringify({ targets: S.targets, ruleOn: S.ruleOn })); } catch (e) {} }
-const AL = loadAlerts();
-const S = {
-  screen: 'home', stack: [], pid: 1, q: '', notFound: '', t: { ...ALL_ON }, period: 90, open: null, hover: null,
-  wishFilter: 'all', wishSort: 'drop', alertTab: 'inbox', read: new Set([4, 5]), ruleOn: AL.ruleOn,
-  targets: AL.targets, draft: 0, basis: 'final',
-  cardKind: 'all', cardQ: '', asking: false, toast: '', mine: loadMine(), settings: window.CPA.get(),
-  usage: loadUsage(), cinfo: '', uDraft: null, backup: '', backupIn: false, link: null, fromStore: null,
-};
-let toastTimer = null;
-function toast(msg) { S.toast = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = ''; render(); }, 2600); }
+
+// ───────── 화면 이동: S.stack 길이와 브라우저 기록 깊이(cp)를 항상 같게 맞춰요 ─────────
+const depth = () => { try { return (history.state && history.state.cp) || 0; } catch (e) { return 0; } };
+const nav = (f) => { try { f(); } catch (e) {} };
+function show(screen, y) { S.screen = screen; S.hover = null; S.asking = false; render(); window.scrollTo(0, y || 0); const m = document.querySelector('#app main'); if (m && !y) m.focus({ preventScroll: true }); }
 function go(screen, opts = {}) {
-  if (!opts.tab) { S.stack.push({ screen: S.screen, y: window.scrollY }); try { history.pushState({ cp: S.stack.length }, ''); } catch (e) {} }
-  else S.stack = [];
-  S.screen = screen; S.hover = null; S.asking = false;
-  render(); window.scrollTo(0, 0);
+  const d = depth();
+  if (opts.tab) {
+    S.stack = screen === 'home' ? [] : [{ screen: 'home', y: 0 }];
+    const want = S.stack.length;
+    if (d > want) nav(() => history.go(want - d)); else if (d < want) nav(() => history.pushState({ cp: want }, ''));
+  } else { S.stack.push({ screen: S.screen, y: window.scrollY, pid: S.pid, cinfo: S.cinfo }); nav(() => history.pushState({ cp: S.stack.length }, '')); }
+  show(screen);
 }
 function back() {
-  const p = S.stack.pop();
-  if (!p) return go('home', { tab: true });
-  S.screen = p.screen; S.hover = null; render(); window.scrollTo(0, p.y || 0);
+  const p = S.stack.pop(); if (!p) return show('home');
+  if (p.pid) S.pid = p.pid; if (p.cinfo) S.cinfo = p.cinfo;
+  if (p.screen === 'cardinfo') S.uDraft = null;
+  show(p.screen, p.y);
 }
-// 안드로이드 뒤로가기(WebView)와 브라우저 뒤로가기를 앱 안 이동과 맞춰요
-function navBack() { if (S.stack.length && history.state && history.state.cp) history.back(); else back(); }
-window.addEventListener('popstate', () => { if (S.stack.length) back(); });
-function setMine(m) { S.mine = m; saveMine(m); }
+function navBack() { if (S.stack.length && depth()) history.back(); else back(); }
+window.addEventListener('popstate', () => {
+  const d = depth();
+  if (S.stack.length > d) { while (S.stack.length > d + 1) S.stack.pop(); back(); }
+  else if (S.stack.length < d) nav(() => history.go(S.stack.length - d));
+});
 
 // ───────── 공통 조각 ─────────
 const cv = (n) => '--c0:' + CARD[n].c[0] + ';--c1:' + CARD[n].c[1];
 const NFC = '<svg class="nfc" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M7 8.5a5 5 0 0 1 0 7"/><path d="M10.5 6a8.5 8.5 0 0 1 0 12"/><path d="M14 3.5a12 12 0 0 1 0 17"/></svg>';
-const plate = (name, cls = '') => {
-  const c = CARD[name], pay = c.k === 'pay';
-  return '<div class="plate' + (pay ? ' pay' : '') + (cls ? ' ' + cls : '') + '" style="' + cv(name) + '"><span class="sheen"></span>' +
-    '<span class="ptop"><span class="pn">' + esc(name) + '</span><span class="kind">' + (pay ? 'PAY' : 'CREDIT') + '</span></span>' +
-    '<span class="pmid">' + (pay ? '' : '<span class="chip"></span>') + NFC + '</span>' +
-    '<span class="num">' + (pay ? '간편결제' : '•••• •••• •••• ••••') + '</span></div>';
-};
-const dot = (name) => { const c = CARD[name]; return c ? '<span class="dot" style="background:' + c.c[1] + '"></span>' : ''; };
+const plateOf = (name, c, pay) => '<div class="plate' + (pay ? ' pay' : '') + '" style="--c0:' + c[0] + ';--c1:' + c[1] + '"><span class="sheen"></span>' +
+  '<span class="ptop"><span class="pn">' + esc(name) + '</span><span class="kind">' + (pay ? 'PAY' : 'CREDIT') + '</span></span>' +
+  '<span class="pmid">' + (pay ? '' : '<span class="chip"></span>') + NFC + '</span><span class="num">' + (pay ? '간편결제' : '•••• •••• •••• ••••') + '</span></div>';
+const plate = (n) => plateOf(n, CARD[n].c, CARD[n].k === 'pay');
+const mcard = (n, cls = '') => '<span class="mcard ' + cls + '" style="' + (CARD[n] ? cv(n) : '') + '" aria-hidden="true"></span>';
+const dot = (n) => (CARD[n] ? '<span class="dot" style="background:' + CARD[n].c[1] + '"></span>' : '');
+const EX = '<span class="tag">예시</span>';
 function tabbar(cur) {
-  const unread = INBOX.filter((m) => !S.read.has(m.id)).length;
-  const t = (k, label, icon) => '<a href="#" data-act="tab" data-arg="' + k + '"' + (cur === k ? ' aria-current="page"' : '') + '>' + ic(icon) + (k === 'alerts' && unread ? '<span class="badge">' + unread + '</span>' : '') + label + '</a>';
-  return '<nav class="tabbar" aria-label="주요 메뉴">' + t('home', '홈', 'home') + t('wish', '관심상품', 'heart') + t('alerts', '가격알림', 'bell') + t('settings', '내 정보', 'user') + '</nav>';
+  const t = (k, label, icon) => '<a href="#" data-act="tab" data-arg="' + k + '"' + (cur === k ? ' aria-current="page"' : '') + '>' + ic(icon) + label + '</a>';
+  return '<nav class="tabbar" aria-label="주요 메뉴">' + t('home', '홈', 'home') + t('calc', '계산', 'calc') + t('wish', '관심상품', 'heart') + t('cards', '내 카드', 'card') + '</nav>';
 }
-// 모든 화면 상단 왼쪽의 '최저픽' 이름: 누르면 홈 첫 화면으로
 const brandLink = '<a href="#" class="brand brand-link" data-act="home" aria-label="최저픽 홈으로">최저<b>픽</b></a>';
-const brandRow = (right = '') => '<div class="top">' + brandLink + '<span class="grow"></span>' + right + '</div>';
+const gear = '<button class="icon-btn" data-act="go" data-arg="settings" aria-label="설정">' + ic('gear') + '</button>';
+const brandRow = () => '<div class="top">' + brandLink + '<span class="grow"></span>' + gear + '</div>';
 const topbar = (title, right = '') => '<div class="top"><button class="icon-btn" data-act="back" aria-label="뒤로">' + ic('back') + '</button>' + brandLink + '<span class="grow"></span>' + right + '</div>' + (title ? '<h1 class="page-title">' + title + '</h1>' : '');
+const main = (html, cls = '') => '<main class="screen ' + cls + '" tabindex="-1">' + html + '</main>';
+const segs = (act, cur, list, label) => '<div class="seg" role="group" aria-label="' + label + '">' + list.map(([k, l]) => '<button data-act="' + act + '" data-arg="' + k + '" aria-pressed="' + (String(cur) === String(k)) + '">' + l + '</button>').join('') + '</div>';
+const field = (id, key, label, val, o = {}) => '<label class="fld" for="' + id + '"><span class="fl">' + label + '</span><span class="search money' + (o.big ? ' big' : '') + '"><input id="' + id + '" data-input="' + key + '" inputmode="' + (o.mode || 'numeric') + '"' + (o.max ? ' maxlength="' + o.max + '"' : '') + ' value="' + esc(val || '') + '" placeholder="' + (o.ph || '0') + '" autocomplete="off"' + (o.enter ? ' enterkeyhint="done"' : '') + '>' + (o.unit === '' ? '' : '<span class="unit">' + (o.unit || '원') + '</span>') + '</span></label>';
+const nf = (n) => (n ? fmt(n) : '');
 function spark(vals, color) {
-  const w = 56, h = 28, mn = Math.min(...vals), mx = Math.max(...vals), d = mx - mn || 1;
-  const pts = vals.map((v, i) => (i / (vals.length - 1)) * w + ',' + (h - 3 - ((v - mn) / d) * (h - 6))).join(' ');
-  return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  const w = 56, h = 28, mn = Math.min(...vals), d = Math.max(...vals) - mn || 1;
+  if (vals.length < 2) return '';
+  return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><polyline points="' + vals.map((v, i) => ((i / (vals.length - 1)) * w).toFixed(1) + ',' + (h - 3 - ((v - mn) / d) * (h - 6)).toFixed(1)).join(' ') + '" fill="none" stroke="' + color + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 }
-function prodStats(p) {
-  const r = ranking(p, S.mine, ALL_ON), b = r[0], h = priceHistory(p, b.final);
-  const delta = b.final - h[h.length - 2];
-  return { r, b, h, delta, yearLow: Math.min(...h), yearHigh: Math.max(...h) };
+const deltaTag = (d) => (d < 0 ? '<span class="tag save">▼ ' + fmt(-d) + '</span>' : d > 0 ? '<span class="tag up">▲ ' + fmt(d) + '</span>' : '');
+// 실적·한도 막대
+function perfLines(n) {
+  const c = CARD[n], u = usageOf(n), out = [];
+  const bar = (label, v, max, tail, cls) => '<span class="pf"><span class="row between"><span class="cap">' + label + '</span><span><span class="mono">' + fmt(v) + '</span><span class="cap"> / ' + fmt(max) + '</span></span></span><span class="bar ' + (cls || '') + '" role="img" aria-label="' + label + ' ' + Math.round(Math.min(100, (v / max) * 100)) + '%"><i style="width:' + Math.min(100, (v / max) * 100) + '%"></i></span><span class="' + (tail[1] ? 'gold-t' : 'cap') + '">' + tail[0] + '</span></span>';
+  if (c.req) out.push(bar('이번 달 실적', u.spent, c.req, u.spent >= c.req ? ['다 채웠어요. 다음 달 혜택이 유지돼요', 1] : [fmt(c.req - u.spent) + '원 더 쓰면 채워져요', 0]));
+  if (c.mcap) out.push(bar('받은 할인', Math.min(u.got, c.mcap), c.mcap, u.got >= c.mcap ? ['이번 달 한도를 다 썼어요', 1] : ['할인 한도 ' + fmt(c.mcap - u.got) + '원 남았어요', 0], 'thin'));
+  return out;
 }
-const deltaTag = (d) => d < 0 ? '<span class="tag save">▼ ' + fmt(-d) + '</span>' : d > 0 ? '<span class="tag up">▲ ' + fmt(d) + '</span>' : '<span class="tag">변동 없음</span>';
-
-// 안 가진 카드 중, 이 상품들을 살 때 더 아끼게 해 주는 카드(예시 혜택 기준)
-function recommend(pids) {
-  const total = (mine) => pids.reduce((sum, id) => sum + ranking(PROD[id], mine, ALL_ON)[0].final, 0);
-  const now = total(S.mine);
-  return CARDS.filter((c) => !S.mine.includes(c.n)).map((c) => ({ c, gain: now - total([...S.mine, c.n]) })).filter((x) => x.gain > 0).sort((a, b) => b.gain - a.gain);
+// 계산 내역
+function receipt(o) {
+  const L = [], line = (a, b, cls = '') => L.push('<div class="rline ' + cls + '"><span>' + a + '</span><span class="mono">' + b + '</span></div>');
+  line('상품 가격', fmt(o.base));
+  if (o.coupon) line('쿠폰', '−' + fmt(o.coupon), 'off');
+  if (o.ship) line('배송비', '+' + fmt(o.ship));
+  const b = o.best;
+  if (b) {
+    const cond = condText(b), nm = esc(b.card) + ' ' + ruleVal(b.rule) + ' ' + KIND[b.rule.type] + (cond ? '<small class="cond">' + cond + '</small>' : '');
+    if (b.rule.type === 'instant') line(nm, '−' + fmt(b.amt), 'off');
+    line('<b>결제창에서 내는 돈</b>', '<b>' + fmt(b.payNow) + '</b>', 'mid');
+    if (b.rule.type !== 'instant') line(nm + '<small class="cond">' + (b.rule.type === 'bill' ? '카드값이 나올 때 빠져요' : '나중에 포인트로 쌓여요') + '</small>', '−' + fmt(b.amt), 'off');
+  } else line('카드 혜택 없음', '0', 'na');
+  (o.skipped || []).forEach((k) => line(esc(k.card) + '<small class="cond">' + k.why + '</small>', '제외', 'na'));
+  return '<div class="receipt">' + L.join('') + '<div class="rtotal"><span>' + (b && b.rule.type === 'point' ? '적립까지 빼면' : '실제로 드는 돈') + '</span><span class="mono">' + fmt(o.final) + '원</span></div></div>';
 }
-const grad = (n) => 'linear-gradient(135deg,' + CARD[n].c[0] + ',' + CARD[n].c[1] + ')';
-function perkShort(n) { const r = CARD[n].r[0]; return STORES[r.store] + ' ' + (r.amt ? fmt(r.amt / 1000) + '천원' : r.rate + '%'); }
 
 // ───────── 화면: 홈 ─────────
 function viewHome() {
-  const stats = PRODUCTS.map((p) => ({ p, ...prodStats(p) }));
-  const hero = stats.slice().sort((a, b) => (noCardLow(b.p) - b.b.final) / noCardLow(b.p) - (noCardLow(a.p) - a.b.final) / noCardLow(a.p))[0];
-  const heroSave = hero.b.base + hero.b.ship - hero.b.final;
-  const m = S.mine, top3 = m.slice(0, 3);
-  const pos = [[0, .375], [.25, .1875], [.5, 0]];
-  const wallet = '<a href="#" class="wallet-btn" data-act="go" data-arg="cards" aria-label="내 카드 ' + m.length + '장 · 눌러서 편집"><span class="mini-stack" aria-hidden="true">' +
-    top3.map((n, i) => [n, i]).reverse().map(([n, i]) => '<i class="mcard" style="left:' + pos[i][0] + 'rem;top:' + pos[i][1] + 'rem;' + cv(n) + '"></i>').join('') + '</span>' + (m.length ? m.length + '장' : '카드 추가') + '</a>';
-  const now = new Date(), daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
-  const perfCards = S.settings.perf === false ? [] : m.filter((n) => CARD[n] && CARD[n].k === 'card' && REQ[n]).slice(0, 3);
-  const perf = perfCards.length ? '<section class="panel pad perf" aria-label="이번 달 카드 실적"><div class="row between"><h2 class="eyebrow" style="margin:0">이번 달 카드 실적</h2><span class="cap">' + (now.getMonth() + 1) + '월 · ' + daysLeft + '일 남음</span></div>' +
-    perfCards.map((n) => { const req = REQ[n], sp = usageOf(n).spent, left = req - sp, pct = Math.min(100, (sp / req) * 100);
-      return '<button class="pf pf-btn" data-act="cardinfo" data-arg="' + esc(n) + '"><span class="row between" style="gap:.5rem"><span>' + esc(n) + '</span><span style="white-space:nowrap">' + (sp ? '<span class="mono">' + fmt(sp) + '</span>' : '<span class="cap">입력 전</span>') + '<span class="cap"> / ' + fmt(req) + '</span></span></span>' +
-        '<span class="bar" role="img" aria-label="실적 ' + Math.round(pct) + '%"><i style="width:' + pct + '%"></i></span>' +
-        '<span class="' + (sp && left > 0 ? 'gold-t' : 'cap') + '">' + (!sp ? '눌러서 이번 달 사용액을 입력하세요' : left > 0 ? fmt(left) + '원 더 쓰면 다음 달 ' + perkShort(n) + ' 혜택이 유지돼요' : '실적 달성 · 다음 달 ' + perkShort(n) + ' 혜택 유지') + '</span></button>'; }).join('') +
-    '<span class="cap">카드사 앱에서 본 금액을 직접 넣어요. 이 기기에만 저장돼요.</span></section>' : '';
-  const recs = recommend(PRODUCTS.map((p) => p.id)).slice(0, 2);
-  const rec = recs.length ? '<section class="sec" aria-label="카드 추천"><div class="sec-head"><h2 class="eyebrow" style="margin:0">이 카드가 있다면</h2><span class="cap">관심상품 ' + PRODUCTS.length + '개 기준 추정</span></div><div class="list hair">' +
-    recs.map(({ c, gain }) => '<div class="rec"><span class="sw mcard" style="' + cv(c.n) + '"></span><span class="grow"><b style="display:block;font-size:.9375rem;font-weight:500">' + esc(c.n) + '</b><span class="cap">' + esc(cardPerk(c).split(' · ').slice(0, 2).join(' · ')) + '</span></span>' +
-      '<span style="text-align:right"><span class="mono save-t" style="display:block;font-size:1.0625rem">−' + fmt(gain) + '</span><button class="btn" data-act="addcard" data-arg="' + esc(c.n) + '">있어요 · 추가</button></span></div>').join('') + '</div><span class="cap">예시 혜택으로 계산한 추정치예요. 카드사와 제휴하지 않았고, 카드 발급을 권하지 않아요.</span></section>' : '';
-  return '<main class="screen" style="gap:1.25rem">' +
-    '<div class="top"><h1 class="grow" style="margin:0">' + brandLink + '</h1>' + wallet + '</div>' +
-    '<form class="search" data-form="search" role="search"><label for="q" class="sr">상품 이름이나 쇼핑몰 링크로 검색</label>' + ic('search') +
-      '<input id="q" name="q" enterkeyhint="search" autocomplete="off" placeholder="상품명이나 쇼핑몰 링크" value="' + esc(S.q) + '"><button class="btn primary" type="submit">검색</button></form>' +
-    perf +
-    '<a href="#" class="today-row" data-act="product" data-arg="' + hero.p.id + '"><span class="thumb">' + ic(hero.p.icon) + '</span><span class="grow"><span class="eyebrow" style="display:block">오늘의 최저픽</span><span style="font-size:.875rem">' + esc(hero.p.name) + (hero.b.best ? ' · ' + esc(hero.b.best.card) : '') + '</span></span>' +
-      '<span style="text-align:right;flex-shrink:0"><span class="mono serif" style="display:block;font-size:1.5rem;line-height:1.2">' + fmt(hero.b.final) + '</span><span class="save-t" style="font-size:.75rem;font-weight:700">−' + fmt(heroSave) + '</span></span></a>' +
-    '<section class="sec"><div class="sec-head"><h2 class="eyebrow" style="margin:0">관심상품</h2><button class="link" data-act="tab" data-arg="wish">전체 보기</button></div>' +
-      '<div class="list hair">' + stats.filter((x) => x.p.id !== hero.p.id).slice(0, 3).map(({ p, b, delta }) =>
-        '<a href="#" class="item" style="min-height:3.25rem;padding:.625rem 0" data-act="product" data-arg="' + p.id + '"><span class="grow" style="font-size:.9375rem">' + esc(p.name) + '</span>' +
-        '<span class="mono" style="font-size:1.125rem">' + fmt(b.final) + '</span><span class="' + (delta < 0 ? 'save-t' : delta > 0 ? 'up-t' : 'cap') + '" style="font-size:.75rem;font-weight:600;min-width:3.5rem;text-align:right">' + (delta < 0 ? '▼ ' + fmt(-delta) : delta > 0 ? '▲ ' + fmt(delta) : '–') + '</span></a>').join('') + '</div></section>' +
-    rec +
-    '</main>' + tabbar('home');
+  const st = visible().map(prodStats), m = S.mine, tk = tasks(), sum = monthSum(S.month), mon = +S.month.slice(5);
+  const saveOf = (x) => plainLow(x.p) - x.b.final, hero = st.slice().sort((a, b) => !!b.p.own - !!a.p.own || saveOf(b) / plainLow(b.p) - saveOf(a) / plainLow(a.p))[0];
+  const perfCards = S.settings.perf === false ? [] : m.filter((n) => CARD[n].req).slice(0, 3);
+  const stack = '<span class="mini-stack" aria-hidden="true">' + m.slice(0, 3).map((n, i) => '<i class="mcard" style="left:' + [0, .5, 1][i] + 'rem;top:' + [.75, .375, 0][i] + 'rem;' + cv(n) + '"></i>').reverse().join('') + '</span>';
+  return main('<div class="top"><h1 class="grow" style="margin:0">' + brandLink + '</h1>' + gear + '</div>' +
+    '<form class="search" data-form="search" role="search"><label for="q" class="sr">상품 이름, 가격, 쇼핑몰 링크로 찾기</label>' + ic('search') + '<input id="q" name="q" enterkeyhint="search" autocomplete="off" placeholder="상품명, 링크, 쿠팡 89,000" value="' + esc(S.q) + '"><button class="btn primary" type="submit">찾기</button></form>' +
+    '<section class="luxe cta-luxe"><div class="row between" style="align-items:flex-start"><h2 class="serif">어떤 카드로<br>결제할까요?</h2>' + stack + '</div><p class="sub">결제창에서 본 가격만 넣으면 실적과 남은 할인 한도까지 따져서 골라 드려요.</p><button class="btn primary big" data-act="newcalc">가격 넣고 계산하기</button></section>' +
+    (tk.length ? '<section class="sec"><h2 class="h2">지금 챙길 것</h2><div class="panel list tasks">' + tk.map((x) => '<button class="task" data-act="' + x.a + '" data-arg="' + esc(x.g) + '"><span class="mi">' + ic(x.i, 'sm') + '</span><span class="grow"><b>' + esc(x.t) + '</b><span class="cap">' + esc(x.b) + '</span></span><span class="chev">' + ic('right', 'sm') + '</span></button>').join('') + '</div></section>' : '') +
+    '<section class="sec"><div class="sec-head"><h2 class="h2">' + mon + '월 내 카드</h2><span class="cap">' + (daysLeft() ? daysLeft() + '일 남음' : '오늘이 마지막 날') + '</span></div><div class="panel pad perf">' +
+      '<button class="pf-btn row between" data-act="ctab" data-arg="records"><span><span class="cap" style="display:block">카드로 아낀 돈</span><span class="mono serif" style="font-size:1.5rem">' + fmt(sum.got) + '<small>원</small></span></span><span class="cap" style="text-align:right">' + (sum.n ? sum.n + '번 결제<br>' + fmt(sum.pay) + '원' : '결제를 기록하면<br>여기에 쌓여요') + '</span></button>' +
+      perfCards.map((n) => { const u = usageOf(n), left = CARD[n].req - u.spent, pct = Math.min(100, (u.spent / CARD[n].req) * 100);
+        return '<button class="pf pf-btn" data-act="cardinfo" data-arg="' + esc(n) + '"><span class="row between" style="gap:.5rem"><span class="row" style="gap:.5rem">' + mcard(n, 'xs') + esc(n) + '</span><span class="' + (left > 0 ? 'cap' : 'gold-t') + '" style="text-align:right">' + (left > 0 ? '실적 ' + fmt(left) + '원 남음' : '실적 달성') + '</span></span><span class="bar" role="img" aria-label="실적 ' + Math.round(pct) + '%"><i style="width:' + pct + '%"></i></span></button>'; }).join('') + '</div></section>' +
+    '<section class="sec"><div class="sec-head"><h2 class="h2">사고 싶은 것</h2>' + (st.length ? '<button class="link" data-act="tab" data-arg="wish">전체 ' + st.length + '개</button>' : '') + '</div>' +
+      (hero ? '<div class="list hair">' + [hero, ...st.filter((x) => x !== hero).slice(0, 3)].map(prodRow).join('') + '</div>' : emptyWish()) + '</section>') + tabbar('home');
+}
+const prodRow = (x) => '<a href="#" class="item" data-act="product" data-arg="' + x.p.id + '"><span class="thumb">' + ic(x.p.icon) + '</span><span class="grow"><span class="nm">' + esc(x.p.name) + (x.p.own ? '' : ' ' + EX) + '</span><span class="via-line">' + SNAME[x.b.s] + (x.b.best ? ' · ' + esc(x.b.best.card) : '') + '</span></span><span class="pr"><b class="mono">' + fmt(x.b.final) + '</b>' + (x.hit ? '<span class="tag save">목표 도달</span>' : deltaTag(x.delta)) + '</span></a>';
+const emptyWish = () => '<div class="empty panel">' + ic('bag') + '<b>사고 싶은 상품을 넣어 보세요</b><span>쇼핑몰에서 본 가격을 넣어 두면 내 카드 기준으로 비교하고, 가격 기록도 쌓여요.</span><button class="btn primary" data-act="newcalc">가격 넣기</button></div>';
+
+// ───────── 화면: 결제 전 계산 ─────────
+function calcOut() {
+  const c = S.c, p = c.pid && prod(c.pid);
+  if (!S.mine.length) return '<div class="empty panel">' + ic('card') + '<b>내 카드가 없어요</b><span>가진 카드를 고르면 어떤 카드가 이득인지 계산해요.</span><button class="btn primary" data-act="go" data-arg="pick">카드 고르기</button></div>';
+  if (!c.base) return '<div class="hint panel pad"><b>이렇게 써요</b><ol><li>쇼핑몰을 고르고 결제창에 보이는 가격을 넣어요.</li><li>가장 이득인 카드와 이유를 확인해요.</li><li>그 카드로 결제했으면 기록을 남겨요. 실적과 남은 할인 한도가 저절로 바뀌어요.</li></ol></div>';
+  const o = { s: c.s, base: c.base, coupon: c.coupon, ship: c.ship }, opts = cardOptions(o, S.mine), top = opts[0], cur = opts.find((x) => x.card === c.pick) || (top.amt ? top : null), pp = perfPick(opts);
+  const box = cur ? '<div class="luxe"><div class="row between"><span class="eyebrow">' + (cur.card === top.card && cur.amt ? '가장 이득인 카드' : '고른 카드') + '</span>' + mcard(cur.card, 'md') + '</div><div class="serif pickname">' + esc(cur.card) + '</div><div class="gold">' + (cur.amt ? (cur.rule.type === 'point' ? '적립 ' : '할인 ') + fmt(cur.amt) + '원' : esc(cur.why || '할인 없음')) + '</div>' +
+      receipt({ ...o, best: cur.amt ? cur : null, final: cur.final }) + '</div><button class="btn primary big" data-act="paid" data-arg="' + esc(cur.card) + '">' + ic('check', 'sm') + '이 카드로 결제했어요</button>'
+    : '<div class="banner">' + SNAME[c.s] + '에서 할인되는 내 카드가 없어요. 실적을 채울 카드를 아래에서 골라 보세요.</div>';
+  const perf = pp && (!cur || pp.card !== cur.card) ? '<div class="banner row wrap"><span class="grow"><b>' + esc(pp.card) + '</b>로 내면 ' + (pp.extra ? fmt(pp.extra) + '원 덜 아끼지만, ' : '') + '이번 달 실적이 채워져요.</span><button class="btn" data-act="cpick" data-arg="' + esc(pp.card) + '">이 카드로 보기</button></div>' : pp ? '<div class="banner">이 결제로 <b>' + esc(pp.card) + '</b> 이번 달 실적도 채워져요.</div>' : '';
+  const own = p ? '<button class="btn grow" data-act="saveprice">' + esc(SNAME[c.s]) + ' 가격 저장</button>' : '<button class="btn grow" data-act="saveprice">관심상품에 저장</button>';
+  return box + perf + '<div class="row wrap">' + own + '</div>' +
+    '<section class="sec"><h2 class="h2">내 카드 전체 비교</h2><div class="panel list opts">' + opts.map((x) => '<button class="opt" data-act="cpick" data-arg="' + esc(x.card) + '" aria-pressed="' + (!!cur && x.card === cur.card) + '">' + mcard(x.card, 'xs') + '<span class="grow"><span class="nm">' + esc(x.card) + (CARD[x.card].edited ? '' : ' ' + EX) + '</span><span class="via-line">' + (x.amt ? ruleVal(x.rule) + ' ' + KIND[x.rule.type] + (x.check ? ' · 실적 확인 필요' : '') + (x.capped ? ' · 남은 한도만큼' : '') : x.why) + '</span></span><b class="mono ' + (x.amt ? 'save-t' : 'cap') + '">' + (x.amt ? '−' + fmt(x.amt) : '0') + '</b></button>').join('') + '</div><span class="cap">한 번 결제에 카드 한 장을 쓰는 것으로 계산해요. ‘예시’ 카드는 내 카드에서 실제 혜택으로 고칠 수 있어요.</span></section>';
+}
+// 키보드가 화면을 가려도 답이 보이게, 가격 칸 바로 아래에 한 줄로 보여줘요
+function calcMini() {
+  const c = S.c, x = c.base && S.mine.length ? cardOptions({ s: c.s, base: c.base, coupon: c.coupon, ship: c.ship }, S.mine)[0] : null;
+  return !x ? '' : x.amt ? mcard(x.card, 'xs') + '<span class="grow"><b>' + esc(x.card) + '</b> −' + fmt(x.amt) + '원</span><b class="mono save-t">' + fmt(x.final) + '원</b>' : '<span class="grow">할인되는 내 카드가 없어요</span><b class="mono">' + fmt(x.final) + '원</b>';
+}
+function viewCalc() {
+  const c = S.c, p = c.pid && prod(c.pid), more = c.more || c.coupon || c.ship || (!p && c.name);
+  return main(brandRow() + '<h1 class="title tight">결제 전 계산</h1>' +
+    (p ? '<div class="banner row"><span class="grow"><b>' + esc(p.name) + '</b> 가격을 넣어요.</span><button class="link" data-act="newcalc">새로 시작</button></div>' : c.link ? '<div class="banner"><b>' + SNAME[c.s] + '</b> 링크를 저장했어요. 화면에 보이는 가격을 넣어 주세요.</div>' : '') +
+    '<section class="sec"><div class="stores" role="group" aria-label="쇼핑몰">' + Object.keys(SSHORT).map((k) => '<button data-act="cstore" data-arg="' + k + '" aria-pressed="' + (c.s === k) + '">' + SSHORT[k] + '</button>').join('') + '</div>' +
+      field('cbase', 'cbase', '상품 가격', nf(c.base), { big: true, enter: true }) + '<div class="mini-ans" id="calc-mini" role="status">' + calcMini() + '</div>' +
+      (more ? '<div class="two">' + field('ccoupon', 'ccoupon', '쿠폰 할인', nf(c.coupon)) + field('cship', 'cship', '배송비', nf(c.ship)) + '</div>' + (p ? '' : field('cname', 'cname', '상품 이름', c.name, { mode: 'text', unit: '', ph: '관심상품에 저장할 때 써요', max: 60 }))
+        : '<button class="link start" data-act="cmore">쿠폰 · 배송비 · 상품 이름 넣기</button>') + '</section>' +
+    '<div id="calc-out" class="calc-out">' + calcOut() + '</div>') + tabbar('calc');
 }
 
-// ───────── 화면: 상품(검색 결과) ─────────
-function chart(p, h) {
-  const n = S.period, vals = h.slice(-n), W = 340, H = 150, pad = 8;
-  const mn = Math.min(...vals), mx = Math.max(...vals), d = mx - mn || 1;
-  const X = (i) => pad + (i / (n - 1)) * (W - pad * 2), Y = (v) => pad + 10 + (1 - (v - mn) / d) * (H - pad * 2 - 20);
-  const line = vals.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
-  const area = line + ' L' + X(n - 1) + ' ' + H + ' L' + X(0) + ' ' + H + ' Z';
-  const tgt = S.targets[p.id];
-  const tgtY = tgt && tgt >= mn - d * 0.3 && tgt <= mx ? Y(Math.max(tgt, mn)) : null;
-  const iMin = vals.indexOf(mn), hv = S.hover;
-  let tip = '';
-  if (hv != null) {
-    const daysAgo = n - 1 - hv;
-    tip = '<line x1="' + X(hv) + '" x2="' + X(hv) + '" y1="0" y2="' + H + '" stroke="var(--line-strong)"/><circle cx="' + X(hv) + '" cy="' + Y(vals[hv]) + '" r="4.5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>';
-    var tipHtml = '<div class="tip" style="left:' + ((X(hv) / W) * 100).toFixed(1) + '%"><span class="mono">' + fmt(vals[hv]) + '원</span> · ' + (daysAgo ? daysAgo + '일 전' : '오늘') + '</div>';
-  }
-  return '<div class="chart" id="chart" data-n="' + n + '">' + (tipHtml || '') +
-    '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="최근 ' + n + '일 최저 실결제가: 최저 ' + fmt(mn) + '원, 최고 ' + fmt(mx) + '원, 오늘 ' + fmt(vals[n - 1]) + '원">' +
-    '<path d="' + area + '" fill="var(--save)" fill-opacity=".08"/>' +
-    (tgtY != null ? '<line x1="0" x2="' + W + '" y1="' + tgtY + '" y2="' + tgtY + '" stroke="var(--mute)" stroke-dasharray="3 4"/><text x="' + (W - 2) + '" y="' + (tgtY - 5) + '" text-anchor="end" font-size="10" fill="var(--sub)" font-family="var(--sans)">목표 ' + fmt(tgt) + '</text>' : '') +
-    '<path d="' + line + '" fill="none" stroke="var(--save)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
-    '<circle cx="' + X(iMin) + '" cy="' + Y(mn) + '" r="3.5" fill="var(--surface)" stroke="var(--save)" stroke-width="2"/>' +
-    '<circle cx="' + X(n - 1) + '" cy="' + Y(vals[n - 1]) + '" r="4.5" fill="var(--save)" stroke="var(--surface)" stroke-width="2"/>' + tip +
-    '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent" data-chart="1"/></svg>' +
-    '<div class="axis"><span>' + (n >= 365 ? '1년 전' : n + '일 전') + '</span><span>최저 <b class="mono">' + fmt(mn) + '</b></span><span>오늘</span></div></div>';
+// ───────── 화면: 상품 ─────────
+function chart(p, log) {
+  const n = p.own ? log.v.length : Math.min(S.period, log.v.length), off = log.v.length - n, vals = log.v.slice(-n), W = 340, H = 150, pad = 8;
+  if (n < 2) return '<div class="empty" style="padding:1rem 0">가격을 다시 넣을 때마다 그래프가 그려져요.</div>';
+  const mn = Math.min(...vals), mx = Math.max(...vals), d = mx - mn || 1, X = (i) => pad + (i / (n - 1)) * (W - pad * 2), Y = (v) => pad + 10 + (1 - (v - mn) / d) * (H - pad * 2 - 20);
+  const line = vals.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' '), tgt = S.targets[p.id], tgtY = tgt && tgt >= mn && tgt <= mx ? Y(tgt) : null, iMin = vals.indexOf(mn), hv = S.hover != null && S.hover < n ? S.hover : null;
+  return '<div class="chart" id="chart" data-n="' + n + '">' + (hv != null ? '<div class="tip" style="left:' + Math.max(18, Math.min(82, (X(hv) / W) * 100)).toFixed(1) + '%"><span class="mono">' + fmt(vals[hv]) + '원</span> · ' + log.lab(off + hv) + '</div>' : '') +
+    '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="가격 기록: 최저 ' + fmt(mn) + '원, 최고 ' + fmt(mx) + '원, 마지막 ' + fmt(vals[n - 1]) + '원"><path d="' + line + ' L' + X(n - 1) + ' ' + H + ' L' + X(0) + ' ' + H + ' Z" fill="var(--save)" fill-opacity=".08"/>' +
+    (tgtY != null ? '<line x1="0" x2="' + W + '" y1="' + tgtY + '" y2="' + tgtY + '" stroke="var(--mute)" stroke-dasharray="3 4"/><text x="' + (W - 2) + '" y="' + (tgtY - 5) + '" text-anchor="end" font-size="11" fill="var(--sub)" font-family="var(--sans)">목표 ' + fmt(tgt) + '</text>' : '') +
+    '<path d="' + line + '" fill="none" stroke="var(--save)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="' + X(iMin) + '" cy="' + Y(mn) + '" r="3.5" fill="var(--surface)" stroke="var(--save)" stroke-width="2"/><circle cx="' + X(n - 1) + '" cy="' + Y(vals[n - 1]) + '" r="4.5" fill="var(--save)" stroke="var(--surface)" stroke-width="2"/>' +
+    (hv != null ? '<line x1="' + X(hv) + '" x2="' + X(hv) + '" y1="0" y2="' + H + '" stroke="var(--line-strong)"/><circle cx="' + X(hv) + '" cy="' + Y(vals[hv]) + '" r="4.5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>' : '') +
+    '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/></svg><div class="axis"><span>' + log.lab(off) + '</span><span>최저 <b class="mono">' + fmt(mn) + '</b></span><span>' + log.lab(off + n - 1) + '</span></div></div>';
 }
-function receipt(o, p) {
-  const lines = [];
-  lines.push('<div class="rline"><span>판매가 · ' + STORES[o.s] + '</span><span class="mono">' + fmt(o.base) + '</span></div>');
-  lines.push(o.couponAvail ? (S.t.coupon ? '<div class="rline off"><span>쿠폰</span><span class="mono">− ' + fmt(o.coupon) + '</span></div>' : '<div class="rline na"><span>쿠폰 (제외함)</span><span class="mono">' + fmt(o.couponAvail) + '</span></div>') : '<div class="rline na"><span>쿠폰</span><span>없음</span></div>');
-  lines.push(o.best ? '<div class="rline off"><span>' + dot(o.best.card) + ' ' + esc(o.best.card) + ' ' + { instant: '즉시할인', bill: '청구할인', point: '적립' }[o.best.rule.type] + (condText(o.best) ? '<small class="cond">' + condText(o.best) + '</small>' : '') + '</span><span class="mono">− ' + fmt(o.best.amt) + '</span></div>' : '<div class="rline na"><span>카드·페이 혜택</span><span>내 카드 해당 없음</span></div>');
-  (o.skipped || []).forEach((x) => lines.push('<div class="rline na"><span>' + esc(x.name) + ' · ' + x.why + '</span><span></span></div>'));
-  lines.push('<div class="rline' + (o.ship ? '' : ' na') + '"><span>배송비</span><span class="mono">' + (o.ship ? '+ ' + fmt(o.ship) : '무료') + '</span></div>');
-  return '<div class="receipt">' + lines.join('') + '<div class="rtotal"><span>실결제가</span><span class="mono">' + fmt(o.final) + '원</span></div></div>';
-}
+const buyUrl = (o, p) => o.url || shopUrl(o.s, p.name);
 function viewProduct() {
-  const p = PROD[S.pid];
-  if (!p) return viewNotFound();
-  const r = ranking(p, S.mine, S.t), b = r[0];
-  const h = priceHistory(p, ranking(p, S.mine, ALL_ON)[0].final);
-  const save = b.base + b.ship - b.final;
-  const chip = (k, label) => '<button class="chip" data-act="toggle" data-arg="' + k + '" aria-pressed="' + S.t[k] + '">' + (S.t[k] ? ic('check', 'sm') : '') + label + '</button>';
-  const periods = [[30, '1개월'], [90, '3개월'], [180, '6개월'], [365, '1년']];
-  return '<main class="screen">' +
-    topbar('', '<button class="icon-btn" aria-label="관심상품" data-act="tab" data-arg="wish">' + ic('heart') + '</button>') +
-    '<section class="row" style="align-items:flex-start;gap:1rem"><span class="thumb lg">' + ic(p.icon) + '</span><div class="grow"><div class="eyebrow">' + esc(p.cat) + ' · ' + p.offers.length + '곳 비교</div><h1 class="title" style="font-size:1.375rem">' + esc(p.name) + '</h1></div></section>' +
-    '<section class="sec"><div class="chips">' + chip('coupon', '쿠폰') + chip('card', '카드할인') + chip('point', '적립') + '</div>' +
-      '<div class="mine-line">' + (S.mine.length ? S.mine.map((n) => '<span>' + dot(n) + esc(n) + '</span>').join('') : '<span>등록한 카드 없음</span>') + '<button class="link" data-act="go" data-arg="cards">변경</button></div></section>' +
-    (S.fromStore ? (() => { const lo = r.find((o) => o.s === S.fromStore);
-      return '<div class="banner" role="status">붙여넣은 <b>' + STORES[S.fromStore] + '</b> 링크 · ' + (!lo ? '이 상품의 ' + STORES[S.fromStore] + ' 가격 정보가 없어요(예시 데이터).' : lo.s === b.s ? '여기가 내 카드로 가장 싸요.' : '내 카드로 ' + fmt(lo.final) + '원인데, <b>' + STORES[b.s] + '에서 ' + fmt(lo.final - b.final) + '원 더 싸요.</b>') + '</div>'; })() : '') +
-    '<section class="sec" aria-label="가장 싼 조합"><div class="luxe">' +
-      '<div class="row" style="justify-content:space-between"><span class="eyebrow">내 카드 최저</span>' + (b.best ? '<span class="mcard" style="width:2.25rem;height:1.4rem;display:inline-block;' + cv(b.best.card) + '"></span>' : '') + '</div>' +
-      '<div class="mono serif" style="font-size:2.75rem;line-height:1.05;letter-spacing:-.02em">' + fmt(b.final) + '<span style="font-size:1.125rem;margin-left:.1875rem">원</span></div>' +
-      '<div class="sub">' + STORES[b.s] + (b.best ? ' · ' + esc(b.best.card) : '') + ' · 예시 데이터</div>' +
-      (save > 0 ? '<div class="gold">판매가보다 ' + fmt(save) + '원 싸요</div>' : '') +
-      receipt(b, p) +
-    '</div><div class="cta2"><button class="btn pill" data-act="goal" data-arg="' + p.id + '">' + ic('bell', 'sm') + '가격 알림</button><a class="btn primary pill" href="' + shopUrl(b.s, p.name) + '" target="_blank" rel="noopener">' + STORES[b.s] + '에서 보기 ↗</a></div>' +
-      '<span class="cap">실제 가격을 연결하기 전이라 ' + STORES[b.s] + ' 검색 결과로 이동해요.</span>' +
-      (() => { const x = recommend([p.id])[0]; return x ? '<div class="rec panel" style="padding:.75rem 1rem"><span class="sw mcard" style="' + cv(x.c.n) + '"></span><span class="grow" style="font-size:.875rem"><b style="font-weight:600">' + esc(x.c.n) + '</b>가 있으면 이 상품을 <b class="save-t">' + fmt(x.gain) + '원</b> 더 싸게 살 수 있어요 <span class="cap">(예시 혜택 기준 추정)</span></span><button class="btn" data-act="addcard" data-arg="' + esc(x.c.n) + '">있어요 · 추가</button></div>' : ''; })() +
-    '</section>' +
-    '<section class="sec"><div class="sec-head"><h2 class="h2">구매처 순위</h2><span class="cap">눌러서 계산 보기</span></div><div class="rank list hair">' +
-      r.map((o, i) => '<div><button class="rank-row' + (i === 0 ? ' first' : '') + '" data-act="open" data-arg="' + o.s + '" aria-expanded="' + (S.open === o.s) + '"><span class="rank-no">' + (i + 1) + '</span><span class="grow"><span class="row" style="justify-content:space-between;align-items:baseline;gap:.5rem"><span class="store">' + STORES[o.s] + '</span><b class="mono" style="font-size:1rem;white-space:nowrap">' + fmt(o.final) + '</b></span>' +
-        '<span class="row" style="justify-content:space-between;align-items:baseline;gap:.5rem"><span class="via-line">' + (o.best ? dot(o.best.card) + esc(o.best.card) + ' −' + fmt(o.best.amt) : '카드 혜택 없음') + (o.coupon ? ' · 쿠폰 −' + fmt(o.coupon) : '') + '</span>' + (o.final < o.base ? '<s class="mono" style="font-size:.75rem;color:var(--mute);white-space:nowrap">' + fmt(o.base) + '</s>' : '') + '</span></span><span class="chev">' + ic('right', 'sm') + '</span></button>' +
-        (S.open === o.s ? '<div class="rank-detail">' + receipt(o, p) + '</div>' : '') + '</div>').join('') + '</div></section>' +
-    '<section class="sec"><div class="sec-head"><h2 class="h2">최저 실결제가 추이</h2><span class="cap">1년 최저 ' + fmt(Math.min(...h)) + '원</span></div>' +
-      '<div class="seg" role="group" aria-label="기간">' + periods.map(([d, l]) => '<button data-act="period" data-arg="' + d + '" aria-pressed="' + (S.period === d) + '">' + l + '</button>').join('') + '</div>' +
-      '<div class="panel pad" id="chart-wrap">' + chart(p, h) + '</div></section>' +
-    '</main>';
+  const p = prod(S.pid); if (!p) return viewResults();
+  const r = ranking(p, S.mine, S.t), b = r[0], st = prodStats(p), saveAmt = b.base + b.ship - b.final, tgt = S.targets[p.id], inList = p.own || !S.hidden.includes(p.id), pp = perfPick(cardOptions(b, S.mine, S.t));
+  const chip = (k, l) => '<button class="chip" data-act="toggle" data-arg="' + k + '" aria-pressed="' + S.t[k] + '">' + (S.t[k] ? ic('check', 'sm') : '') + l + '</button>';
+  const rec = p.own ? null : recommend([p])[0];
+  return main(topbar('', p.own ? '' : '<button class="icon-btn heart" aria-label="관심상품" aria-pressed="' + inList + '" data-act="heart" data-arg="' + p.id + '">' + ic('heart') + '</button>') +
+    '<section class="row" style="align-items:flex-start;gap:1rem"><span class="thumb lg">' + ic(p.icon) + '</span><div class="grow"><div class="cap">' + (p.own ? '내가 넣은 가격 · ' : '예시 데이터 · ') + p.offers.length + '곳 비교</div><h1 class="title" style="font-size:1.375rem">' + esc(p.name) + '</h1></div></section>' +
+    (S.fromStore ? (() => { const lo = r.find((o) => o.s === S.fromStore); return '<div class="banner">붙여넣은 <b>' + STORES[S.fromStore] + '</b> 링크 · ' + (!lo ? '이 상품의 ' + STORES[S.fromStore] + ' 가격은 없어요.' : lo.s === b.s ? '여기가 내 카드로 가장 싸요.' : '내 카드로 ' + fmt(lo.final) + '원인데, <b>' + SNAME[b.s] + '에서 ' + fmt(lo.final - b.final) + '원 더 싸요.</b>') + '</div>'; })() : '') +
+    '<section class="sec" aria-label="가장 싼 조합"><div class="luxe"><div class="row between"><span class="eyebrow">내 카드 최저</span>' + (b.best ? mcard(b.best.card, 'md') : '') + '</div><div class="mono serif bigp">' + fmt(b.final) + '<span>원</span></div><div class="sub">' + SNAME[b.s] + (b.best ? ' · ' + esc(b.best.card) : '') + (p.own ? ' · ' + dayText(b.at) + ' 가격' : '') + '</div>' + (saveAmt > 0 ? '<div class="gold">그냥 살 때보다 ' + fmt(saveAmt) + '원 이득</div>' : '') + receipt(b) + '</div>' +
+      '<div class="cta2"><button class="btn" data-act="goal" data-arg="' + p.id + '">' + ic('target', 'sm') + (tgt ? '목표가 ' + fmt(tgt) : '목표가 정하기') + '</button><a class="btn primary" href="' + esc(buyUrl(b, p)) + '" target="_blank" rel="noopener">' + SNAME[b.s] + '에서 보기 ↗</a></div>' +
+      '<button class="btn wide" data-act="tocalc" data-arg="' + b.s + '">' + ic('calc', 'sm') + '이 가격으로 카드 비교 · 결제 기록</button>' +
+      (pp && !pp.same ? '<div class="banner"><b>' + esc(pp.card) + '</b>로 내면 ' + (pp.extra ? fmt(pp.extra) + '원 덜 아끼지만, ' : '') + '이번 달 실적이 채워져요.</div>' : '') +
+      (p.own || b.url ? '' : '<span class="cap">예시 상품이라 ' + SNAME[b.s] + ' 검색 결과로 이동해요.</span>') + '</section>' +
+    '<section class="sec"><div class="sec-head"><h2 class="h2">쇼핑몰 순위</h2><span class="cap">누르면 계산 내역이 보여요</span></div><div class="chips">' + chip('coupon', '쿠폰') + chip('card', '카드할인') + chip('point', '적립') + '</div><div class="rank list hair">' +
+      r.map((o, i) => '<div><button class="rank-row" data-act="open" data-arg="' + o.s + '" aria-expanded="' + (S.open === o.s) + '"><span class="rank-no">' + (i + 1) + '</span><span class="grow"><span class="store">' + SNAME[o.s] + '</span><span class="via-line">' + (o.best ? dot(o.best.card) + esc(o.best.card) + ' −' + fmt(o.best.amt) : '카드 혜택 없음') + (o.coupon ? ' · 쿠폰 −' + fmt(o.coupon) : '') + '</span></span><span class="pr"><b class="mono">' + fmt(o.final) + '</b>' + (o.final < o.base ? '<s class="mono">' + fmt(o.base) + '</s>' : '') + '</span><span class="chev">' + ic('right', 'sm') + '</span></button>' +
+        (S.open === o.s ? '<div class="rank-detail">' + receipt(o) + '<div class="row wrap">' + (p.own ? '<button class="btn grow" data-act="editprice" data-arg="' + o.s + '">가격 고치기</button><button class="btn grow" data-act="delprice" data-arg="' + o.s + '">이 가격 지우기</button>' : '') + '<a class="btn grow" href="' + esc(buyUrl(o, p)) + '" target="_blank" rel="noopener">보러 가기 ↗</a></div></div>' : '') + '</div>').join('') + '</div>' +
+      (p.own && p.offers.length < Object.keys(SSHORT).length ? '<button class="btn wide" data-act="addprice">' + ic('plus', 'sm') + '다른 쇼핑몰 가격 넣기</button>' : '') + '</section>' +
+    '<section class="sec"><div class="sec-head"><h2 class="h2">가격 기록' + (p.own ? '' : ' ' + EX) + '</h2><span class="cap">최저 ' + fmt(st.low) + '원</span></div>' + (p.own ? '' : segs('period', S.period, [[30, '1개월'], [90, '3개월'], [180, '6개월'], [365, '1년']], '기간')) + '<div class="panel pad" id="chart-wrap">' + chart(p, st.log) + '</div></section>' +
+    (rec ? '<div class="rec panel" style="padding:.75rem 1rem">' + mcard(rec.c.n, 'sm') + '<span class="grow" style="font-size:.875rem"><b>' + esc(rec.c.n) + '</b>가 있으면 <b class="save-t">' + fmt(rec.gain) + '원</b> 더 싸요 <span class="cap">(예시 혜택 기준)</span></span><button class="btn" data-act="addcard" data-arg="' + esc(rec.c.n) + '">있어요 · 추가</button></div>' : '') +
+    (p.own ? '<button class="btn ghost" data-act="delprod" data-arg="' + p.id + '">' + ic('trash', 'sm') + '이 상품 지우기</button>' : ''));
 }
-function viewNotFound() {
-  if (S.link) return '<main class="screen">' + topbar('링크 검색') +
-    '<div class="empty">' + ic('search') + '<b style="color:var(--text);font-size:1.0625rem">' + (S.link.store ? STORES[S.link.store] + ' 링크를 알아봤어요' : '쇼핑몰 링크예요') + '</b><span>실제 쇼핑몰과 연결하면 상품을 바로 알아내요. 시안에서는 어떤 상품인지 골라 주세요.</span>' + (S.link.store ? '' : '<span class="cap">' + esc(S.link.host) + '은(는) 아직 비교하지 않는 곳이에요.</span>') + '</div>' +
-    '<div class="chips" style="justify-content:center">' + PRODUCTS.map((p) => '<button class="chip" data-act="linkpick" data-arg="' + p.id + '">' + esc(p.name) + '</button>').join('') + '</div></main>';
-  return '<main class="screen">' + topbar('검색 결과') +
-    '<div class="empty" style="padding-bottom:0">' + ic('search') + '<b style="color:var(--text);font-size:1.0625rem">"' + esc(S.notFound) + '"은(는) 아직 비교할 수 없어요</b><span>실제 가격을 연결하기 전이라, 쇼핑몰에서 바로 찾아볼 수 있게 이어 드려요.</span></div>' +
-    '<section class="sec"><h2 class="h2">쇼핑몰에서 찾아보기</h2><div class="chips">' + Object.keys(STORES).map((st) => '<a class="chip" href="' + shopUrl(st, S.notFound) + '" target="_blank" rel="noopener">' + STORES[st] + ' ↗</a>').join('') + '</div></section>' +
-    '<section class="sec"><h2 class="h2">지금 비교할 수 있는 상품</h2><div class="chips">' + PRODUCTS.map((p) => '<button class="chip" data-act="product" data-arg="' + p.id + '">' + esc(p.name) + '</button>').join('') + '</div></section></main>';
+function viewResults() {
+  if (S.hits.length) return main(topbar('"' + esc(S.q) + '" 검색 결과') + '<div class="list hair">' + S.hits.map((id) => prod(id)).filter(Boolean).map((p) => prodRow(prodStats(p))).join('') + '</div>');
+  return main(topbar('검색 결과') +
+    '<div class="empty panel">' + ic('search') + '<b>"' + esc(S.notFound) + '" 가격은 아직 없어요</b><span>쇼핑몰에서 본 가격을 넣으면 내 카드 기준으로 바로 비교해 드려요.</span><button class="btn primary" data-act="calcname">이 상품 가격 넣기</button></div>' +
+    '<section class="sec"><h2 class="h2">쇼핑몰에서 가격 보기</h2><div class="chips">' + Object.keys(STORES).map((s) => '<a class="chip" href="' + esc(shopUrl(s, S.notFound)) + '" target="_blank" rel="noopener">' + STORES[s] + ' ↗</a>').join('') + '</div></section>');
 }
 
-// ───────── 화면: 목표가 알림 ─────────
+// ───────── 화면: 목표가 ─────────
 function viewGoal() {
-  const p = PROD[S.pid], st = prodStats(p), cur = st.b.final;
-  const v = S.draft || S.targets[p.id] || Math.round((cur * 0.97) / 1000) * 1000;
-  const lo = Math.min(st.yearLow, v) * 0.97, hi = Math.max(st.yearHigh, cur) * 1.01, pos = (x) => Math.max(0, Math.min(100, ((x - lo) / (hi - lo)) * 100));
-  const diff = cur - v;
-  const quick = [['지금보다 −2%', Math.round((cur * 0.98) / 1000) * 1000], ['−5%', Math.round((cur * 0.95) / 1000) * 1000], ['1년 최저가', st.yearLow]];
-  const basis = [['final', '내 카드 실결제가'], ['nocard', '카드 없이'], ['base', '판매가']];
-  return '<main class="screen">' + topbar('가격 알림 설정') +
+  const p = prod(S.pid); if (!p) return viewWish();
+  const st = prodStats(p), cur = st.b.final, unit = cur < 20000 ? 100 : 1000, rd = (x) => Math.max(unit, Math.round(x / unit) * unit), v = S.draft || S.targets[p.id] || rd(cur * 0.95);
+  const lo = rd(Math.min(st.low, cur, v) * 0.8), hi = rd(Math.max(st.high, cur, v) * 1.02), diff = cur - v, days = p.own ? 0 : st.h.filter((x) => x <= v).length;
+  const quick = [['−3%', rd(cur * 0.97)], ['−5%', rd(cur * 0.95)], ['−10%', rd(cur * 0.9)], ...(st.low < cur ? [['지난 최저가', st.low]] : [])];
+  return main(topbar('목표가 정하기') +
     '<section class="panel pad row"><span class="thumb">' + ic(p.icon) + '</span><span class="grow"><b style="display:block">' + esc(p.name) + '</b><span class="cap">지금 내 카드 최저 <b class="mono" style="color:var(--text)">' + fmt(cur) + '원</b></span></span></section>' +
-    '<section class="sec"><h2 class="h2">어떤 가격을 볼까요?</h2><div class="seg" role="group">' + basis.map(([k, l]) => '<button data-act="basis" data-arg="' + k + '" aria-pressed="' + (S.basis === k) + '">' + l + '</button>').join('') + '</div>' +
-      '<p class="cap" style="margin:0">' + (S.basis === 'final' ? '등록한 카드·페이 혜택과 쿠폰까지 반영한 가격이 목표가 이하가 되면 알려드려요.' : S.basis === 'nocard' ? '쿠폰만 반영한 가격으로 알려드려요.' : '쇼핑몰 표시 가격으로 알려드려요.') + '</p></section>' +
-    '<section class="sec"><h2 class="h2">목표가</h2><div class="stepper"><button class="btn" style="width:3rem;height:3rem;padding:0" data-act="step" data-arg="-1000" aria-label="1,000원 내리기">' + ic('minus') + '</button>' +
-      '<div class="val"><b class="mono serif">' + fmt(v) + '<span style="font-size:1rem">원</span></b><span class="cap">' + (diff > 0 ? '지금보다 ' + fmt(diff) + '원 낮게' : '지금 가격 이상이에요') + '</span></div>' +
-      '<button class="btn" style="width:3rem;height:3rem;padding:0" data-act="step" data-arg="1000" aria-label="1,000원 올리기">' + ic('plus') + '</button></div>' +
-      '<label for="tg" class="sr">목표가 조절</label><input id="tg" type="range" min="' + Math.round(lo / 1000) * 1000 + '" max="' + Math.round(hi / 1000) * 1000 + '" step="1000" value="' + v + '" data-input="target">' +
+    '<section class="sec"><div class="stepper"><button class="btn sq" data-act="step" data-arg="' + -unit + '" aria-label="' + unit + '원 내리기">' + ic('minus') + '</button><div class="val"><b class="mono serif">' + fmt(v) + '<span style="font-size:1rem">원</span></b><span class="cap">' + (diff > 0 ? '지금보다 ' + fmt(diff) + '원 낮아요' : '지금 가격이면 이미 도달이에요') + '</span></div><button class="btn sq" data-act="step" data-arg="' + unit + '" aria-label="' + unit + '원 올리기">' + ic('plus') + '</button></div>' +
+      '<label for="tg" class="sr">목표가 조절</label><input id="tg" type="range" min="' + lo + '" max="' + hi + '" step="' + unit + '" value="' + v + '" data-input="target"><div class="axis"><span class="mono">' + fmt(lo) + '</span><span class="mono">' + fmt(hi) + '</span></div>' +
       '<div class="chips">' + quick.map(([l, x]) => '<button class="chip" data-act="setdraft" data-arg="' + x + '" aria-pressed="' + (x === v) + '">' + l + '</button>').join('') + '</div></section>' +
-    '<section class="panel pad sec"><b style="font-size:.9375rem">최근 1년 가격 범위에서 보면</b><div class="range" aria-hidden="true"><div class="track"></div>' +
-      '<div class="mk" style="left:' + pos(v) + '%;background:var(--save)"></div><div class="ml save-t" style="left:' + pos(v) + '%">목표</div>' +
-      '<div class="mk" style="left:' + pos(cur) + '%;background:var(--ink)"></div><div class="ml" style="left:' + pos(cur) + '%;top:-.25rem">지금</div></div>' +
-      '<div class="axis"><span>최저 <b class="mono">' + fmt(st.yearLow) + '</b></span><span>최고 <b class="mono">' + fmt(st.yearHigh) + '</b></span></div>' +
-      '<p class="cap" style="margin:0">' + (v < st.yearLow ? '1년 동안 한 번도 없던 가격이라 오래 걸릴 수 있어요.' : '최근 1년 중 이 가격 이하였던 날이 ' + st.h.filter((x) => x <= v).length + '일 있었어요.') + '</p></section>' +
-    '</main><div class="cta-bar"><button class="btn primary big" data-act="savegoal">' + fmt(v) + '원 이하면 알려주세요</button></div>';
+    '<div class="banner">' + (p.own ? (st.h.length > 1 ? '지금까지 넣은 가격 중 최저는 <b>' + fmt(st.low) + '원</b>이에요.' : '가격을 다시 넣을 때 목표가에 닿았는지 확인해 드려요.') : days ? '예시 기록에서 이 가격 이하였던 날이 1년 중 <b>' + days + '일</b>이에요.' : '예시 기록에서는 1년 동안 없던 가격이에요.') + '</div>' +
+    '<p class="cap" style="margin:0">목표가에 닿으면 홈의 ‘지금 챙길 것’에 나와요. 앱을 닫아도 오는 푸시 알림은 실시간 가격을 연결한 뒤에 만들 수 있어요.</p>' +
+    (S.targets[p.id] ? '<button class="btn ghost" data-act="cleargoal">목표가 지우기</button>' : '')) + '<div class="cta-bar"><button class="btn primary big" data-act="savegoal">목표가 ' + fmt(v) + '원 저장</button></div>';
 }
 
 // ───────── 화면: 관심상품 ─────────
 function viewWish() {
-  const stats = PRODUCTS.map((p) => ({ p, ...prodStats(p) }));
-  const near = (x) => x.p.target && x.b.final <= x.p.target * 1.03;
-  const reached = (x) => x.p.target && x.b.final <= S.targets[x.p.id];
-  const f = { all: () => true, drop: (x) => x.delta < 0, near, off: (x) => !S.ruleOn[x.p.id] };
-  const counts = Object.fromEntries(Object.keys(f).map((k) => [k, stats.filter(f[k]).length]));
-  let list = stats.filter(f[S.wishFilter]);
-  list.sort(S.wishSort === 'drop' ? (a, b) => a.delta - b.delta : S.wishSort === 'cheap' ? (a, b) => a.b.final - b.b.final : (a, b) => a.p.name.localeCompare(b.p.name, 'ko'));
-  const fl = [['all', '전체'], ['drop', '가격 하락'], ['near', '목표가 근접'], ['off', '알림 꺼짐']];
-  return '<main class="screen">' +
-    brandRow() + '<h1 class="title" style="margin-top:-.75rem">관심상품 <span class="mono" style="color:var(--mute)">' + PRODUCTS.length + '</span></h1>' +
-    '<section class="row" style="gap:.5rem;align-items:stretch">' +
-      [['오늘 내려감', counts.drop + '개', 'save-t'], ['목표가 근접', counts.near + '개', ''], ['알림 켜짐', (PRODUCTS.length - counts.off) + '개', '']].map(([l, v, c]) => '<div class="panel grow" style="padding:.75rem .875rem"><div class="cap">' + l + '</div><div class="mono ' + c + '" style="font-size:1.375rem;font-weight:600">' + v + '</div></div>').join('') + '</section>' +
-    '<section class="sec"><div class="chips">' + fl.map(([k, l]) => '<button class="chip" data-act="wf" data-arg="' + k + '" aria-pressed="' + (S.wishFilter === k) + '">' + l + ' <span class="mono">' + counts[k] + '</span></button>').join('') + '</div>' +
-      '<div class="sec-head" style="align-items:center"><span class="cap">내 카드 기준 · 예시 데이터</span><label class="row" style="gap:.375rem;font-size:.875rem;color:var(--sub)">정렬<select data-input="sort" style="border:1px solid var(--line-strong);border-radius:.75rem;background:var(--surface);padding:0 .5rem">' +
-      [['drop', '많이 내린 순'], ['cheap', '싼 순'], ['name', '이름 순']].map(([k, l]) => '<option value="' + k + '"' + (S.wishSort === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' +
-      (list.length ? '<div class="list panel" style="padding:0 1rem">' + list.map((x) => {
-        const p = x.p, tgt = S.targets[p.id];
-        return '<div class="item wish-item" style="align-items:flex-start"><a href="#" class="row grow" style="text-decoration:none;color:inherit;align-items:flex-start" data-act="product" data-arg="' + p.id + '"><span class="thumb">' + ic(p.icon) + '</span><span class="grow"><span class="nm" style="display:block">' + esc(p.name) + '</span><span class="via-line">' + dot(x.b.best && x.b.best.card) + STORES[x.b.s] + (x.b.best ? ' + ' + esc(x.b.best.card) : '') + '</span>' +
-          '<span class="row" style="gap:.5rem;margin-top:.25rem;flex-wrap:wrap"><b class="mono" style="font-size:1.0625rem">' + fmt(x.b.final) + '원</b>' + deltaTag(x.delta) + (reached(x) ? '<span class="sticker" style="font-size:.6875rem">목표 도달</span>' : '') + '</span>' +
-          (tgt ? '<span class="cap">목표 <span class="mono">' + fmt(tgt) + '</span>원</span>' : '<span class="cap">목표가 없음</span>') + '</span></a>' +
-          '<span class="wish-side">' + spark(x.h.slice(-30), x.delta <= 0 ? 'var(--save)' : 'var(--up)') +
-          '<button class="switch" role="switch" aria-checked="' + !!S.ruleOn[p.id] + '" aria-label="' + esc(p.name) + ' 알림" data-act="rule" data-arg="' + p.id + '"></button></span></div>';
-      }).join('') + '</div>' : '<div class="empty">이 조건에 맞는 상품이 없어요.</div>') + '</section>' +
-    '</main>' + tabbar('wish');
+  const st = visible().map(prodStats), f = { all: () => true, own: (x) => x.p.own, drop: (x) => x.delta < 0, hit: (x) => x.hit };
+  const cnt = Object.fromEntries(Object.keys(f).map((k) => [k, st.filter(f[k]).length])), list = st.filter(f[S.wishFilter] || f.all);
+  list.sort(S.wishSort === 'drop' ? (a, b) => !!b.p.own - !!a.p.own || a.delta - b.delta : S.wishSort === 'cheap' ? (a, b) => a.b.final - b.b.final : (a, b) => a.p.name.localeCompare(b.p.name, 'ko'));
+  return main(brandRow() + '<h1 class="title tight">관심상품</h1>' + (!st.length ? emptyWish() :
+    '<div class="row wrap"><button class="btn primary grow" data-act="newcalc">' + ic('plus', 'sm') + '상품 넣기</button><button class="btn grow" data-act="opencart">' + ic('bag', 'sm') + '카드 나눠 쓰기</button></div>' +
+    '<section class="sec"><div class="chips">' + [['all', '전체'], ['own', '내가 넣은 것'], ['drop', '내려감'], ['hit', '목표 도달']].map(([k, l]) => '<button class="chip" data-act="wf" data-arg="' + k + '" aria-pressed="' + (S.wishFilter === k) + '">' + l + ' <span class="mono">' + cnt[k] + '</span></button>').join('') + '</div>' +
+      '<div class="sec-head" style="align-items:center"><span class="cap">내 카드로 실제로 드는 돈</span><label class="row sort">정렬<select data-input="sort">' + [['drop', '많이 내린 순'], ['cheap', '싼 순'], ['name', '이름 순']].map(([k, l]) => '<option value="' + k + '"' + (S.wishSort === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' +
+      (list.length ? '<div class="list hair">' + list.map((x) => '<div class="wish-item"><a href="#" class="item" data-act="product" data-arg="' + x.p.id + '"><span class="thumb">' + ic(x.p.icon) + '</span><span class="grow"><span class="nm">' + esc(x.p.name) + (x.p.own ? '' : ' ' + EX) + '</span><span class="via-line">' + dot(x.b.best && x.b.best.card) + SNAME[x.b.s] + (x.b.best ? ' · ' + esc(x.b.best.card) : '') + '</span><span class="row wrap" style="gap:.25rem .5rem"><b class="mono" style="font-size:1.0625rem">' + fmt(x.b.final) + '원</b>' + (x.hit ? '<span class="tag save">목표 도달</span>' : deltaTag(x.delta)) + '</span></span></a><button class="goal-btn" data-act="goal" data-arg="' + x.p.id + '" aria-label="' + esc(x.p.name) + ' 목표가">' + (spark(x.h.slice(-30), x.delta <= 0 ? 'var(--save)' : 'var(--up)') || ic('target', 'sm')) + '<span class="cap">' + (S.targets[x.p.id] ? '목표 <span class="mono">' + fmt(S.targets[x.p.id]) + '</span>' : '목표가 정하기') + '</span></button></div>').join('') + '</div>'
+        : '<div class="empty">이 조건에 맞는 상품이 없어요.</div>') + '</section>' +
+    (S.settings.sample !== false && st.some((x) => !x.p.own) ? '<div class="row between wrap"><span class="cap grow">‘예시’가 붙은 상품은 써 보기용이에요.</span><button class="link" data-act="sample">예시 모두 숨기기</button></div>' : ''))) + tabbar('wish');
+}
+// ───────── 화면: 함께 살 때 카드 나누기 ─────────
+function viewCart() {
+  const all = visible(), sel = S.cart.map(prod).filter((p) => p && all.includes(p)), r = sel.length > 1 ? splitPlan(sel, S.mine) : null;
+  return main(topbar('카드 나눠 쓰기') + '<p class="cap" style="margin:-.75rem 0 0">여러 개를 사면 한 카드에 할인이 몰려 월 한도가 먼저 끝나요. 한도를 나눠 쓰는 가장 싼 조합을 찾아 드려요.</p>' +
+    '<section class="sec"><div class="sec-head"><h2 class="h2">살 상품</h2><span class="cap">' + sel.length + '개 선택 · 최대 8개</span></div><div class="panel list">' + all.map((p) => { const on = S.cart.includes(p.id); return '<button class="check" role="checkbox" aria-checked="' + on + '" data-act="cartpick" data-arg="' + p.id + '"><span class="cb">' + (on ? ic('check', 'sm') : '') + '</span><span class="grow">' + esc(p.name) + (p.own ? '' : ' ' + EX) + '</span><span class="mono">' + fmt(ranking(p, S.mine)[0].final) + '</span></button>'; }).join('') + '</div></section>' +
+    (r ? '<section class="luxe"><span class="eyebrow">이렇게 나눠 결제하세요</span><div class="mono serif bigp">' + fmt(r.total) + '<span>원</span></div><div class="gold">' + (r.gain > 0 ? '따로 고를 때보다 ' + fmt(r.gain) + '원 더 아껴요' : '카드 한도가 겹치지 않아 각자 가장 싼 조합이에요') + '</div><div class="receipt">' +
+      r.rows.map((x) => '<div class="rline"><span>' + esc(x.p.name) + '<small class="cond">' + SNAME[x.s] + (x.card ? ' · <b>' + esc(x.card) + '</b> −' + fmt(x.amt) : ' · 카드 혜택 없음') + '</small></span><span class="mono">' + fmt(x.final) + '</span></div>').join('') + '<div class="rtotal"><span>카드 혜택으로 아끼는 돈</span><span class="mono">' + fmt(r.plain - r.total) + '원</span></div></div></section>' : '<div class="empty">두 개 이상 고르면 바로 계산해요.</div>'));
 }
 
-// ───────── 화면: 가격알림 ─────────
-function viewAlerts() {
-  const unread = INBOX.filter((m) => !S.read.has(m.id)).length;
-  const groups = [];
-  INBOX.forEach((m) => { let g = groups.find((x) => x.day === m.day); if (!g) groups.push((g = { day: m.day, items: [] })); g.items.push(m); });
-  const tab = (k, l) => '<button data-act="atab" data-arg="' + k + '" aria-pressed="' + (S.alertTab === k) + '">' + l + '</button>';
-  const rules = PRODUCTS.filter((p) => S.targets[p.id]);
-  return '<main class="screen">' +
-    brandRow(S.alertTab === 'inbox' && unread ? '<button class="btn ghost" data-act="readall">모두 읽음</button>' : '') + '<h1 class="title" style="margin-top:-.75rem">가격알림</h1>' +
-    '<div class="seg" role="group">' + tab('inbox', '받은 알림' + (unread ? ' ' + unread : '')) + tab('rules', '설정한 알림 ' + rules.length) + '</div>' +
-    (S.alertTab === 'inbox' ? '<p class="cap" style="margin:0">지금은 예시 알림이에요. 실제 가격을 연결하면 목표가에 닿을 때 진짜 알림을 보내요.</p>' + groups.map((g) => '<section class="sec" style="gap:.25rem"><h2 class="eyebrow" style="margin:0 0 .25rem">' + g.day + '</h2>' +
-      g.items.map((m) => { const un = !S.read.has(m.id); return '<button class="msg' + (un ? ' unread' : '') + '" data-act="msg" data-arg="' + m.id + '"><span class="mi' + (m.type === 'goal' ? ' goal' : '') + '">' + ic(TYPE_LABEL_ICON[m.type], 'sm') + '</span><span class="grow"><span class="row" style="justify-content:space-between"><span class="eyebrow">' + TYPE_LABEL[m.type] + '</span><span class="cap mono">' + m.time + '</span></span><b style="display:block;font-size:.9375rem;line-height:1.4;margin:.125rem 0">' + esc(m.title) + '</b><span class="cap">' + esc(m.body) + '</span></span>' + (un ? '<span class="dotu" aria-label="안 읽음"></span>' : '') + '</button>'; }).join('') + '</section>').join('')
-    : '<section class="panel" style="padding:0 1rem"><div class="list">' + rules.map((p) => { const st = prodStats(p); return '<div class="item"><a href="#" class="row grow" style="text-decoration:none;color:inherit" data-act="goal" data-arg="' + p.id + '"><span class="thumb">' + ic(p.icon) + '</span><span class="grow"><span class="nm" style="display:block">' + esc(p.name) + '</span><span class="cap">목표 <b class="mono" style="color:var(--text)">' + fmt(S.targets[p.id]) + '</b> · 지금 <span class="mono">' + fmt(st.b.final) + '</span></span></span></a><button class="switch" role="switch" aria-checked="' + !!S.ruleOn[p.id] + '" aria-label="' + esc(p.name) + ' 알림" data-act="rule" data-arg="' + p.id + '"></button></div>'; }).join('') + '</div></section><p class="cap" style="margin:0">알림 받을 카드 기준: ' + (S.mine.length ? S.mine.map(esc).join(' · ') : '없음') + '</p>') +
-    '</main>' + tabbar('alerts');
+// ───────── 화면: 내 카드 ─────────
+function viewCards() {
+  const m = S.mine, recs = recommend(visible()).slice(0, 2);
+  const cards = () => (m.length ? '<div class="wallet-list">' + m.map((n) => { const c = CARD[n], u = usageOf(n), lines = S.settings.perf === false ? [] : perfLines(n);
+      return '<button class="panel wcard" data-act="cardinfo" data-arg="' + esc(n) + '"><span class="row">' + mcard(n, 'sm') + '<span class="grow"><span class="nm">' + esc(n) + ' ' + (c.edited ? '<span class="tag save">내 혜택</span>' : EX) + '</span><span class="via-line">' + esc(cardPerk(c)) + '</span></span><span class="chev">' + ic('right', 'sm') + '</span></span>' + (lines.length ? '<span class="wlines">' + lines.join('') + '</span>' : '') +
+        (S.settings.perf !== false && c.req && u.last !== 'yes' ? '<span class="tag' + (u.last === 'no' ? ' up' : '') + '">' + (u.last === 'no' ? '지난달 실적 미달 · 할인 제외' : '지난달 실적 확인 필요') + '</span>' : '') + '</button>'; }).join('') + '</div>' : '<div class="empty panel">' + ic('card') + '<b>아직 고른 카드가 없어요</b><span>가진 카드만 고르면 돼요. 카드 번호는 받지 않아요.</span></div>') +
+    '<div class="row wrap"><button class="btn primary grow" data-act="go" data-arg="pick">카드 넣고 빼기</button><button class="btn grow" data-act="newcard">' + ic('plus', 'sm') + '카드 직접 만들기</button></div>' +
+    (recs.length ? '<section class="sec"><h2 class="h2">이 카드가 있다면</h2><div class="list hair">' + recs.map(({ c, gain }) => '<div class="rec">' + mcard(c.n, 'sm') + '<span class="grow"><span class="nm">' + esc(c.n) + '</span><span class="cap">관심상품을 다 살 때 <b class="save-t">' + fmt(gain) + '원</b> 더 아껴요</span></span><button class="btn" data-act="addcard" data-arg="' + esc(c.n) + '">있어요 · 추가</button></div>').join('') + '</div><span class="cap">예시 혜택으로 계산한 추정치예요. 카드사와 제휴하지 않았고, 발급을 권하지 않아요.</span></section>' : '');
+  const recsView = () => { const ym = S.recYm, sum = monthSum(ym), list = S.records.filter((r) => r.d.startsWith(ym)).slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0)), [y, mo] = ym.split('-');
+    return '<section class="luxe"><div class="row between"><button class="icon-btn" data-act="recym" data-arg="-1" aria-label="이전 달">' + ic('left') + '</button><span>' + y + '년 ' + +mo + '월</span><button class="icon-btn" data-act="recym" data-arg="1" aria-label="다음 달"' + (ym >= S.month ? ' disabled' : '') + '>' + ic('right') + '</button></div><div style="text-align:center"><div class="sub">카드로 아낀 돈</div><div class="mono serif bigp" style="margin:.375rem 0 .5rem">' + fmt(sum.got) + '<span>원</span></div><div class="sub">' + sum.n + '번 결제 · ' + fmt(sum.pay) + '원</div></div></section>' +
+      (list.length ? '<div class="list hair">' + list.map((r) => '<div class="recrow"><div class="row">' + mcard(r.card, 'xs') + '<span class="grow"><span class="nm">' + esc(r.name || SNAME[r.s] + ' 결제') + '</span><span class="via-line">' + dayText(r.d) + ' · ' + SNAME[r.s] + ' · ' + esc(r.card) + '</span></span><span class="pr"><b class="mono">' + fmt(r.pay) + '</b>' + (r.got ? '<span class="tag save">−' + fmt(r.got) + '</span>' : '') + '</span></div><div class="row between"><button class="chip" data-act="reccnt" data-arg="' + esc(r.id) + '" aria-pressed="' + r.cnt + '">' + (r.cnt ? ic('check', 'sm') : '') + '실적에 포함</button><button class="btn ghost" data-act="delrec" data-arg="' + esc(r.id) + '" aria-label="' + esc(r.name || SNAME[r.s]) + ' 기록 지우기">지우기</button></div></div>').join('') + '</div><span class="cap">할인받은 결제를 실적에서 빼는 카드가 많아요. 그런 결제는 ‘실적에 포함’을 꺼 주세요.</span>' : '<div class="empty panel">' + ic('calc') + '<b>이 달에는 기록이 없어요</b><span>계산 화면에서 ‘이 카드로 결제했어요’를 누르면 실적과 남은 한도가 저절로 바뀌어요.</span><button class="btn primary" data-act="newcalc">계산하러 가기</button></div>'); };
+  return main(brandRow() + '<h1 class="title tight">내 카드</h1>' + segs('ctab', S.cardTab, [['cards', '카드 ' + m.length + '장'], ['records', '결제 기록']], '보기') + (S.cardTab === 'records' ? recsView() : cards())) + tabbar('cards');
 }
-
-// ───────── 화면: 내 카드·페이 ─────────
 function cardGrid() {
-  const q = S.cardQ.trim().toLowerCase();
-  const list = CARDS.filter((c) => (S.cardKind === 'all' || c.k === S.cardKind) && (!q || c.n.toLowerCase().includes(q) || cardPerk(c).toLowerCase().includes(q)));
-  if (!list.length) return '<div class="empty">"' + esc(S.cardQ) + '"에 맞는 카드·페이가 없어요.</div>';
+  const q = S.cardQ.trim().toLowerCase(), list = Object.values(CARD).filter((c) => (S.cardKind === 'all' || c.k === S.cardKind) && (!q || c.n.toLowerCase().includes(q) || cardPerk(c).toLowerCase().includes(q)));
+  if (!list.length) return '<div class="empty">"' + esc(S.cardQ) + '"에 맞는 카드가 없어요.<button class="btn" data-act="newcard">카드 직접 만들기</button></div>';
   return '<div class="pick-grid">' + list.map((c) => { const on = S.mine.includes(c.n); return '<button class="pick" data-act="pick" data-arg="' + esc(c.n) + '" aria-pressed="' + on + '"><span style="position:relative;display:block">' + plate(c.n) + (on ? '<span class="ck">' + ic('check', 'sm') + '</span>' : '') + '</span><span class="perk">' + esc(cardPerk(c)) + '</span></button>'; }).join('') + '</div>';
 }
-function viewCards() {
-  const kinds = [['all', '전체 ' + CARDS.length], ['card', '카드 ' + CARDS.filter((c) => c.k === 'card').length], ['pay', '간편결제 ' + CARDS.filter((c) => c.k === 'pay').length]];
-  return '<main class="screen">' + topbar('') +
-    '<section class="sec"><h1 class="title" style="font-size:1.375rem">가지고 있는 카드와 페이를<br>모두 골라 주세요</h1><p class="cap" style="margin:0">카드 번호는 받지 않아요. 종류만 고르면 모든 화면의 실결제가가 바로 바뀌어요.</p></section>' +
-    '<section class="sec"><div class="seg" role="group" aria-label="종류">' + kinds.map(([k, l]) => '<button data-act="kind" data-arg="' + k + '" aria-pressed="' + (S.cardKind === k) + '">' + l + '</button>').join('') + '</div>' +
-      '<div class="search" style="border-width:1px;border-color:var(--line-strong);min-height:3rem"><label for="cq" class="sr">카드 검색</label>' + ic('search', 'sm') + '<input id="cq" data-input="cardq" placeholder="카드사·쇼핑몰 이름으로 찾기" value="' + esc(S.cardQ) + '" autocomplete="off"></div>' +
-      (S.settings.perf !== false && S.mine.some((n) => REQ[n] || MCAP[n]) ? '<div class="panel" style="padding:0 1rem"><div class="list hair">' + S.mine.filter((n) => REQ[n] || MCAP[n]).map((n) => { const u = usageOf(n); return '<button class="item" style="width:100%;border:0;background:none;text-align:left;min-height:3.25rem" data-act="cardinfo" data-arg="' + esc(n) + '"><span class="sw mcard" style="width:2rem;height:1.25rem;flex-shrink:0;' + cv(n) + '"></span><span class="grow"><span style="display:block;font-size:.9375rem">' + esc(n) + ' 조건</span><span class="cap">' + (u.spent || u.last !== 'unknown' ? '지난달 ' + { yes: '충족', no: '못 채움', unknown: '모름' }[u.last] + ' · 이번 달 ' + fmt(u.spent) + '원' : '실적·한도 입력 전') + '</span></span><span class="chev">' + ic('right', 'sm') + '</span></button>'; }).join('') + '</div></div>' : '') +
-      '<div class="cap" id="mine-count">선택 <b class="mono" style="color:var(--text)">' + S.mine.length + '</b>개 · 혜택은 예시예요. 실제 혜택은 카드 상품마다 달라요.</div><div id="card-grid">' + cardGrid() + '</div></section>' +
-    '</main><div class="cta-bar"><button class="btn primary big" data-act="back">' + (S.mine.length ? S.mine.length + '개로 계산하기' : '카드 없이 계산하기') + '</button></div>';
+const pickCount = () => (S.mine.length ? S.mine.length + '개로 계산하기' : '카드 없이 계산하기');
+function viewPick() {
+  const all = Object.values(CARD);
+  return main(topbar('') + '<section class="sec"><h1 class="title" style="font-size:1.375rem">가지고 있는 카드와 페이를<br>모두 골라 주세요</h1><p class="cap" style="margin:0">카드 번호는 받지 않아요. 혜택은 예시라서, 고른 뒤에 내 카드 혜택으로 고치면 정확해져요.</p></section>' +
+    '<section class="sec">' + segs('kind', S.cardKind, [['all', '전체 ' + all.length], ['card', '카드 ' + all.filter((c) => c.k === 'card').length], ['pay', '간편결제 ' + all.filter((c) => c.k === 'pay').length]], '종류') +
+      '<div class="search slim"><label for="cq" class="sr">카드 검색</label>' + ic('search', 'sm') + '<input id="cq" data-input="cardq" placeholder="카드사·쇼핑몰 이름으로 찾기" value="' + esc(S.cardQ) + '" autocomplete="off"></div><div id="card-grid">' + cardGrid() + '</div></section>') + '<div class="cta-bar"><button class="btn primary big" data-act="back" id="pick-done">' + pickCount() + '</button></div>';
 }
-
-// ───────── 화면: 카드 조건 입력 ─────────
 function viewCardInfo() {
   const n = S.cinfo, c = CARD[n]; if (!c) return viewCards();
-  const d = S.uDraft || usageOf(n), req = REQ[n] || 0, perfOff = S.settings.perf === false;
-  const seg = [['yes', '예'], ['no', '아니오'], ['unknown', '모름']];
-  return '<main class="screen">' + topbar(esc(n) + ' 조건') +
-    '<div class="tilt" id="tilt" style="max-width:17rem">' + plate(n) + '</div>' +
-    (perfOff ? '<div class="banner">카드 실적 관리가 꺼져 있어서 아래 값은 계산에 쓰지 않아요. 내 정보에서 켤 수 있어요.</div>' : '') +
-    '<section class="sec"><h2 class="h2">혜택 (예시)</h2><div class="panel pad" style="display:flex;flex-direction:column;gap:.375rem;font-size:.875rem">' + c.r.map((r) => '<span>' + esc(ruleText(r)) + '</span>').join('') +
-      '<span class="cap">' + (req ? '전월 실적 ' + fmt(req) + '원 이상' : '실적 조건 없음') + (MCAP[n] ? ' · 월 할인 한도 ' + fmt(MCAP[n]) + '원' : '') + '</span><span class="cap">실제 혜택은 카드 상품마다 달라요. 카드사 앱에서 확인해 주세요.</span></div></section>' +
-    (req ? '<section class="sec"><h2 class="h2">지난달 실적을 채웠나요?</h2><div class="seg" role="group" aria-label="지난달 실적">' + seg.map(([k, l]) => '<button data-act="ulast" data-arg="' + k + '" aria-pressed="' + (d.last === k) + '">' + l + '</button>').join('') + '</div><span class="cap">못 채웠으면 이번 달 계산에서 이 카드 할인을 빼요. 모르면 할인에 "확인 필요"를 붙여요.</span></section>' : '') +
-    '<section class="sec"><label class="h2" for="uspent">이번 달 사용액</label><div class="search money"><input id="uspent" inputmode="numeric" data-input="uspent" value="' + (d.spent || '') + '" placeholder="0" autocomplete="off"><span class="cap">원</span></div>' + (req ? '<span class="cap">홈에서 다음 달 실적까지 얼마 남았는지 보여줘요.</span>' : '') + '</section>' +
-    (MCAP[n] ? '<section class="sec"><label class="h2" for="ugot">이번 달 이미 받은 할인</label><div class="search money"><input id="ugot" inputmode="numeric" data-input="ugot" value="' + (d.got || '') + '" placeholder="0" autocomplete="off"><span class="cap">원</span></div><span class="cap">월 한도 ' + fmt(MCAP[n]) + '원에서 빼고 남은 만큼만 할인으로 계산해요.</span></section>' : '') +
-    '</main><div class="cta-bar"><button class="btn primary big" data-act="usave">저장</button></div>';
+  const d = S.uDraft || (S.uDraft = usageOf(n)), off = S.settings.perf === false;
+  return main(topbar(esc(n)) + '<div class="tilt" id="tilt">' + plate(n) + '</div>' +
+    '<section class="sec"><div class="sec-head"><h2 class="h2">혜택 ' + (c.edited ? '<span class="tag save">내가 입력</span>' : EX) + '</h2><button class="link" data-act="editcard" data-arg="' + esc(n) + '">혜택 고치기</button></div><div class="panel pad rules">' + (c.r.length ? c.r.map((r) => '<span>' + esc(ruleText(r)) + '</span>').join('') : '<span class="cap">아직 넣은 혜택이 없어요.</span>') + '<span class="cap">' + (c.req ? '전월 실적 ' + won(c.req) + ' 이상' : '실적 조건 없음') + (c.mcap ? ' · 월 할인 한도 ' + won(c.mcap) : '') + '</span></div>' + (c.edited ? '' : '<span class="cap">예시 혜택이에요. 카드사 앱에서 본 내 카드 혜택으로 고치면 계산이 정확해져요.</span>') + '</section>' +
+    (off ? '<div class="banner">카드 실적 관리가 꺼져 있어서 실적과 한도를 계산에 쓰지 않아요. 설정에서 켤 수 있어요.</div>' : (c.req ? '<section class="sec"><h2 class="h2">지난달 실적을 채웠나요?</h2>' + segs('ulast', d.last, [['yes', '채웠어요'], ['no', '못 채웠어요'], ['unknown', '몰라요']], '지난달 실적') + '<span class="cap">못 채웠으면 이번 달 계산에서 이 카드 할인을 빼요.</span></section>' : '') +
+      '<section class="sec"><h2 class="h2">이번 달 (' + +S.month.slice(5) + '월)</h2><div class="two">' + field('uspent', 'uspent', '사용한 금액', nf(d.spent)) + (c.mcap ? field('ugot', 'ugot', '받은 할인', nf(d.got)) : '') + '</div><span class="cap">카드사 앱에서 본 금액을 넣어요. 결제를 기록하면 여기에 저절로 더해지고, 다음 달 1일에 0부터 다시 시작해요.</span></section>') +
+    '<div class="row wrap">' + (S.mine.includes(n) ? '<button class="btn ghost" data-act="rmcard" data-arg="' + esc(n) + '">내 카드에서 빼기</button>' : '<button class="btn" data-act="addcard" data-arg="' + esc(n) + '">내 카드에 넣기</button>') + '</div>') + (off ? '' : '<div class="cta-bar"><button class="btn primary big" data-act="usave">저장</button></div>');
+}
+// ───────── 화면: 카드 혜택 고치기 ─────────
+function viewRules() {
+  const d = S.rd; if (!d) return viewCards();
+  const opt = (list, cur) => list.map(([k, l]) => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + l + '</option>').join('');
+  return main(topbar(d.isNew ? '카드 직접 만들기' : esc(d.n) + ' 혜택') +
+    (d.custom ? '<section class="sec"><div class="tilt" style="padding-bottom:.25rem" id="rd-plate">' + plateOf(d.name || '내 카드', [COLORS[d.color][1], COLORS[d.color][2]]) + '</div>' + (d.isNew ? field('rname', 'rname', '카드 이름', d.name, { mode: 'text', unit: '', ph: '예: 내 생활비 카드', max: 20 }) : '') +
+      '<div class="swatches" role="group" aria-label="카드 색">' + COLORS.map((c, i) => '<button data-act="rcolor" data-arg="' + i + '" aria-pressed="' + (d.color === i) + '" aria-label="' + c[0] + '" style="--c0:' + c[1] + ';--c1:' + c[2] + '"></button>').join('') + '</div></section>' : '') +
+    '<section class="sec"><h2 class="h2">카드 조건</h2><div class="two">' + field('rreq', 'rreq', '전월 실적', nf(d.req), { ph: '없음' }) + field('rmcap', 'rmcap', '월 할인 한도', nf(d.mcap), { ph: '없음' }) + '</div></section>' +
+    '<section class="sec"><h2 class="h2">쇼핑몰 혜택</h2>' + d.r.map((r, i) => '<div class="panel pad rule" role="group" aria-label="혜택 ' + (i + 1) + '"><div class="two"><label class="fld"><span class="fl">어디서</span><select data-rule="store" data-i="' + i + '">' + opt([['all', '모든 곳'], ...Object.entries(STORES), ['etc', '그 밖의 곳']], r.store) + '</select></label><label class="fld"><span class="fl">어떻게</span><select data-rule="type" data-i="' + i + '">' + opt(Object.entries(KIND), r.type) + '</select></label></div>' +
+        '<div class="two">' + field('rv' + i, 'rval:' + i, '혜택', r.val, { mode: 'decimal', unit: '' }) + '<div class="fld"><span class="fl">단위</span>' + segs('runit', i + ':' + r.unit, [[i + ':%', '%'], [i + ':원', '원']], '단위') + '</div></div>' +
+        '<div class="two">' + field('rc' + i, 'rcap:' + i, '한 번에 최대', nf(r.cap), { ph: '없음' }) + field('rm' + i, 'rmin:' + i, '최소 결제', nf(r.min), { ph: '없음' }) + '</div><button class="btn ghost" data-act="rdel" data-arg="' + i + '" aria-label="혜택 ' + (i + 1) + ' 지우기">' + ic('trash', 'sm') + '이 혜택 지우기</button></div>').join('') +
+      (d.r.length < 12 ? '<button class="btn" data-act="radd">' + ic('plus', 'sm') + '혜택 추가</button>' : '') + '</section>' +
+    (S.rerr ? '<div class="banner err" role="alert">' + esc(S.rerr) + '</div>' : '') +
+    (!d.isNew && S.ben[d.n] ? '<button class="btn ghost" data-act="rreset">' + (d.custom ? '이 카드 지우기' : '예시 혜택으로 되돌리기') + '</button>' : '')) + '<div class="cta-bar"><button class="btn primary big" data-act="rsave">저장</button></div>';
 }
 
 // ───────── 백업 코드 ─────────
-const toB64 = (str) => btoa(unescape(encodeURIComponent(str)));
-const fromB64 = (b) => decodeURIComponent(escape(atob(b)));
-function makeBackup() { return 'CPK1.' + toB64(JSON.stringify({ mine: S.mine, usage: S.usage, targets: S.targets, ruleOn: S.ruleOn, settings: S.settings })); }
+const toB64 = (str) => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
+const fromB64 = (b) => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)));
+const makeBackup = () => 'CPK1.' + toB64(JSON.stringify({ mine: S.mine, usage: S.usage, targets: S.targets, hidden: S.hidden, own: S.own, records: S.records, benefits: S.ben, settings: S.settings }));
 function applyBackup(code) {
-  const c = String(code || '').trim().replace(/\s+/g, '');
-  if (!c.startsWith('CPK1.')) return false;
+  const c = String(code || '').trim().replace(/\s+/g, ''); if (!c.startsWith('CPK1.')) return false;
   let v; try { v = JSON.parse(fromB64(c.slice(5))); } catch (e) { return false; }
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
-  const mine = Array.isArray(v.mine) ? Array.from(new Set(v.mine.filter((x) => typeof x === 'string' && CARD[x]))) : S.mine;
-  setMine(mine); S.usage = cleanUsage(v.usage); saveUsage();
-  const al = cleanAlerts(v); S.targets = al.targets; S.ruleOn = al.ruleOn; saveAlerts();
-  const st = window.CPA.clean(v.settings); window.CPA.save(st); S.settings = st;
+  if (!isObj(v)) return false;
+  S.ben = cleanBenefits(v.benefits); buildCards(S.ben); save.ben();
+  S.records = cleanRecords(v.records); save.records(); S.own = cleanOwn(v.own); save.own();
+  setMine(cleanMine(v.mine) || S.mine.filter((n) => CARD[n])); S.usage = rollUsage(cleanUsage(v.usage), S.records, S.month); save.usage();
+  const al = cleanAlerts(v, S.own); S.targets = al.targets; S.hidden = al.hidden; save.alerts();
+  const st = window.CPA.clean(v.settings); window.CPA.save(st); S.settings = st; S.cart = []; S.c = NOCALC();
   return true;
 }
 
 // ───────── 화면: 설정 ─────────
 function viewSettings() {
-  const set = S.settings, dark = document.documentElement.getAttribute('data-theme') === 'dark', fs = window.CPA.fs();
+  const set = S.settings, dark = document.documentElement.getAttribute('data-theme') === 'dark';
   const opts = (list, key) => list.map(([k, l]) => '<button data-act="set" data-arg="' + key + ':' + k + '" aria-pressed="' + (set[key] === k) + '">' + l + '</button>').join('');
-  const row = (label, right, act, arg) => '<button class="item" style="width:100%;border:0;background:none;text-align:left;font-size:.9375rem" data-act="' + act + '" data-arg="' + (arg || '') + '"><span class="grow">' + label + '</span>' + right + '<span class="chev">' + ic('right', 'sm') + '</span></button>';
-  return '<main class="screen">' +
-    brandRow() + '<h1 class="title" style="margin-top:-.75rem">내 정보</h1>' +
-    '<section class="panel" style="padding:0 1rem"><div class="list">' + row('내 카드 · 페이', '<span class="cap">' + S.mine.length + '개</span>', 'go', 'cards') + row('설정한 가격 알림', '<span class="cap">' + PRODUCTS.filter((p) => S.targets[p.id]).length + '개</span>', 'tab', 'alerts') + '</div></section>' +
+  const sw = (id, t, b, on, act, dis) => '<div class="row between swrow"><span class="grow"><span class="nm" id="' + id + '">' + t + '</span><span class="cap">' + b + '</span></span>' + (dis ? '' : '<button class="switch" role="switch" aria-labelledby="' + id + '" aria-checked="' + on + '" data-act="' + act + '"></button>') + '</div>';
+  const faq = (q, a) => '<details><summary>' + q + '</summary><p>' + a + '</p></details>';
+  return main(topbar('설정') +
     '<section class="sec"><h2 class="h2">화면색</h2><div class="choice three" role="group" aria-label="화면색">' + opts([['system', '기기 설정'], ['light', '밝게'], ['dark', '어둡게']], 'theme') + '</div>' + (set.theme === 'system' ? '<span class="cap">지금은 기기 설정에 따라 ' + (dark ? '어둡게' : '밝게') + ' 보여요.</span>' : '') + '</section>' +
-    '<section class="sec"><h2 class="h2">글자 크기</h2><div class="choice four" role="group" aria-label="글자 크기">' + opts([['small', '작게'], ['normal', '보통'], ['large', '크게'], ['xlarge', '아주 크게']], 'size') + '</div>' +
-      '<div class="panel pad" style="display:flex;flex-direction:column;gap:.375rem"><span class="eyebrow">미리보기</span><span style="line-height:1.55">에어팟 프로 2는 지금 <b>11번가 + 신한카드</b>로 <b class="mono save-t">295,000원</b></span><span class="cap">글자·버튼·사진이 함께 커지고 작아져요.</span></div></section>' +
-    '<section class="sec"><div class="row between" style="gap:1rem"><span class="grow"><h2 class="h2" id="perf-h">카드 실적 관리</h2><span class="cap">켜면 홈에 이번 달 카드 실적을 보여주고, 할인 계산에 전월 실적과 월 할인 한도를 반영해요.</span></span><button class="switch" role="switch" aria-labelledby="perf-h" aria-checked="' + (set.perf !== false) + '" data-act="perf"></button></div></section>' +
-    '<section class="sec"><h2 class="h2">저장된 정보</h2><span class="cap">내 카드와 화면 설정은 이 기기에만 저장돼요.</span>' +
-      (S.asking ? '<div class="panel pad sec" role="alertdialog" aria-label="초기화 확인"><b style="font-size:.9375rem">내 카드와 화면 설정을 처음 상태로 되돌릴까요?</b><div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn grow" data-act="cancelreset">취소</button><button class="btn primary grow" data-act="doreset">초기화</button></div></div>'
-        : '<button class="btn" data-act="askreset">저장된 정보 초기화</button>') + '</section>' +
-    '<section class="sec"><h2 class="h2">백업</h2><span class="cap">폰을 바꾸거나 앱을 다시 설치할 때 쓰는 코드예요. 내 카드, 카드 조건, 가격 알림, 화면 설정이 들어 있어요.</span>' +
-      '<div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn grow" style="white-space:normal;flex-basis:8rem" data-act="bkmake">백업 코드 만들기</button><button class="btn grow" style="white-space:normal;flex-basis:8rem" data-act="bkin">백업 코드로 되돌리기</button></div>' +
-      (S.backup ? '<label class="cap" for="bkout">백업 코드 · 메모장이나 메신저에 보관하세요</label><textarea id="bkout" class="code" readonly rows="3">' + esc(S.backup) + '</textarea><button class="btn" data-act="bkcopy">코드 복사</button>' : '') +
-      (S.backupIn ? '<label class="cap" for="bkinput">백업 코드를 붙여 넣으세요</label><textarea id="bkinput" class="code" rows="3" autocomplete="off"></textarea><button class="btn primary" data-act="bkapply">이 코드로 되돌리기</button>' : '') + '</section>' +
-    '<section class="sec"><h2 class="h2">앱 정보</h2><div class="panel pad" style="display:flex;flex-direction:column;gap:.5rem"><div class="row" style="justify-content:space-between"><span class="cap">버전</span><span class="mono">0.6.1</span></div><div class="row" style="justify-content:space-between"><span class="cap">카드·페이 데이터</span><span>' + CARDS.length + '종 (예시)</span></div><span class="cap">화면 속 가격·혜택은 모두 예시 데이터예요.</span><a class="link" style="align-self:flex-start;padding:0" href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></div></section>' +
-    '<section class="sec"><h2 class="h2">이 기기</h2><span class="cap mono" id="device">' + deviceLine() + '</span></section>' +
-    '</main>' + tabbar('settings');
+    '<section class="sec"><h2 class="h2">글자 크기</h2><div class="choice four" role="group" aria-label="글자 크기">' + opts([['small', '작게'], ['normal', '보통'], ['large', '크게'], ['xlarge', '아주 크게']], 'size') + '</div><div class="panel pad">쿠팡 89,000원은 <b>삼성카드</b>로 <b class="mono save-t">84,550원</b><span class="cap" style="display:block">글자·버튼·카드가 함께 커지고 작아져요.</span></div></section>' +
+    '<section class="sec"><h2 class="h2">계산과 표시</h2><div class="panel list">' + sw('perf-h', '카드 실적 관리', '전월 실적과 월 할인 한도를 계산에 넣고 홈에 보여줘요.', set.perf !== false, 'perf') + sw('sample-h', '예시 상품 보기', '써 보기용 상품 6개를 관심상품에 함께 보여줘요.', set.sample !== false, 'sample') +
+      sw('remind-h', '월말 실적 알림', nativeCan('remind') ? '마감 5일 전과 매달 1일 오전 10시쯤 알려줘요.' : '폰에 설치한 앱(새 APK)에서 켤 수 있어요.', set.remind === true, 'remind', !nativeCan('remind')) + '</div></section>' +
+    '<section class="sec"><h2 class="h2">궁금한 점</h2><div class="panel list faq">' + faq('가격은 어디서 오나요?', '내가 넣은 상품은 직접 넣은 가격을 써요. ‘예시’가 붙은 상품의 가격과 그래프는 써 보기용으로 만든 값이에요. 쇼핑몰 가격을 자동으로 가져오는 기능은 공식 API를 구하는 대로 넣을 거예요.') + faq('‘결제창에서 내는 돈’과 ‘실제로 드는 돈’이 왜 다른가요?', '즉시할인은 결제할 때 바로 빠지지만, 청구할인은 카드값이 나올 때 빠지고 적립은 나중에 포인트로 쌓여요. 그래서 두 금액을 나눠서 보여줘요.') + faq('카드 혜택이 내 카드와 달라요', '같은 카드사라도 카드 상품마다 혜택이 달라요. 내 카드 → 카드 → 혜택 고치기에서 카드사 앱에 나온 대로 바꾸면 그 값으로 계산해요.') + faq('실적은 자동으로 채워지나요?', '계산 화면에서 결제를 기록하면 저절로 더해져요. 다른 곳에서 쓴 돈은 카드 화면에서 총액을 고쳐 넣으면 돼요. 카드사 앱의 실적이 가장 정확해요.') + '</div></section>' +
+    '<section class="sec"><h2 class="h2">백업</h2><span class="cap">폰을 바꾸거나 앱을 다시 설치할 때 쓰는 코드예요. 카드, 혜택, 결제 기록, 관심상품, 설정이 모두 들어 있어요.</span><div class="row wrap"><button class="btn grow" data-act="bkmake">백업 코드 만들기</button><button class="btn grow" data-act="bkin">코드로 되돌리기</button></div>' +
+      (S.backup ? '<label class="cap" for="bkout">메모장이나 메신저에 보관하세요</label><textarea id="bkout" class="code" readonly rows="3">' + esc(S.backup) + '</textarea><button class="btn" data-act="bkcopy">코드 복사</button>' : '') +
+      (S.backupIn ? '<label class="cap" for="bkinput">백업 코드를 붙여 넣으세요. 지금 저장된 정보는 코드 내용으로 바뀌어요.</label><textarea id="bkinput" class="code" rows="3" autocomplete="off"></textarea><button class="btn primary" data-act="bkapply">이 코드로 되돌리기</button>' : '') + '</section>' +
+    '<section class="sec"><h2 class="h2">저장된 정보</h2><span class="cap">모두 이 기기에만 저장되고 서버로 보내지 않아요.</span>' + (S.asking ? '<div class="panel pad sec" role="alertdialog" aria-label="초기화 확인"><b>카드, 기록, 관심상품, 설정을 모두 지울까요?</b><div class="row wrap"><button class="btn grow" data-act="cancelreset">취소</button><button class="btn primary grow" data-act="doreset">모두 지우기</button></div></div>' : '<button class="btn" data-act="askreset">저장된 정보 모두 지우기</button>') + '</section>' +
+    '<section class="sec"><h2 class="h2">앱 정보</h2><div class="panel pad rules"><div class="row between"><span class="cap">버전</span><span class="mono">' + VERSION + '</span></div><div class="row between"><span class="cap">카드·페이</span><span>' + CARDS.length + '종 (예시 혜택)</span></div><a class="link start" href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a><span class="cap mono" id="device">' + deviceLine() + '</span></div></section>');
 }
-function deviceLine() { return '화면 폭 ' + window.innerWidth + 'px · 글자 배율 ' + window.CPA.fs() + ' · 기본 글자 ' + Math.round(16 * window.CPA.fs() * 10) / 10 + 'px · 화면 밀도 ' + (window.devicePixelRatio || 1); }
+const VERSION = '0.7.0';
+function deviceLine() { return '화면 폭 ' + window.innerWidth + 'px · 글자 배율 ' + window.CPA.fs() + ' · 화면 밀도 ' + (window.devicePixelRatio || 1); }
 
 // ───────── 그리기 ─────────
 const app = document.getElementById('app');
+const VIEWS = { home: viewHome, calc: viewCalc, product: viewProduct, results: viewResults, goal: viewGoal, wish: viewWish, cart: viewCart, cards: viewCards, pick: viewPick, cardinfo: viewCardInfo, rules: viewRules, settings: viewSettings };
+const keyOf = (el) => (el && el !== document.body && app.contains(el) ? (el.id ? '#' + CSS.escape(el.id) : el.dataset.act ? '[data-act="' + el.dataset.act + '"]' + (el.dataset.arg !== undefined ? '[data-arg="' + CSS.escape(el.dataset.arg) + '"]' : '') : '') : '');
 function render() {
-  const v = { home: viewHome, product: viewProduct, notfound: viewNotFound, goal: viewGoal, wish: viewWish, alerts: viewAlerts, cards: viewCards, settings: viewSettings, cardinfo: viewCardInfo }[S.screen] || viewHome;
-  app.innerHTML = v() + (S.toast ? '<div class="toast" role="status">' + S.toast + '</div>' : '');
+  if (ymOf() !== S.month) { S.month = ymOf(); S.recYm = S.month; S.usage = rollUsage(S.usage, S.records, S.month); S.uDraft = null; save.usage(); }
+  const k = keyOf(document.activeElement);
+  app.innerHTML = (VIEWS[S.screen] || viewHome)();
+  if (k) { const el = app.querySelector(k); if (el) el.focus({ preventScroll: true }); }
 }
+const refreshCalc = () => { const o = document.getElementById('calc-out'); if (o) { o.innerHTML = calcOut(); document.getElementById('calc-mini').innerHTML = calcMini(); } };
+
+// ───────── 검색: 상품 이름 · 링크 · 공유한 글 · "쿠팡 89,000" ─────────
+function openProduct(id) { S.pid = String(id); S.open = null; S.period = 90; go('product'); }
+function openCalc(o = {}, opts) { S.c = { ...NOCALC(), ...o }; go('calc', opts || { tab: true }); }
 function search(q) {
   q = q.trim(); if (!q) return;
-  S.q = q;
-  const link = parseLink(q);
-  S.link = link; S.fromStore = link ? link.store : null;
+  S.q = q; S.hits = []; S.fromStore = null;
+  const link = parseShare(q); S.link = link;
   if (link) {
-    const hit = PRODUCTS.find((p) => p.keys.some((x) => /^[a-z0-9]+$/.test(x) && x.length > 2 && new RegExp('\\b' + x + '\\b').test(link.words)));
-    if (hit && link.store) { S.pid = hit.id; S.open = null; go('product'); } else { S.notFound = q; go('notfound'); }
-    return;
+    const hit = link.store && S.settings.sample !== false && SAMPLES.find((p) => p.keys.some((x) => /^[a-z0-9]+$/.test(x) && x.length > 2 && new RegExp('\\b' + x + '\\b').test(link.words)));
+    if (hit) { S.fromStore = link.store; return openProduct(hit.id); }
+    return openCalc({ s: link.store || 'etc', url: link.url, name: link.name, more: !!link.name, link: true });
   }
-  const k = q.toLowerCase().replace(/\s+/g, '');
-  const hit = PRODUCTS.find((p) => p.name.toLowerCase().replace(/\s+/g, '').includes(k) || p.keys.some((x) => k.includes(x.toLowerCase()) || x.toLowerCase().includes(k)));
-  if (hit) { S.pid = hit.id; S.open = null; go('product'); } else { S.notFound = q; go('notfound'); }
+  const quick = parseQuick(q);
+  if (quick) return openCalc({ s: quick.store || 'coupang', base: quick.price, name: quick.name });
+  const k = q.toLowerCase().replace(/\s+/g, ''), pool = [...S.own, ...(S.settings.sample === false ? [] : SAMPLES)];
+  const hits = pool.filter((p) => p.name.toLowerCase().replace(/\s+/g, '').includes(k) || (k.length > 1 && p.keys.some((x) => k.includes(x) || x.includes(k))));
+  if (hits.length === 1) return openProduct(hits[0].id);
+  S.hits = hits.map((p) => p.id); S.notFound = q.slice(0, 100); go('results');
 }
+// ───────── 동작 ─────────
+const setSetting = (o) => { const c = window.CPA.clean({ ...S.settings, ...o }); window.CPA.save(c); S.settings = c; window.CPA.apply(c); };
+const pushLog = (p) => { const v = ranking(p, S.mine)[0].final, d = ymd(), l = p.log[p.log.length - 1]; if (l && l.d === d) l.v = v; else p.log.push({ d, v }); };
+const snap = (o) => JSON.parse(JSON.stringify(o));
+const openRules = (n) => { const c = CARD[n]; S.rerr = ''; S.rd = { n, isNew: false, custom: !!c.custom, name: n, color: c.color || 0, req: c.req, mcap: c.mcap, r: c.r.map((r) => ({ store: r.store, type: r.type, unit: r.amt ? '원' : '%', val: r.amt ? fmt(r.amt) : String(r.rate), cap: r.cap, min: r.min })) }; go('rules'); };
+const NEWRULE = () => ({ store: 'all', type: 'bill', unit: '%', val: '', cap: 0, min: 0 });
 const ACT = {
-  tab: (a) => go(a, { tab: true }), go: (a) => go(a), back: () => navBack(),
+  tab: (a) => { S.fromStore = null; if (a === 'home') S.q = ''; go(a, { tab: true }); }, go: (a) => go(a), back: () => navBack(), undo: () => { const f = undoFn; document.getElementById('toast').innerHTML = ''; undoFn = null; if (f) { f(); render(); } },
   home: () => { S.q = ''; S.fromStore = null; S.link = null; go('home', { tab: true }); },
-  quick: (a) => search(a), product: (a) => { S.pid = +a; S.open = null; S.period = 90; S.fromStore = null; go('product'); },
-  linkpick: (a) => { S.pid = +a; S.open = null; S.period = 90; go('product'); },
-  addcard: (a) => { if (CARD[a] && !S.mine.includes(a)) { setMine([...S.mine, a]); toast(esc(a) + '를 내 카드에 넣었어요. 모든 가격을 다시 계산했어요.'); } render(); },
-  toggle: (a) => { S.t[a] = !S.t[a]; render(); }, open: (a) => { S.open = S.open === a ? null : a; render(); },
-  period: (a) => { S.period = +a; S.hover = null; render(); },
-  cardinfo: (a) => { if (!CARD[a]) return; S.cinfo = a; S.uDraft = { ...usageOf(a) }; go('cardinfo'); },
-  ulast: (a) => { if (S.uDraft && LAST.includes(a)) { S.uDraft.last = a; render(); } },
-  usave: () => { const n = S.cinfo; S.usage = { ...S.usage, ...cleanUsage({ [n]: S.uDraft }) }; saveUsage(); toast(esc(n) + ' 조건을 저장했어요. 모든 가격을 다시 계산했어요.'); navBack(); },
-  bkmake: () => { S.backup = makeBackup(); S.backupIn = false; render(); },
-  bkin: () => { S.backupIn = true; S.backup = ''; render(); },
-  bkcopy: () => { const t = document.getElementById('bkout'); const ok = () => toast('백업 코드를 복사했어요.'); const fail = () => { if (t) { t.focus(); t.select(); } toast('코드를 길게 눌러 복사해 주세요.'); };
-    try { navigator.clipboard.writeText(S.backup).then(ok, fail); } catch (e) { fail(); } },
-  bkapply: () => { const t = document.getElementById('bkinput'); if (applyBackup(t && t.value)) { S.backupIn = false; toast('백업 코드로 되돌렸어요.'); window.CPA.apply(S.settings); } else { toast('백업 코드가 올바르지 않아요. 다시 확인해 주세요.'); render(); } },
-  goal: (a) => { S.pid = +a; S.draft = S.targets[+a] || 0; go('goal'); },
-  step: (a) => { const p = PROD[S.pid]; S.draft = Math.max(1000, (S.draft || S.targets[p.id] || prodStats(p).b.final) + +a); render(); },
-  setdraft: (a) => { S.draft = +a; render(); }, basis: (a) => { S.basis = a; render(); },
-  savegoal: () => { const p = PROD[S.pid]; const v = S.draft || S.targets[p.id] || prodStats(p).b.final; S.targets[p.id] = v; S.ruleOn[p.id] = true; S.draft = 0; saveAlerts(); toast(esc(p.name) + ' · ' + fmt(v) + '원 이하가 되면 알려드릴게요.'); navBack(); },
-  wf: (a) => { S.wishFilter = a; render(); }, rule: (a) => { S.ruleOn[a] = !S.ruleOn[a]; saveAlerts(); render(); },
-  atab: (a) => { S.alertTab = a; render(); }, readall: () => { INBOX.forEach((m) => S.read.add(m.id)); render(); },
-  msg: (a) => { const m = INBOX.find((x) => x.id === +a); S.read.add(m.id); S.pid = m.pid; S.open = null; go('product'); },
+  product: (a) => { S.fromStore = null; openProduct(a); },
+  // 계산
+  newcalc: () => { openCalc(); const i = document.getElementById('cbase'); if (i) i.focus({ preventScroll: true }); }, calcname: () => openCalc({ name: S.notFound.slice(0, 60), more: true }),
+  cstore: (a) => { if (!SSHORT[a]) return; S.c.s = a; S.c.pick = null; if (S.c.link) { S.c.url = ''; S.c.link = false; } const p = S.c.pid && prod(S.c.pid), o = p && p.offers.find((x) => x.s === a); if (o) Object.assign(S.c, { base: o.base, coupon: o.coupon, ship: o.ship, url: o.url || '' }); render(); },
+  cmore: () => { S.c.more = true; render(); }, cpick: (a) => { S.c.pick = a; render(); },
+  paid: (a) => {
+    const c = S.c, x = cardOptions({ s: c.s, base: c.base, coupon: c.coupon, ship: c.ship }, S.mine).find((y) => y.card === a); if (!x || !c.base) return;
+    const p = c.pid && prod(c.pid), rec = { id: newId('r'), d: ymd(), card: a, s: c.s, name: p ? p.name : c.name, pay: x.payNow, got: x.amt, cnt: true };
+    S.records.push(rec); save.records(); const was = S.c; S.c = NOCALC(); S.cardTab = 'records'; S.recYm = S.month; go('cards', { tab: true });
+    toast(a + ' 결제를 기록했어요.', () => { S.records = S.records.filter((r) => r.id !== rec.id); save.records(); S.c = was; go('calc', { tab: true }); });
+  },
+  saveprice: () => {
+    const c = S.c; if (!c.base) return; let p = c.pid && S.own.find((x) => x.id === c.pid);
+    if (!p && !c.name) { c.more = true; render(); const i = document.getElementById('cname'); if (i) i.focus(); return toast('상품 이름을 넣고 다시 저장해 주세요.'); }
+    if (!p) p = S.own.find((x) => x.name === c.name);
+    if (!p) { if (S.own.length >= 200) return toast('관심상품은 200개까지 넣을 수 있어요.'); p = { id: newId('u'), own: true, name: c.name, cat: '내가 넣은 상품', icon: 'bag', keys: [], target: 0, offers: [], log: [] }; S.own.unshift(p); }
+    const o = { s: c.s, base: c.base, coupon: c.coupon, ship: c.ship, at: ymd(), url: c.url }; p.offers = [...p.offers.filter((x) => x.s !== c.s), o]; pushLog(p); save.own();
+    S.c = NOCALC(); S.pid = p.id; S.open = null; const pr = S.stack[S.stack.length - 1];
+    if (pr && pr.screen === 'product' && pr.pid === p.id) navBack(); else show('product');
+    toast(saveFail ? '저장 공간이 막혀 있어서 앱을 닫으면 사라져요.' : SNAME[o.s] + ' 가격을 저장했어요.');
+  },
+  addprice: () => { const p = prod(S.pid), s = Object.keys(SSHORT).find((k) => !p.offers.some((o) => o.s === k)); openCalc({ pid: p.id, s }, {}); },
+  editprice: (a) => { const o = prod(S.pid).offers.find((x) => x.s === a); openCalc({ pid: S.pid, s: a, base: o.base, coupon: o.coupon, ship: o.ship, url: o.url }, {}); },
+  tocalc: (a) => { const p = prod(S.pid), o = p.offers.find((x) => x.s === a); openCalc({ pid: p.own ? p.id : null, name: p.own ? '' : p.name, s: a, base: o.base, coupon: o.coupon, ship: o.ship, url: o.url || '' }, {}); },
+  delprice: (a) => { const p = prod(S.pid), old = snap(p.offers); if (p.offers.length < 2) return ACT.delprod(p.id); p.offers = p.offers.filter((o) => o.s !== a); pushLog(p); save.own(); S.open = null; render(); toast(SNAME[a] + ' 가격을 지웠어요.', () => { p.offers = old; pushLog(p); save.own(); }); },
+  delprod: (a) => { const i = S.own.findIndex((p) => p.id === a); if (i < 0) return; const p = S.own[i], t = S.targets[a]; S.own.splice(i, 1); delete S.targets[a]; S.cart = S.cart.filter((x) => x !== a); save.own(); save.alerts(); S.pid = '1'; go('wish', { tab: true }); toast(josa(p.name, '을', '를') + ' 지웠어요.', () => { S.own.splice(i, 0, p); if (t) S.targets[a] = t; save.own(); save.alerts(); }); },
+  heart: (a) => { const on = S.hidden.includes(a); S.hidden = on ? S.hidden.filter((x) => x !== a) : [...S.hidden, a]; save.alerts(); render(); toast(on ? '관심상품에 넣었어요.' : '관심상품에서 뺐어요.'); },
+  toggle: (a) => { if (a in S.t) { S.t[a] = !S.t[a]; render(); } }, open: (a) => { S.open = S.open === a ? null : a; render(); }, period: (a) => { S.period = +a; S.hover = null; render(); },
+  // 목표가
+  goal: (a) => { S.pid = String(a); S.draft = 0; go('goal'); }, step: (a) => { const p = prod(S.pid), cur = prodStats(p).b.final, u = Math.abs(+a); S.draft = Math.max(u, (S.draft || S.targets[p.id] || Math.round((cur * 0.95) / u) * u) + +a); render(); }, setdraft: (a) => { S.draft = +a; render(); },
+  savegoal: () => { const p = prod(S.pid), cur = prodStats(p).b.final, u = cur < 20000 ? 100 : 1000, v = S.draft || S.targets[p.id] || Math.max(u, Math.round((cur * 0.95) / u) * u); S.targets[p.id] = v; S.draft = 0; save.alerts(); navBack(); toast('목표가를 ' + fmt(v) + '원으로 저장했어요.'); },
+  cleargoal: () => { S.targets[S.pid] = 0; S.draft = 0; save.alerts(); navBack(); toast('목표가를 지웠어요.'); },
+  // 관심상품
+  wf: (a) => { S.wishFilter = a; render(); }, opencart: () => { if (S.cart.length < 2) S.cart = visible().slice(0, 3).map((p) => p.id); go('cart'); },
+  cartpick: (a) => { const on = S.cart.includes(a); if (!on && S.cart.length >= 8) return toast('한 번에 8개까지 계산할 수 있어요.'); S.cart = on ? S.cart.filter((x) => x !== a) : [...S.cart, a]; render(); },
+  // 카드
+  ctab: (a) => { S.cardTab = a === 'records' ? 'records' : 'cards'; if (S.screen === 'cards') render(); else go('cards', { tab: true }); }, recym: (a) => { const n = ymShift(S.recYm, +a); if (n <= S.month) { S.recYm = n; render(); } },
+  reccnt: (a) => { const r = S.records.find((x) => x.id === a); if (r) { r.cnt = !r.cnt; save.records(); render(); } },
+  delrec: (a) => { const i = S.records.findIndex((x) => x.id === a); if (i < 0) return; const r = S.records.splice(i, 1)[0]; save.records(); render(); toast('기록을 지웠어요.', () => { S.records.splice(i, 0, r); save.records(); }); },
   kind: (a) => { S.cardKind = a; render(); },
-  pick: (a) => { const on = S.mine.includes(a); setMine(on ? S.mine.filter((x) => x !== a) : [...S.mine, a]); toast(on ? esc(a) + '를 뺐어요. 모든 가격을 다시 계산했어요.' : esc(a) + '를 넣었어요. 모든 가격을 다시 계산했어요.'); render(); },
-  perf: () => { const c = window.CPA.clean({ ...S.settings, perf: S.settings.perf === false }); window.CPA.save(c); S.settings = c; toast(c.perf ? '카드 실적 관리를 켰어요.' : '카드 실적 관리를 껐어요. 실적·한도 조건 없이 계산해요.'); window.CPA.apply(c); },
-  set: (a) => { const [k, v] = a.split(':'); const c = window.CPA.clean({ ...S.settings, [k]: v }); window.CPA.save(c); S.settings = c; window.CPA.apply(c); },
+  pick: (a) => { if (!CARD[a]) return; const on = S.mine.includes(a); setMine(on ? S.mine.filter((x) => x !== a) : [...S.mine, a]); render(); },
+  addcard: (a) => { if (CARD[a] && !S.mine.includes(a)) { setMine([...S.mine, a]); toast(a + ' 추가 · 모든 가격을 다시 계산했어요.'); } render(); },
+  rmcard: (a) => { const old = S.mine.slice(); setMine(old.filter((x) => x !== a)); navBack(); toast(josa(a, '을', '를') + ' 뺐어요.', () => setMine(old)); },
+  cardinfo: (a) => { if (!CARD[a]) return; S.cinfo = a; S.uDraft = usageOf(a); go('cardinfo'); }, ulast: (a) => { if (S.uDraft && LAST.includes(a)) { S.uDraft.last = a; render(); } },
+  usave: () => { const n = S.cinfo, r = recSum(n, S.month), d = S.uDraft || usageOf(n); S.usage = { ...S.usage, [n]: { m: S.month, last: d.last, spent: d.spent - r.spent, got: d.got - r.got } }; save.usage(); navBack(); toast(n + ' 정보를 저장했어요.'); },
+  editcard: (a) => { if (CARD[a]) openRules(a); }, newcard: () => { S.rerr = ''; S.rd = { n: '', isNew: true, custom: true, name: '', color: 0, req: 0, mcap: 0, r: [NEWRULE()] }; go('rules'); },
+  rcolor: (a) => { S.rd.color = +a; render(); }, runit: (a) => { const [i, u] = a.split(':'); S.rd.r[i].unit = u === '%' ? '%' : '원'; render(); }, radd: () => { S.rd.r.push(NEWRULE()); render(); }, rdel: (a) => { S.rd.r.splice(+a, 1); render(); },
+  rsave: () => {
+    const d = S.rd, n = d.isNew ? text(d.name, 20) : d.n, bad = (m) => { S.rerr = m; render(); const e = app.querySelector('.err'); if (e) e.scrollIntoView({ block: 'center' }); };
+    if (!n) return bad('카드 이름을 넣어 주세요.');
+    if (d.isNew && CARD[n]) return bad('같은 이름의 카드가 이미 있어요. 다른 이름을 넣어 주세요.');
+    const r = []; for (let i = 0; i < d.r.length; i++) { const x = d.r[i], v = parseFloat(String(x.val).replace(/,/g, '')); if (!(v > 0)) return bad(i + 1 + '번째 혜택의 숫자를 넣거나 그 혜택을 지워 주세요.'); if (x.unit === '%' && v > 50) return bad('할인율은 50%까지 넣을 수 있어요. 금액이라면 단위를 ‘원’으로 바꿔 주세요.'); r.push(cleanRule({ store: x.store, type: x.type, rate: x.unit === '%' ? v : 0, amt: x.unit === '%' ? 0 : v, cap: x.cap, min: x.min })); }
+    if (r.some((x) => !x)) return bad('혜택 숫자를 다시 확인해 주세요.');
+    S.ben = { ...S.ben, [n]: { custom: d.custom, color: d.color, req: d.req, mcap: d.mcap, r } }; buildCards(S.ben); save.ben(); if (!S.mine.includes(n)) setMine([...S.mine, n]);
+    S.rd = null; S.rerr = ''; S.uDraft = null; navBack(); toast(n + ' 혜택을 저장했어요.');
+  },
+  rreset: () => { const n = S.rd.n, old = S.ben[n], mine = S.mine.slice(), us = S.usage, cus = S.rd.custom; S.ben = { ...S.ben }; delete S.ben[n]; buildCards(S.ben); save.ben(); S.rd = null; S.uDraft = null; if (cus) { setMine(mine.filter((x) => x !== n)); S.cardTab = 'cards'; go('cards', { tab: true }); } else navBack(); toast(cus ? n + ' 카드를 지웠어요.' : '예시 혜택으로 되돌렸어요.', () => { S.ben = { ...S.ben, [n]: old }; buildCards(S.ben); save.ben(); setMine(mine); S.usage = us; }); },
+  // 설정
+  perf: () => { setSetting({ perf: S.settings.perf === false }); remind(); toast(S.settings.perf ? '카드 실적 관리를 켰어요.' : '실적과 한도 없이 계산해요.'); },
+  sample: () => { setSetting({ sample: S.settings.sample === false }); toast(S.settings.sample ? '예시 상품을 보여줘요.' : '예시 상품을 숨겼어요. 설정에서 다시 켤 수 있어요.'); },
+  remind: () => { setSetting({ remind: S.settings.remind !== true }); remind(true); toast(S.settings.remind && !S.mine.some((n) => CARD[n].req) ? '알림을 켰어요. 실적 조건이 있는 카드를 넣으면 알려줘요.' : S.settings.remind ? '월말 실적 알림을 켰어요.' : '월말 실적 알림을 껐어요.'); },
+  set: (a) => { const [k, v] = a.split(':'); setSetting({ [k]: v }); },
+  bkmake: () => { S.backup = makeBackup(); S.backupIn = false; render(); }, bkin: () => { S.backupIn = true; S.backup = ''; render(); },
+  bkcopy: () => { const t = document.getElementById('bkout'), fail = () => { if (t) { t.focus(); t.select(); } toast('코드를 길게 눌러 복사해 주세요.'); }; try { navigator.clipboard.writeText(S.backup).then(() => toast('백업 코드를 복사했어요.'), fail); } catch (e) { fail(); } },
+  bkapply: () => { const t = document.getElementById('bkinput'); if (applyBackup(t && t.value)) { S.backupIn = false; window.CPA.apply(S.settings); toast('백업 코드로 되돌렸어요.'); } else toast('백업 코드가 올바르지 않아요. 전체를 복사했는지 확인해 주세요.'); },
   askreset: () => { S.asking = true; render(); }, cancelreset: () => { S.asking = false; render(); },
-  doreset: () => { try { [MINE_KEY, window.CPA.KEY, USAGE_KEY, ALERT_KEY].forEach((k) => localStorage.removeItem(k)); } catch (e) {} S.mine = DEFAULT_MINE.slice(); S.usage = {}; const al = cleanAlerts(null); S.targets = al.targets; S.ruleOn = al.ruleOn; S.backup = ''; S.backupIn = false; S.asking = false; const c = window.CPA.clean(null); S.settings = c; toast('처음 상태로 되돌렸어요.'); window.CPA.apply(c); },
+  doreset: () => { try { Object.values(K).concat(window.CPA.KEY).forEach((k) => localStorage.removeItem(k)); } catch (e) {} S.ben = {}; buildCards({}); const al = cleanAlerts(null); Object.assign(S, { mine: DEFAULT_MINE.slice(), first: true, usage: {}, records: [], own: [], targets: al.targets, hidden: [], cart: [], c: NOCALC(), rd: null, uDraft: null, backup: '', backupIn: false, asking: false, pid: '1', q: '', cardTab: 'cards' }); S.settings = window.CPA.clean(null); window.CPA.apply(S.settings); remind(); toast('모두 지우고 처음 상태로 되돌렸어요.'); },
 };
-document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-act]');
-  if (!el) return;
-  e.preventDefault();
-  const f = ACT[el.dataset.act]; if (f) f(el.dataset.arg);
-});
+document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; e.preventDefault(); const f = Object.prototype.hasOwnProperty.call(ACT, el.dataset.act) && ACT[el.dataset.act]; if (f) f(el.dataset.arg); });
 document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form=search]'); if (!f) return; e.preventDefault(); search(f.q.value); });
+// 금액 칸: 쉼표를 넣어 주고 커서 자리를 지켜요
+function moneyInput(t) {
+  const v = digits(t.value), right = t.value.slice(t.selectionStart || 0).replace(/[^0-9]/g, '').length, s = nf(v); t.value = s;
+  let i = s.length, k = right; while (i > 0 && k > 0) { i--; if (s[i] !== ',') k--; } try { t.setSelectionRange(i, i); } catch (e) {} return v;
+}
 document.addEventListener('input', (e) => {
-  const t = e.target;
-  if (t.id === 'q') S.q = t.value;
-  if ((t.dataset.input === 'uspent' || t.dataset.input === 'ugot') && S.uDraft) { const v = +String(t.value).replace(/[^0-9]/g, '') || 0; S.uDraft[t.dataset.input === 'uspent' ? 'spent' : 'got'] = Math.min(v, 100000000); }
-  if (t.dataset.input === 'cardq') { S.cardQ = t.value; document.getElementById('card-grid').innerHTML = cardGrid(); }
-  if (t.dataset.input === 'target') { S.draft = +t.value; const y = window.scrollY; render(); window.scrollTo(0, y); const r = document.getElementById('tg'); if (r) r.focus(); }
+  const t = e.target, k = t.dataset.input, c = S.c;
+  if (t.id === 'q') { S.q = t.value; return; } if (!k) return;
+  if (k === 'cbase' || k === 'ccoupon' || k === 'cship') { c[k.slice(1)] = moneyInput(t); refreshCalc(); }
+  else if (k === 'cname') c.name = text(t.value);
+  else if (k === 'uspent' || k === 'ugot') { const v = moneyInput(t); if (S.uDraft) S.uDraft[k.slice(1)] = v; }
+  else if (k === 'cardq') { S.cardQ = t.value; document.getElementById('card-grid').innerHTML = cardGrid(); }
+  else if (k === 'target') { S.draft = +t.value; render(); }
+  else if (S.rd && k === 'rname') { S.rd.name = text(t.value, 20); const pn = app.querySelector('#rd-plate .pn'); if (pn) pn.textContent = S.rd.name || '내 카드'; }
+  else if (S.rd && (k === 'rreq' || k === 'rmcap')) S.rd[k.slice(1)] = moneyInput(t);
+  else if (S.rd && k.includes(':')) { const [f, i] = k.split(':'), r = S.rd.r[+i]; if (r) { if (f === 'rval') r.val = t.value.replace(/[^0-9.,]/g, '').slice(0, 12); else r[f.slice(1)] = moneyInput(t); } }
 });
-document.addEventListener('change', (e) => { if (e.target.dataset.input === 'sort') { S.wishSort = e.target.value; render(); } });
+document.addEventListener('change', (e) => { const t = e.target; if (t.dataset.input === 'sort') { S.wishSort = t.value; render(); } else if (t.dataset.rule && S.rd && S.rd.r[+t.dataset.i]) S.rd.r[+t.dataset.i][t.dataset.rule] = t.value; });
 function chartPoint(e) {
   const svg = e.target.closest && e.target.closest('#chart svg'); if (!svg) return;
-  const r = svg.getBoundingClientRect(), n = S.period;
-  const f = Math.max(0, Math.min(1, ((e.clientX - r.left) / r.width - 8 / 340) / (1 - 16 / 340)));
-  const i = Math.round(f * (n - 1));
-  if (i !== S.hover) { S.hover = i; const p = PROD[S.pid]; document.getElementById('chart-wrap').innerHTML = chart(p, priceHistory(p, ranking(p, S.mine, ALL_ON)[0].final)); }
+  const r = svg.getBoundingClientRect(), n = +svg.parentNode.dataset.n, f = Math.max(0, Math.min(1, ((e.clientX - r.left) / r.width - 8 / 340) / (1 - 16 / 340))), i = Math.round(f * (n - 1));
+  if (i !== S.hover) { S.hover = i; const p = prod(S.pid); document.getElementById('chart-wrap').innerHTML = chart(p, prodStats(p).log); }
 }
-document.addEventListener('pointermove', chartPoint);
+document.addEventListener('pointermove', chartPoint); document.addEventListener('pointerdown', chartPoint);
 // 카드 기울이기: 손가락·마우스 위치에 따라 살짝 돌고, 빛이 따라 움직여요(움직임 줄이기 설정이면 고정)
 const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 document.addEventListener('pointermove', (e) => {
   const t = e.target.closest && e.target.closest('#tilt'); if (!t || calm()) return;
-  const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-  const pl = t.querySelector('.plate'); if (!pl) return;
+  const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5, pl = t.querySelector('.plate'); if (!pl) return;
   pl.style.setProperty('--ry', (x * 26).toFixed(1) + 'deg'); pl.style.setProperty('--rx', (-y * 20).toFixed(1) + 'deg'); pl.style.setProperty('--sx', (x * 30).toFixed(0) + '%');
 });
-document.addEventListener('pointerleave', () => {}, true);
-document.addEventListener('pointerdown', chartPoint);
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && S.stack.length) navBack();
-});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.stack.length) navBack(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ymOf() !== S.month) render(); });
 window.CPA.onApply = () => { S.settings = window.CPA.get(); render(); };
 window.addEventListener('resize', () => { const d = document.getElementById('device'); if (d) d.textContent = deviceLine(); });
-window.__app = { S, go, render };
-render();
+window.__app = { S, go, render, search };
+// 폰에서 알림 권한을 거절하면 스위치를 다시 꺼요
+window.__remindOff = () => { if (S.settings.remind) { setSetting({ remind: false }); toast('폰 설정에서 최저픽 알림을 허용하면 켤 수 있어요.'); } };
+if (depth()) nav(() => history.replaceState(null, ''));
+render(); remind();
+// 폰에 설치한 웹앱으로 '공유'하면 상품 이름과 링크가 주소로 들어와요
+(() => { const u = new URLSearchParams(location.search), q = [u.get('title'), u.get('text'), u.get('url')].filter(Boolean).filter((v, i, a) => !a.some((w, j) => j !== i && w.includes(v) && (w.length > v.length || j < i))).join(' ').slice(0, 1000); if (location.search) nav(() => history.replaceState(null, '', location.pathname)); if (q) search(q); })();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
