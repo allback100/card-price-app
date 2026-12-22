@@ -1056,7 +1056,7 @@ const emptyWish = () => '<div class="empty panel">' + ic('bag') + '<b>사고 싶
 function calcOut() {
   const c = S.c, p = c.pid && prod(c.pid);
   if (!S.mine.length) return '<div class="empty panel">' + ic('card') + '<b>내 카드가 없어요</b><span>가진 카드를 고르면 어떤 카드가 이득인지 계산해요.</span><button class="btn primary" data-act="go" data-arg="pick">카드 고르기</button></div>';
-  if (!c.base) return '<div class="hint panel pad"><b>이렇게 써요</b><ol><li>결제창을 캡처해서 넣거나, 쇼핑몰을 고르고 가격을 직접 넣어요.' + (PC ? ' PC에서는 캡처한 뒤 <b>Ctrl+V</b>로 붙여 넣어도 돼요.' : '') + '</li><li>가장 이득인 카드와 이유를 확인해요.</li><li>그 카드로 결제했으면 기록을 남겨요. 실적과 남은 할인 한도가 저절로 바뀌어요.</li></ol></div>';
+  if (!c.base) return '<div class="hint panel pad"><b>이렇게 써요</b><ol><li>결제창을 캡처해서 넣거나, 쇼핑몰을 고르고 가격을 직접 넣어요.' + (PC ? ' PC에서는 캡처한 뒤 <b>Ctrl+V</b>로 붙여 넣어도 돼요.' : canShare() ? ' 캡처한 뒤 <b>공유 → 최저픽</b>을 눌러도 돼요.' : '') + '</li><li>가장 이득인 카드와 이유를 확인해요.</li><li>그 카드로 결제했으면 기록을 남겨요. 실적과 남은 할인 한도가 저절로 바뀌어요.</li></ol></div>';
   const o = { s: c.s, base: c.base, coupon: c.coupon, ship: c.ship }, opts = cardOptions(o, S.mine), top = opts[0], cur = opts.find((x) => x.card === c.pick) || (top.amt ? top : null), pp = perfPick(opts);
   const box = cur ? '<div class="luxe"><div class="row between"><span class="eyebrow">' + (cur.card === top.card && cur.amt ? '가장 이득인 카드' : '고른 카드') + '</span>' + mcard(cur.card, 'md') + '</div><div class="serif pickname">' + esc(cur.card) + '</div><div class="gold">' + (cur.amt ? (cur.rule.type === 'point' ? '적립 ' : '할인 ') + fmt(cur.amt) + '원' : esc(cur.why || '할인 없음')) + '</div>' +
       receipt({ ...o, best: cur.amt ? cur : null, final: cur.final }) + '</div><button class="btn primary big" data-act="paid" data-arg="' + esc(cur.card) + '">' + ic('check', 'sm') + '이 카드로 결제했어요</button>'
@@ -1067,6 +1067,8 @@ function calcOut() {
     '<section class="sec"><h2 class="h2">내 카드 전체 비교</h2><div class="panel list opts">' + opts.map((x) => '<button class="opt" data-act="cpick" data-arg="' + esc(x.card) + '" aria-pressed="' + (!!cur && x.card === cur.card) + '">' + mcard(x.card, 'xs') + '<span class="grow"><span class="nm">' + esc(x.card) + (CARD[x.card].edited ? '' : ' ' + EX) + '</span><span class="via-line">' + (x.amt ? ruleVal(x.rule) + ' ' + KIND[x.rule.type] + (x.check ? ' · 실적 확인 필요' : '') + (x.capped ? ' · 남은 한도만큼' : '') : x.why) + '</span></span><b class="mono ' + (x.amt ? 'save-t' : 'cap') + '">' + (x.amt ? '−' + fmt(x.amt) : '0') + '</b></button>').join('') + '</div><span class="cap">한 번 결제에 카드 한 장을 쓰는 것으로 계산해요. ‘예시’ 카드는 내 카드에서 실제 혜택으로 고칠 수 있어요.</span></section>';
 }
 const PC = (() => { try { return window.matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } })();
+// 폰에 설치했으면(APK·웹앱) 다른 앱의 '공유' 목록에 최저픽이 나와요
+const canShare = () => { try { return nativeCan('share') || window.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } };
 // 키보드가 화면을 가려도 답이 보이게, 가격 칸 바로 아래에 한 줄로 보여줘요
 function calcMini() {
   const c = S.c, x = c.base && S.mine.length ? cardOptions({ s: c.s, base: c.base, coupon: c.coupon, ship: c.ship }, S.mine)[0] : null;

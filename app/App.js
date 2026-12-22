@@ -8,8 +8,8 @@ import { useShareIntent } from 'expo-share-intent';
 import { File } from 'expo-file-system';
 
 const URL = 'https://allback100.github.io/card-price-app/';
-// 웹이 "이 앱은 월말 알림을 보낼 수 있다"는 걸 알 수 있게 알려줘요
-const BRIDGE = 'window.__CPA_NATIVE = { remind: true }; true;';
+// 웹이 "이 앱은 월말 알림을 보내고, 캡처를 공유받을 수 있다"는 걸 알 수 있게 알려줘요
+const BRIDGE = 'window.__CPA_NATIVE = { remind: true, share: true }; true;';
 const CHANNEL = 'perf';
 
 // 웹이 계산해 준 알림 목록을 폰에 예약해요. 서버도 인터넷도 필요 없어요.
