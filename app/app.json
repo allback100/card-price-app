@@ -2,7 +2,7 @@
   "expo": {
     "name": "최저픽",
     "slug": "card-price-app",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,11 +13,24 @@
     },
     "android": {
       "package": "io.github.allback100.cardprice",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#17181C"
       }
-    }
+    },
+    "scheme": "cheojeopick",
+    "plugins": [
+      [
+        "expo-share-intent",
+        {
+          "disableIOS": true,
+          "androidIntentFilters": [
+            "text/*",
+            "image/*"
+          ]
+        }
+      ]
+    ]
   }
 }

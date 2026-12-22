@@ -4,6 +4,8 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { WebView } from 'react-native-webview';
 import * as Notifications from 'expo-notifications';
+import { useShareIntent } from 'expo-share-intent';
+import { File } from 'expo-file-system';
 
 const URL = 'https://allback100.github.io/card-price-app/';
 // 웹이 "이 앱은 월말 알림을 보낼 수 있다"는 걸 알 수 있게 알려줘요
@@ -29,8 +31,37 @@ async function schedule(list, ask) {
   return true;
 }
 
+// 공유받은 캡처를 읽어서 웹이 알아듣는 글자로 바꿔요. 다 읽은 임시 파일은 바로 지워요
+async function readImage(f) {
+  const file = new File(f.path.startsWith('file:') ? f.path : 'file://' + f.path);
+  try { return 'data:' + (/^image\/[a-z+.-]+$/i.test(f.mimeType) ? f.mimeType : 'image/png') + ';base64,' + (await file.base64()); } finally { try { file.delete(); } catch (e) {} }
+}
+
 export default function App() {
   const web = useRef(null);
+  // 다른 앱에서 '공유'한 캡처나 글: 웹 화면이 준비될 때까지 들고 있다가 넘겨요
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent();
+  const ready = useRef(false);
+  const inbox = useRef(null);
+  const deliver = () => {
+    if (!inbox.current || !ready.current || !web.current) return;
+    const code = inbox.current; inbox.current = null;
+    code.forEach((c) => web.current.injectJavaScript(c + ' true;'));
+  };
+  useEffect(() => {
+    if (!hasShareIntent) return;
+    const image = (shareIntent.files || []).find((f) => f && f.path && /^image\//.test(f.mimeType || ''));
+    const words = [shareIntent.text, shareIntent.webUrl].filter(Boolean).filter((v, i, a) => !a.some((w, j) => j < i && w.includes(v))).join(' ').slice(0, 1000);
+    resetShareIntent();
+    if (image) {
+      readImage(image).then((data) => {
+        // 사진이 커서 한 번에 넘기면 막힐 수 있어요. 조각으로 나눠 보내고 마지막에 끝이라고 알려요
+        const size = 300000, code = ['window.__shotBuf = null;'];
+        for (let i = 0; i < data.length; i += size) code.push('window.__shot && window.__shot(' + JSON.stringify(data.slice(i, i + size)) + ', ' + (i + size >= data.length) + ');');
+        inbox.current = code; deliver();
+      }).catch(() => {});
+    } else if (words) { inbox.current = ['window.__app && window.__app.search(' + JSON.stringify(words) + ');']; deliver(); }
+  }, [hasShareIntent]);
   // 예약은 한 번에 하나씩 차례로 해요(겹치면 같은 알림이 두 번 예약될 수 있어요)
   const queue = useRef(Promise.resolve());
   const [canBack, setCanBack] = useState(false);
@@ -53,6 +84,7 @@ export default function App() {
     let m; try { m = JSON.parse(e.nativeEvent.data); } catch (err) { return; }
     if (!m) return;
     if (m.type === 'theme') setWebDark(!!m.dark);
+    if (m.type === 'ready') { ready.current = true; deliver(); }
     if (m.type === 'remind') {
       queue.current = queue.current.then(() => schedule(m.list, !!m.ask)).catch(() => false).then((done) => {
         if (!done && web.current) web.current.injectJavaScript('window.__remindOff && window.__remindOff(); true;');
@@ -67,7 +99,7 @@ export default function App() {
         {failed ? (
           <View style={styles.center}>
             <Text style={[styles.msg, dark && { color: '#F2EFE8' }]}>화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</Text>
-            <Pressable style={styles.btn} accessibilityRole="button" onPress={() => { setFailed(false); web.current && web.current.reload(); }}>
+            <Pressable style={styles.btn} accessibilityRole="button" onPress={() => { setFailed(false); ready.current = false; web.current && web.current.reload(); }}>
               <Text style={styles.btnText}>다시 시도</Text>
             </Pressable>
           </View>

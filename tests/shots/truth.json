@@ -1,0 +1,12 @@
+[
+ {"file":"coupang.jpg","store":"coupang","total":57780,"page":false,"none":false,"goods":62130,"coupon":0,"ship":0,"card":4350},
+ {"file":"naver.png","store":"naver","total":372200,"page":false,"none":false,"goods":372200,"coupon":0,"ship":0,"card":0},
+ {"file":"11st.jpg","store":"11st","total":15670,"page":false,"none":false,"goods":18430,"coupon":2760,"ship":0,"card":0},
+ {"file":"gmarket.jpg","store":"gmarket","total":214000,"page":false,"none":false,"goods":214000,"coupon":0,"ship":0,"card":0},
+ {"file":"auction.jpg","store":"auction","total":1697390,"page":false,"none":false,"goods":1697390,"coupon":0,"ship":0,"card":0},
+ {"file":"ssg.png","store":"ssg","total":598280,"page":false,"none":false,"goods":645280,"coupon":0,"ship":3000,"card":50000},
+ {"file":"lotteon.jpg","store":"lotteon","total":1262020,"page":false,"none":false,"goods":1259520,"coupon":500,"ship":3000,"card":0},
+ {"file":"page_ssg.jpg","store":"ssg","total":527800,"page":true,"none":false,"goods":527800,"coupon":0,"ship":0,"card":0},
+ {"file":"none.jpg","store":null,"total":null,"page":false,"none":true,"goods":0,"coupon":0,"ship":0,"card":0},
+ {"file":"pc_auction.jpg","store":"auction","total":575940,"page":false,"none":false,"goods":713440,"coupon":90000,"ship":2500,"card":50000}
+]
