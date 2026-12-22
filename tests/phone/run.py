@@ -85,6 +85,7 @@ def main(apk):
     sh('mkdir -p /sdcard/Pictures'); ids = {}
     for f in sorted(os.listdir(SHOTS)):
         if f.endswith('.png'): adb('push', os.path.join(SHOTS, f), '/sdcard/Pictures/' + f); sh(f'content call --uri content://media --method scan_file --arg /storage/emulated/0/Pictures/{f}')
+    adb('push', os.path.join(SHOTS, 'naver.png'), '/sdcard/Pictures/never.png'); sh('content call --uri content://media --method scan_file --arg /storage/emulated/0/Pictures/never.png')
     for m in re.finditer(r'_id=(\d+), _display_name=(\S+)', sh('content query --uri content://media/external/images/media --projection _id:_display_name')): ids[m.group(2)] = m.group(1)
     print('사진', ids)
     import json; truth = {t['file']: t for t in json.load(open(os.path.join(SHOTS, 'truth.json'), encoding='utf-8'))}
@@ -98,7 +99,7 @@ def main(apk):
     # 2-1) 최근 앱 목록에서 다시 연 것처럼 켜면(0x00100000) 예전 사진을 또 읽지 않아야 해요
     sh(f'am force-stop {PKG}'); time.sleep(1); share_image(ids[b], extra='-f 0x10100000'); ok = wait(r'어떤 카드로', 60); time.sleep(6); again = find(r'원을 읽었어요|읽고 있어요|사진을 열고|공유한 사진'); step('다시 열 때 예전 사진을 또 읽지 않음', ok and not again, '' if ok and not again else texts())
     # 2-2) 열 수 없는 사진을 받아도 꺼지지 않고 안내가 나와야 해요
-    was = pid(); share_image(ids[b], grant=False); ok = wait(r'공유한 사진을 열지 못했어요', 40); step('못 여는 사진이면 안내하고 안 꺼짐', ok and was and was == pid(), f'{was} → {pid()}' if ok else texts())
+    was = pid(); share_image(ids['never.png'], grant=False); ok = wait(r'공유한 사진을 열지 못했어요', 40); step('못 여는 사진이면 안내하고 안 꺼짐', ok and was and was == pid(), f'{was} → {pid()}' if ok else texts())
     # 3) 글 공유
     sh(f"am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '쿠팡 89,000' -n {PKG}/.MainActivity"); ok = wait(r'가장 이득인 카드', 40); step('글 공유 (쿠팡 89,000)', ok, '' if ok else texts())
     # 3-1) 파일 앱에서 사진을 길게 눌러 공유 → 최저픽 고르기(사람이 하는 그대로)
@@ -113,7 +114,7 @@ def main(apk):
     # 4) 앱 안에서 사진 고르기
     sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60); n = wait(r'결제창 캡처로 계산하기', 20)
     if n:
-        tap(n); time.sleep(3); snap('사진고르기'); ns = nodes(); print('고르는 화면:', ' | '.join(label(x) for x in ns if label(x))[:500])
+        tap(n); time.sleep(3); md = wait(r'^(Media|미디어|Files|파일|Photos|갤러리)$', 8); snap('사진고르기_선택창'); md and tap(md); time.sleep(4); snap('사진고르기'); ns = nodes(); print('고르는 화면:', ' | '.join(label(x) for x in ns if label(x))[:500])
         pick = next((x for x in ns if re.search(r'(Photo taken|사진|\.png|IMG)', label(x)) and x.get('clickable') == 'true'), None) or next((x for x in ns if re.search(r'\.png', label(x))), None)
         if pick: tap(pick); time.sleep(1.5); d = find(r'^(Add|Done|Select|완료|추가|Open|선택)'); d and tap(d)
         ok = wait(r'원을 읽었어요', 90); step('앱 안에서 사진 고르기', ok, '' if ok else texts())
@@ -125,11 +126,14 @@ def main(apk):
     start(); wait(r'어떤 카드로', 60); g = wait(r'^설정$', 20)
     if g:
         tap(g); time.sleep(1.5)
-        for _ in range(6):
-            sw = find(r'월말 실적 알림')
-            if sw: break
-            sh('input swipe 360 1250 360 600 300'); time.sleep(1)
-        ns = nodes(); sws = [x for x in ns if re.search(r'월말 실적 알림', label(x))]; sw = next((x for x in sws if x.get('checkable') == 'true' or 'Switch' in x.get('class', '') or 'Toggle' in x.get('class', '')), sws[-1] if sws else None)
+        def switch():
+            sws = [x for x in nodes() if re.search(r'월말 실적 알림', label(x))]
+            return next((x for x in sws if x.get('checkable') == 'true' or 'Switch' in x.get('class', '') or 'Toggle' in x.get('class', '')), sws[-1] if sws else None)
+        low = lambda n: int(re.findall(r'\d+', n['bounds'])[3]); sw = switch()
+        for _ in range(5):
+            if sw and 200 < low(sw) < 1350: break
+            sh('input swipe 360 1200 360 800 500'); time.sleep(1.5); sw = switch()
+        print('  스위치:', sw and (sw['bounds'], sw.get('class'), sw.get('checked')))
         if sw: tap(sw); time.sleep(2); snap('알림권한'); al = find(r'^(Allow|허용)$'); al and tap(al); time.sleep(2)
         al = sh(f'dumpsys alarm | grep -A3 {PKG} | head -40'); planned = PKG in al; step('월말 알림 예약됨', planned, re.sub(r'\s+', ' ', al)[:200] if planned else texts())
         adb('root'); time.sleep(3); adb('wait-for-device'); y, m = int(sh('date +%Y')), int(sh('date +%m')); import calendar; last = calendar.monthrange(y, m)[1]
