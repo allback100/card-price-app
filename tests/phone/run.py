@@ -111,6 +111,13 @@ def main(apk):
         if not me: sh('input swipe 360 1300 360 400 300'); time.sleep(2); me = wait(r'^최저픽$', 10)
         me and tap(me); ok = me and wait(re.escape(won(c)), 120); step('파일 앱에서 공유 → 최저픽', ok, won(c) if ok else ('공유 단추 ' + str(bool(b1)) + ' · 목록의 최저픽 ' + str(bool(me)) + ' · ' + texts()))
     else: step('파일 앱에서 공유 → 최저픽', False, '파일을 못 찾음: ' + texts())
+    # 3-2) 아래쪽 입력 칸을 눌렀을 때 글자판(키보드)에 가려지지 않는지
+    box = lambda n: list(map(int, re.findall(r'\d+', n['bounds']))) if n else [0, 0, 0, 0]; web = lambda ns: next((x for x in ns if 'WebView' in x.get('class', '')), None); edit = lambda ns: [x for x in ns if 'EditText' in x.get('class', '')]
+    sh('settings put secure show_ime_with_hard_keyboard 1'); sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60); n = wait(r'가격 넣고 계산하기', 20); n and tap(n); m = wait(r'쿠폰 · 배송비 · 상품 이름 넣기', 20)
+    if m:
+        tap(m); time.sleep(2); ns = nodes(); w0 = box(web(ns))[3]; e = max(edit(ns), key=lambda x: box(x)[1], default=None); e and tap(e); time.sleep(5); snap('글자판'); ns = nodes(); w1 = box(web(ns))[3]; foc = next((x for x in edit(ns) if x.get('focused') == 'true'), None)
+        shown = bool(re.search(r'mInputShown=true|mIsInputViewShown=true', sh('dumpsys input_method'))); step('글자판이 입력 칸을 가리지 않음', shown and foc and w1 < w0 - 200 and box(foc)[3] <= w1, f'글자판 {shown} · 웹 화면 아래 끝 {w0} → {w1} · 입력 칸 {box(foc)[1]}~{box(foc)[3]}'); sh('input keyevent 4')
+    else: step('글자판이 입력 칸을 가리지 않음', False, '입력 칸을 못 찾음: ' + texts())
     # 4) 앱 안에서 사진 고르기
     sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60); n = wait(r'결제창 캡처로 계산하기', 20)
     if n:
@@ -143,6 +150,10 @@ def main(apk):
             if PKG in hit: break
             time.sleep(3)
         sh('cmd statusbar expand-notifications'); time.sleep(2); step('월말 알림이 실제로 뜸', PKG in hit, re.sub(r'\s+', ' ', hit)[:260] or sh('date').strip()); sh('cmd statusbar collapse')
+        # 7) 메모리가 부족해서 안드로이드가 웹 화면만 끈 것처럼 만들면, 빈 화면으로 남지 않고 다시 떠야 해요(설정 화면 → 홈이 새로 뜸)
+        time.sleep(2); at = wait(r'^화면색$', 20); was = pid(); ps = sh('ps -A -o PID,NAME | grep sandboxed_process').strip(); print('웹 화면 프로세스:', ps[:200])
+        for l in ps.splitlines(): sh('kill -9 ' + l.split()[0])
+        ok = wait(r'어떤 카드로', 60); step('웹 화면이 꺼져도 다시 뜸', at and ps and ok and was == pid(), '' if ok else texts())
     else: step('월말 알림 예약됨', False, '설정 단추를 못 찾음: ' + texts())
     log = adb('logcat', '-d', '-v', 'brief'); open(f'{OUT}/logcat.txt', 'w').write(log)
     crash = [l for l in log.splitlines() if re.search(r'Process: ' + PKG + r'|ANR in ' + PKG + r'|E/ReactNativeJS', l)]; step('멈춤·오류 기록 없음', not crash, ' / '.join(crash[:3]))

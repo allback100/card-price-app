@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { BackHandler, StyleSheet, View, Text, Pressable, Linking, useColorScheme } from 'react-native';
+import { BackHandler, Keyboard, StyleSheet, View, Text, Pressable, Linking, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { WebView } from 'react-native-webview';
@@ -69,6 +69,18 @@ export default function App() {
   const queue = useRef(Promise.resolve());
   const [canBack, setCanBack] = useState(false);
   const [failed, setFailed] = useState(false);
+  // 웹 화면을 새로 띄우기(turn이 바뀌면 새로 만들어져요)
+  const [turn, setTurn] = useState(0);
+  const fresh = () => { ready.current = false; setCanBack(false); setFailed(false); setTurn((n) => n + 1); };
+  // 메모리가 부족하면 안드로이드가 웹 화면만 끌 때가 있어요. 빈 화면으로 남지 않게 새로 띄우고, 1분에 세 번 넘게 꺼지면 안내를 보여줘요
+  const gone = useRef([]);
+  const onGone = () => { const now = Date.now(); gone.current = [...gone.current.filter((t) => now - t < 60000), now]; if (gone.current.length > 3) setFailed(true); else fresh(); };
+  // 글자판이 뜨면 그 높이만큼 웹 화면을 줄여서 입력 칸이 가려지지 않게 해요
+  const [keys, setKeys] = useState(0);
+  useEffect(() => {
+    const on = Keyboard.addListener('keyboardDidShow', (e) => setKeys(Math.max(0, Math.round(e.endCoordinates.height)))), off = Keyboard.addListener('keyboardDidHide', () => setKeys(0));
+    return () => { on.remove(); off.remove(); };
+  }, []);
   // 화면색: 웹 설정(밝게/어둡게/기기 설정)이 보내 주는 값을 따르고, 오기 전에는 기기 설정을 써요
   const system = useColorScheme();
   const [webDark, setWebDark] = useState(null);
@@ -102,15 +114,17 @@ export default function App() {
         {failed ? (
           <View style={styles.center}>
             <Text style={[styles.msg, dark && { color: '#F2EFE8' }]}>화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</Text>
-            <Pressable style={styles.btn} accessibilityRole="button" onPress={() => { setFailed(false); ready.current = false; web.current && web.current.reload(); }}>
+            <Pressable style={styles.btn} accessibilityRole="button" onPress={fresh}>
               <Text style={styles.btnText}>다시 시도</Text>
             </Pressable>
           </View>
         ) : null}
         <WebView
+          key={turn}
           ref={web}
           source={{ uri: URL }}
           style={[styles.root, { backgroundColor: bg }, failed && { display: 'none' }]}
+          containerStyle={failed ? { display: 'none' } : { marginBottom: keys }}
           injectedJavaScriptBeforeContentLoaded={BRIDGE}
           onMessage={onMessage}
           textZoom={100}
@@ -120,6 +134,8 @@ export default function App() {
           setSupportMultipleWindows={false}
           onNavigationStateChange={(s) => setCanBack(s.canGoBack)}
           onError={() => setFailed(true)}
+          onHttpError={(e) => { const { url, statusCode } = e.nativeEvent; if (statusCode >= 400 && (url === URL || url === URL + 'index.html')) setFailed(true); }}
+          onRenderProcessGone={onGone}
           onShouldStartLoadWithRequest={(req) => {
             if (req.url.startsWith(URL) || req.url === 'about:blank') return true;
             // 쇼핑몰은 폰에 설치된 쇼핑 앱이나 브라우저로 열어요
