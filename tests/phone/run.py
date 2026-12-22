@@ -57,6 +57,14 @@ def start(): sh(f'am start -W -n {PKG}/.MainActivity')
 def share_image(i, grant=True, extra=''):
     u = f'content://media/external/images/media/{i}'
     return sh(f'am start -W -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM {u} {extra} ' + (f'-d {u} --grant-read-uri-permission ' if grant else '') + f'-n {PKG}/.MainActivity')
+# 가상 폰이 막 켜진 뒤에는 구글 서비스가 업데이트하고 스스로 다시 시작하면서, 그 서비스를 쓰던 앱을 안드로이드가 같이 꺼요. 그때만 한 번 더 해 봐요
+outside = [0]
+def attempt(do):
+    for _ in range(2):
+        ok = do(); n = len(re.findall(r'Killing \d+:' + re.escape(PKG) + r'\S* .*depends on provider', adb('logcat', '-d', '-v', 'brief'))); new = n > outside[0]; outside[0] = n
+        if ok or not new: break
+        print('  (구글 서비스가 다시 시작하면서 앱이 함께 꺼짐 → 한 번 더)')
+    return ok
 def pid(): return sh(f'pidof {PKG}').strip()
 
 def main(apk):
@@ -81,6 +89,7 @@ def main(apk):
     start(); ok = wait(r'어떤 카드로', 90); step('앱이 켜지고 홈이 보임', ok, '' if ok else texts())
     ver = sh(f'dumpsys package {PKG} | grep versionName').strip(); print(ver)
     perms = sorted(set(re.findall(r'android\.permission\.(\w+)', re.split(r'install permissions', sh(f'dumpsys package {PKG}').split('requested permissions:')[-1])[0]))); bad = [x for x in perms if re.search(r'CAMERA|RECORD_AUDIO|STORAGE|READ_MEDIA|ALERT_WINDOW|LOCATION|CONTACTS', x)]; step('카메라·사진 권한을 요구하지 않음', perms and not bad, ', '.join(perms))
+    step('구글 계정으로 자동 백업하지 않음', 'ALLOW_BACKUP' not in sh(f'dumpsys package {PKG} | grep -i "flags="'))
 
     # 캡처 넣어 두기
     sh('mkdir -p /sdcard/Pictures'); ids = {}
@@ -94,9 +103,9 @@ def main(apk):
     won = lambda f: f"{truth[f]['total']:,}원을 읽었어요"
 
     # 1) 켜져 있을 때 공유
-    a = pngs[0]; print(share_image(ids[a]).strip()[:300]); ok = wait(re.escape(won(a)), 120); step('켜진 앱으로 캡처 공유', ok, won(a) if ok else texts())
+    a = pngs[0]; ok = attempt(lambda: (print(share_image(ids[a]).strip()[:300]), wait(re.escape(won(a)), 120))[1]); step('켜진 앱으로 캡처 공유', ok, won(a) if ok else texts())
     # 2) 꺼져 있을 때 공유
-    b = pngs[1]; sh(f'am force-stop {PKG}'); time.sleep(1); share_image(ids[b]); ok = wait(re.escape(won(b)), 120); step('꺼진 앱으로 캡처 공유', ok, won(b) if ok else texts())
+    b = pngs[1]; ok = attempt(lambda: (sh(f'am force-stop {PKG}'), time.sleep(1), share_image(ids[b]), wait(re.escape(won(b)), 90))[-1]); step('꺼진 앱으로 캡처 공유', ok, won(b) if ok else texts())
     # 2-1) 최근 앱 목록에서 다시 연 것처럼 켜면(0x00100000) 예전 사진을 또 읽지 않아야 해요
     sh(f'am force-stop {PKG}'); time.sleep(1); share_image(ids[b], extra='-f 0x10100000'); ok = wait(r'어떤 카드로', 60); time.sleep(6); again = find(r'원을 읽었어요|읽고 있어요|사진을 열고|공유한 사진'); step('다시 열 때 예전 사진을 또 읽지 않음', ok and not again, '' if ok and not again else texts())
     # 2-2) 열 수 없는 사진을 받아도 꺼지지 않고 안내가 나와야 해요
