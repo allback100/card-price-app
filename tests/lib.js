@@ -1,6 +1,6 @@
 // 공통: 페이지 열기(외부 요청 차단), 오류 수집
 const { chromium } = require('playwright');
-const URL = 'http://127.0.0.1:8765/index.html';
+const URL = process.env.APP_URL || 'http://127.0.0.1:8765/index.html';
 async function open(b, { width = 390, height = 844, theme = 'light', size = 'normal', init = '', colorScheme } = {}) {
   const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme });
   await ctx.addInitScript(([t, s, extra]) => { try { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); localStorage.setItem('card-price-app-v1:settings', JSON.stringify({ theme: t, size: s })); } } catch (e) {} if (extra) (0, eval)(extra); }, [theme, size, init]);

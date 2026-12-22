@@ -88,6 +88,8 @@ def main(apk):
     print('WebView:', sh('dumpsys webviewupdate | grep -i "current webview package"').strip())
     adb('logcat', '-c')
 
+    # 새 아이콘과 앱을 켤 때 화면을 사진으로 남겨요(사람이 눈으로 보려고)
+    sh('input keyevent 3'); time.sleep(3); snap('앱_아이콘'); sh(f'am start -n {PKG}/.MainActivity'); [snap(f'시작화면{k}') for k in range(3)]; sh(f'am force-stop {PKG}'); time.sleep(1)
     start(); ok = wait(r'어떤 카드로', 90); step('앱이 켜지고 홈이 보임', ok, '' if ok else texts())
     ver = sh(f'dumpsys package {PKG} | grep versionName').strip(); print(ver)
     perms = sorted(set(re.findall(r'android\.permission\.(\w+)', re.split(r'install permissions', sh(f'dumpsys package {PKG}').split('requested permissions:')[-1])[0]))); bad = [x for x in perms if re.search(r'CAMERA|RECORD_AUDIO|STORAGE|READ_MEDIA|ALERT_WINDOW|LOCATION|CONTACTS', x)]; step('카메라·사진 권한을 요구하지 않음', perms and not bad, ', '.join(perms))

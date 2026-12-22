@@ -27,15 +27,17 @@ const PHONE = [0.9, 1, 1.15];
             if (h < 32 || w < 32) out.push(['터치영역 32px 미만', d, Math.round(w) + 'x' + Math.round(h)]);
           }
           if (!el.classList.contains('sr') && el.children.length === 0 && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && cs.display !== 'inline' && el.localName !== 'textarea' && !['cname', 'rname', 'cq', 'q'].includes(el.id) && !el.classList.contains('switch')) out.push(['글자가 칸을 넘침', d, el.scrollWidth + '>' + el.clientWidth]);
+          // 아이콘+글자처럼 안에 다른 조각이 있는 단추·칸도, 내용이 테두리 밖으로 삐져나오는지 봐요(일부러 살짝 내민 큰 그림은 빼고)
+          if (el.children.length && el.matches('a,button,.tag,.luxe,.panel,.banner,.lx,.lx>*,.row')) { let lo = 1e9, hi = -1e9; for (const n of el.childNodes) { if (n.nodeType === 1 && n.matches('.hero-pic,.mcard.md')) continue; const g = document.createRange(); g.selectNode(n); const c = g.getBoundingClientRect(); if (c.width) { lo = Math.min(lo, c.left); hi = Math.max(hi, c.right); } } if (lo < r.left - 1.5 || hi > r.right + 1.5) out.push(['내용이 단추·칸 밖으로 나옴', d, Math.round(lo - r.left) + ',' + Math.round(hi - r.right)]); }
         });
         return out;
       });
-      for (const [k, d, i] of res) (issues[k] ??= new Set()).add(`${sc} | w${W} ${size} 폰글꼴${F} | ${d} ${i}`);
+      for (const [k, d, i] of res) { const g = (issues[k] ??= new Map()), key = sc + ' | ' + d; g.set(key, [...(g.get(key) || []), `w${W} ${size} ×${F} ${i}`]); }
     }
     errs.forEach((e) => errsAll.add(e)); await ctx.close();
   }
   console.log(`[${THEME}] 조합 ${combos}개 (폭 ${WIDTHS.length} × 앱 글자 ${SIZES.length} × 폰 글꼴 ${PHONE.length} × 화면 ${SCREENS.length})`);
-  for (const k in issues) { console.log('##', k, issues[k].size); [...issues[k]].slice(0, 30).forEach((x) => console.log('  ', x)); }
+  for (const k in issues) { console.log('##', k, [...issues[k].values()].reduce((a, x) => a + x.length, 0), '번,', issues[k].size, '자리'); [...issues[k]].slice(0, 30).forEach(([x, l]) => console.log('  ', x, '|', l.length + '번 |', l[0], l.length > 1 ? '… ' + l[l.length - 1] : '')); }
   if (!Object.keys(issues).length) console.log('문제 없음');
   console.log('오류:', errsAll.size ? [...errsAll].slice(0, 5) : '없음'); await b.close();
 })();
