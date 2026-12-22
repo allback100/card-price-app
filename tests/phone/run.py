@@ -1,6 +1,6 @@
 """가상 안드로이드 폰에서 앱을 눌러 보는 검사. 사용: python3 run.py <apk>
 화면 글자는 uiautomator로 읽고, 단계마다 화면 사진을 phone-out/에 남긴다."""
-import os, re, subprocess, sys, time, xml.etree.ElementTree as ET
+import glob, os, re, subprocess, sys, time, xml.etree.ElementTree as ET
 
 PKG = 'io.github.allback100.cardprice'
 OUT = 'phone-out'; os.makedirs(OUT, exist_ok=True)
@@ -49,7 +49,19 @@ def share_image(i): return sh(f'am start -W -a android.intent.action.SEND -t ima
 
 def main(apk):
     sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; svc power stayon true')
-    sh('input keyevent 82'); print(adb('install', '-r', apk, timeout=180).strip())
+    sh('input keyevent 82')
+    # 0) 예전 APK 위에 덮어 설치: 서명이 같고 저장한 정보가 남는지
+    old = 'old/card-price-app.apk'
+    if os.path.exists(old):
+        sign = sorted(glob.glob(os.environ.get('ANDROID_HOME', '') + '/build-tools/*/apksigner'))[-1]
+        cert = lambda p: re.findall(r'certificate SHA-256 digest: (\w+)', subprocess.run([sign, 'verify', '--print-certs', p], capture_output=True, text=True).stdout)[:1]
+        a, b = cert(old), cert(apk); step('예전 APK와 서명이 같음', a and a == b, f'{a} / {b}')
+        r = adb('install', old, timeout=240).strip().splitlines()[-1]; print('예전 앱 설치:', r)
+        if 'Success' in r:
+            start(); wait(r'어떤 카드로', 120); n = find(r'가진 카드를 먼저 골라'); n and tap(n); time.sleep(2); n = find(r'^현대카드'); n and tap(n); time.sleep(1); snap('예전앱_카드추가')
+            was = sh(f'dumpsys package {PKG} | grep -E "versionName|firstInstallTime"'); r = adb('install', '-r', apk, timeout=240).strip().splitlines()[-1]; now = sh(f'dumpsys package {PKG} | grep -E "versionName|firstInstallTime"')
+            f = lambda x: re.findall(r'firstInstallTime=(.*)', x)[:1]; step('예전 앱 위에 덮어 설치', 'Success' in r and f(was) == f(now), re.sub(r'\s+', ' ', was + ' → ' + now)[:200])
+    print(adb('install', '-r', apk, timeout=240).strip())
     print('WebView:', sh('dumpsys webviewupdate | grep -i "current webview"').strip())
     adb('logcat', '-c')
 

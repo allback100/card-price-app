@@ -1,5 +1,5 @@
 # 가상 안드로이드 폰에 앱을 설치해서 켜지는지, 캡처 공유·사진 고르기·알림이 되는지 눌러 봐요.
-# 화면 사진과 결과는 실행 결과 맨 아래 phone-test 에서 받을 수 있어요.
+# 화면 사진과 결과는 실행 결과 맨 아래 phone-test 파일과 phone-test-result 가지(branch)에 남아요.
 name: 가상 폰 검사
 
 on:
@@ -9,7 +9,8 @@ on:
     paths: ['app/**', 'tests/phone/**', '.github/workflows/phone-test.yml']
 
 permissions:
-  contents: read
+  contents: write   # 결과 사진을 phone-test-result 가지에 올릴 때만 써요
+  actions: read     # 예전 APK를 받아 덮어 설치를 시험해요
 
 jobs:
   phone:
@@ -36,6 +37,13 @@ jobs:
         env:
           CI: "1"
 
+      - name: 예전 APK 받기 (덮어 설치 시험용)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list --workflow build-apk.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          [ -n "$id" ] && gh run download "$id" -n card-price-app-apk -D old || echo "예전 APK 없음"
+
       - name: 가상 폰 켜기
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -52,6 +60,14 @@ jobs:
 
       - name: 눌러 보기
         run: python3 tests/phone/run.py app/android/app/build/outputs/apk/release/app-release.apk
+
+      - name: 결과를 phone-test-result 가지에 올리기
+        if: always()
+        run: |
+          [ -d phone-out ] || exit 0
+          cd phone-out && git init -q && git checkout -q -b phone-test-result && git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "가상 폰 검사 결과 ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" phone-test-result
 
       - uses: actions/upload-artifact@v4
         if: always()
