@@ -30,7 +30,8 @@
             "image/*"
           ]
         }
-      ]
+      ],
+      "./plugins/share-fix"
     ]
   }
 }

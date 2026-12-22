@@ -528,7 +528,7 @@ function parseQuick(q) {
 // ───────── 결제창 캡처 읽기 ─────────
 // 낱말을 같은 높이끼리 한 줄로 묶어요(이름은 왼쪽, 금액은 오른쪽 끝에 있어도 한 줄로)
 function shotRows(words) {
-  const W = words.filter((w) => w.t && w.y1 > w.y0).map((w) => ({ ...w, cy: (w.y0 + w.y1) / 2, h: w.y1 - w.y0 })), hs = W.map((w) => w.h).sort((a, b) => a - b), mid = hs[hs.length >> 1] || 1, rows = [];
+  const W = words.filter((w) => w.t && w.y1 > w.y0).map((w) => ({ ...w, o: w, cy: (w.y0 + w.y1) / 2, h: w.y1 - w.y0 })), hs = W.map((w) => w.h).sort((a, b) => a - b), mid = hs[hs.length >> 1] || 1, rows = [];
   for (const w of W.sort((a, b) => b.h - a.h)) {
     if (w.h > mid * 6) continue;
     const r = rows.filter((x) => Math.abs(x.cy - w.cy) < 0.5 * Math.max(Math.min(x.h, w.h), mid * 0.6)).sort((a, b) => Math.abs(a.cy - w.cy) - Math.abs(b.cy - w.cy))[0];
@@ -537,89 +537,100 @@ function shotRows(words) {
   return rows.sort((a, b) => a.cy - b.cy).map((r) => {
     r.w.sort((a, b) => a.x0 - b.x0); let s = ''; const at = [];
     r.w.forEach((w, i) => { const t = w.t.replace(/(\d)['’‘`"]+(?=\d)/g, '$1'); if (i) { s += ' '; at.push(i); } for (let k = 0; k < t.length; k++) at.push(i); s += t; });
-    const won = [], re = /([-−–—~]?)\s*(\d{1,6}(?:(?:,\s?|\s,|[,.;:]{1,2}|[,.]['’‘`"])\d{3})+(?!\d)|\d{3,8}(?!\d))\s*([원윈완윤웬웜왼운]?)/g; let m, end = 0;
+    const won = [], re = /([-−–—~]?)\s*(\d{1,6}(?:(?:,\s?|\s,|\/,|[,.;:]{1,2}|[,.]['’‘`"])\d{3})+(?!\d)|\d{3,8}(?!\d))\s*([원윈완윤웬웜왼운]?)/g; let m, end = 0;
     while ((m = re.exec(s))) {
       const v = +m[2].replace(/\D/g, ''), p0 = m.index + m[0].indexOf(m[2]), before = s.slice(0, p0);
       if ((!m[3] && !/^\d{1,3}([,.]\s?\d{3})+$/.test(m[2].trim())) || v < 100 || v > 100000000 || /\d[,.]?$/.test(before)) continue;
       const a = at[p0], b = at[p0 + m[2].length - 1], ws = r.w.slice(a, b + 1).filter((w) => /\d/.test(w.t)); end = re.lastIndex;
-      won.push({ v, neg: !!m[1], plus: /[+十]\s*$/.test(before), unit: !!m[3], h: Math.max(...ws.map((w) => w.h)), c: Math.min(...ws.map((w) => (w.c === undefined ? 90 : w.c))) });
+      won.push({ v, neg: !!m[1], plus: /[+十]\s*$/.test(before), unit: !!m[3], h: Math.max(...ws.map((w) => w.h)), c: Math.min(...ws.map((w) => (w.c === undefined ? 90 : w.c))), ws: ws.map((w) => w.o) });
     }
     return { s, k: s.replace(/\s/g, ''), won, cy: r.cy, h: r.h, tail: !/[가-힣A-Za-z]{2}/.test(s.slice(end).replace(/\s/g, '')), box: [Math.min(...r.w.map((w) => w.x0)), Math.min(...r.w.map((w) => w.y0)), Math.max(...r.w.map((w) => w.x1)), Math.max(...r.w.map((w) => w.y1)), r.w.reduce((a, w) => { const l = a[a.length - 1]; if (l && w.x0 - l[1] < r.h * 2) l[1] = Math.max(l[1], w.x1); else a.push([w.x0, w.x1]); return a; }, [])] };
   });
 }
 // 글자를 한 개만 잘못 읽은 숫자인지
 const oneOff = (a, b) => { a = String(a); b = String(b); if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; let x = a.length - 1, y = b.length - 1; while (x >= i && y >= i && a[x] === b[y]) { x--; y--; } return x - i < 1 && y - i < 1; };
-// 쇼핑몰 이름과 그곳에서만 쓰는 말. 영어 SSG는 숫자 556처럼 읽힐 때가 많아서 함께 봐요
-const SHOT_STORE = [['coupang', /쿠팡|coupang/i, /로켓|켓배송|쿠페이|와우할인/], ['naver', /네이버|naver|스마트스토어/i, /N\s?Pay/i], ['11st', /\d{1,3}번가|11st/i, /11pay|SK\s?pay|슈팅배송/i], ['gmarket', /(^|[^가-힣])[G지0CO6]?\s?마켓(?!컬리)|gmarket/i, /스마일|스타배송/], ['auction', /[옥목]션|auction/i, /스마일/], ['ssg', /SSG(?!\s?랜더스)|[쓱쑥씀](배송|페이|머니|닷컴)|이마트몰|(^|\D)55[60]([^가-힣]{0,4}(배송|카드간편)|\.[60C])|^55\d{1,2}\.\d/im, /신세계/], ['lotteon', /롯데\s?(ON|온)|lotteon/i, /롯데(?!카드|칠성|제과|마트|리아|월드|백화|웰|푸드|시네마|호텔|손해|캐피|렌터|면세|슈퍼|홈쇼|하이)|L\.?\s?(POINT|PAY)|엘포인트/i]];
+// 쇼핑몰 이름과 그곳에서만 쓰는 말. 네이버페이는 다른 쇼핑몰의 결제 수단으로도 나와서 약한 근거로만 써요. 영어 SSG는 숫자 556처럼 읽힐 때가 많아서 함께 봐요
+const SHOT_STORE = [['coupang', /쿠팡|coupang/i, /로켓|켓배송|쿠페이|와우할인/], ['naver', /네이버(?!페이)|naver|스마트스토어/i, /N\s?Pay|네이버페이/i], ['11st', /\d{1,3}번가|11st/i, /11pay|SK\s?pay|슈팅배송/i], ['gmarket', /(^|[^가-힣])[G지0CO6]?\s?마켓(?!컬리)|gmarket/i, /스마일|스타배송/], ['auction', /[옥목]션|auction/i, /스마일/], ['ssg', /SSG(?!\s?랜더스)|[쓱쑥씀](배송|페이|머니|닷컴)|이마트몰|(^|\D)55[60]([^가-힣]{0,4}(배송|카드간편)|\.[60C])|^55\d{1,2}\.\d|^[56]5\d{0,2}\.\S{0,6}주문/im, /신세계/], ['lotteon', /롯데\s?(ON|온)|lotteon/i, /롯데(?!카드|칠성|제과|마트|리아|월드|백화|웰|푸드|시네마|호텔|손해|캐피|렌터|면세|슈퍼|홈쇼|하이)|L\.?\s?(POINT|PAY)|엘포인트/i]];
 function shotStore(rows) {
-  const t = rows.map((r) => r.k).join('\n'), n = (re) => (t.match(new RegExp(re.source, re.flags.replace('g', '') + 'g')) || []).length; let best = null, top = 0;
-  for (const [s, a, b] of SHOT_STORE) { const x = n(a) * 3 + n(b) * 2; if (x > top) { top = x; best = s; } }
+  const t = rows.map((r) => r.k).filter((k) => !/^\W*결제수단/.test(k)).join('\n'), n = (re) => (t.match(new RegExp(re.source, re.flags.replace('g', '') + 'g')) || []).length; let best = null, top = 0;
+  for (const [s, a, b] of SHOT_STORE) { const x = n(a) * 3 + (s === 'naver' ? Math.min(1, n(b)) : n(b) * 2); if (x > top) { top = x; best = s; } }
   return best;
 }
 const SHOT = {
   total: /(총|종|충|홍|최종|최증|전체).{0,2}결[제재](예정)?금[액맥엑앤]|결[제재](예정|하실|할)금[액맥엑앤]|(총|최종)(합계|금[액맥])|^\W*(총|최종|전체)결[제재](?!하|수단|정보|상세|방법|내역)/, plain: /^\W*결[제재]금[액맥엑앤]/, btn: /([결절][제재]|구매|주문)하(?![면세고실여])|총\d{1,2}[건개]$/,
   reco: /^(함께|추천|비슷한|연관|관련|최근본|다른고객|이런|인기)[가-힣]*상품|(좋은|추천|비슷한|본|찾는)상품$/, priced: /(판매|할인|회원|적용|구매|쿠폰|특|즉시)가/,
-  goods: /상품(가격|금[액맥엑앤]|가\d)|주문금[액맥엑앤]/, ship: /배송[비료]/, card: /카드.*할인|할인.*카드/, off: /할인|쿠폰/, point: /포인트|캐시|머니|적립금|POINT|MONEY/i, skip: /적립(?!금)|할부|개월|이상|리뷰|보유|잔액|최대|혜택|무이자|하면|결제시|가입|발급|신규|매[달월]|추가/,
+  goods: /상품(가격|금[액맥엑앤]|가\d)|주문금[액맥엑앤]/, ship: /배송[비료]/, card: /[카가][드트].*(할인|즉시)|할인.*[카가][드트]/, off: /할인|쿠폰/, point: /포인트|캐시|머니|적립금|POINT|MONEY/i, skip: /적립(?!금)|할부|개월|이상|리뷰|보유|잔액|최대|혜택|무이자|하면|결제시|가입|발급|신규|매[달월]|추가|^\W*월\d|\d[원윈완]\W{0,2}\d{1,2}개/,
 };
 // 결과: total(지금 결제할 금액) base·coupon·ship(계산 칸에 넣을 값) cardOff(이미 빠진 카드 할인) sure(두 곳 이상에서 같은 금액) cands(다른 금액)
 function shotParse(words) {
   const whole = shotRows(words), store = shotStore(whole), all = whole.flatMap((r) => r.won.map((a) => a.v));
   // 또렷하게 읽힌 숫자인지(글자 읽기 도구의 자신감 80 이상). 흐리면 두 곳이 같아도 '확인 필요'로 둬요
-  const clear = (v) => whole.some((r) => r.won.some((a) => a.v === v && a.c >= 80));
+  const conf = (v) => Math.max(0, ...whole.flatMap((r) => r.won.filter((a) => a.v === v).map((a) => a.c))), clear = (v) => conf(v) >= 80;
   // '함께 보면 좋은 상품' 아래에 늘어선 다른 상품 가격은 보지 않아요(결제 단추는 남겨요)
-  const cutAt = whole.findIndex((r, i) => i > 2 && SHOT.reco.test(r.k)), rows = cutAt < 0 ? whole : whole.filter((r, i) => i < cutAt || SHOT.btn.test(r.k)), votes = [], cands = [], offs = [], used = new Set(); let goods = 0, goodsBox = null, ship = 0, card = 0, open = false;
+  const cutAt = whole.findIndex((r, i) => i > 2 && SHOT.reco.test(r.k)), rows = cutAt < 0 ? whole : whole.filter((r, i) => i < cutAt || SHOT.btn.test(r.k)), votes = [], cands = [], offs = [], used = new Set(); let goods = 0, goodsBox = null, ship = 0, card = 0, open = false, low = 100;
+  const took = (a) => { low = Math.min(low, a.c); return a.v; };
   const add = (r, a, label) => { if (!cands.some((c) => c.v === a.v)) cands.push({ v: a.v, label, box: r.box, c: a.c }); };
+  const top0 = Math.max(0, ...rows.flatMap((r) => (SHOT.skip.test(r.k) ? [] : r.won.map((a) => a.v)))), fair = (r) => !SHOT.skip.test(r.k) && r.won[0].v >= top0 * .3;
   const tidy = (v) => cands.filter((c) => c.v !== v && c.v > 0 && !(c.c < 55));
   rows.forEach((r, i) => {
     const last = r.won[r.won.length - 1], next = rows[i + 1], hit = SHOT.total.test(r.k) ? 'total' : SHOT.plain.test(r.k) ? 'plain' : '';
     if (hit && !SHOT.btn.test(r.k)) {
-      const below = !last && next && next.won.length === 1 && !/[가-힣]{2,}/.test(next.k.slice(0, -1)) ? next : null, a = last || (below && below.won[0]);
+      const below = !last && next && next.won.length === 1 && fair(next) && !/[가-힣]{2,}/.test(next.k.slice(0, -1)) ? next : null, a = last || (below && below.won[0]);
       if (a) { used.add(below || r); votes.push({ v: a.v, by: hit, r: below || r, c: a.c }); add(below || r, a, '결제 금액'); open = false; } return;
     }
     if (SHOT.btn.test(r.k)) {
       // 버튼 안에 금액이 있거나, 아래쪽 고정 막대처럼 바로 위아래 줄에 금액만 따로 있을 때
-      const near = last ? null : [rows[i + 1], rows[i - 1]].find((x) => x && x.won.length === 1 && x.won[0].unit && Math.abs(x.cy - r.cy) < 3 * Math.max(x.h, r.h) && !/[가-힣]{2}/.test(x.k.replace(/[원윈완윤웬웜왼운]/g, '')));
+      const near = last ? null : [rows[i + 1], rows[i - 1]].find((x) => x && x.won.length === 1 && x.won[0].unit && fair(x) && Math.abs(x.cy - r.cy) < 3 * Math.max(x.h, r.h) && !/[가-힣]{2}/.test(x.k.replace(/[원윈완윤웬웜왼운]/g, '')));
       const a = last ? r.won[0] : near && near.won[0], rr = near || r; if (a && !used.has(rr)) { used.add(rr); votes.push({ v: a.v, by: 'btn', r: rr, c: a.c }); add(rr, a, '결제 버튼'); } return;
     }
     if (!last || used.has(r)) return;
-    if (SHOT.card.test(r.k) && !SHOT.skip.test(r.k) && r.tail) { card += last.v; return; }
+    if (SHOT.card.test(r.k) && !SHOT.skip.test(r.k) && r.tail && (last.neg || /할인/.test(r.k))) { card += took(last); return; }
     if (SHOT.skip.test(r.k)) return;
     if (!r.tail) { r.won.forEach((a) => { if (a.unit) add(r, a, ''); }); return; }
-    if (SHOT.ship.test(r.k)) { ship = last.v; return; }
+    if (SHOT.ship.test(r.k)) { ship = took(last); return; }
     if (/^\W*(총|최종)주문금/.test(r.k) && goods && open) { votes.push({ v: last.v, by: 'total', r, c: last.c }); add(r, last, '결제 금액'); open = false; return; }
-    if (SHOT.goods.test(r.k)) { if (!goods || /상품/.test(r.k)) { goods = last.v; goodsBox = r.box; } open = true; add(r, last, '상품 금액'); return; }
+    if (SHOT.goods.test(r.k)) { if (!goods || /상품/.test(r.k)) { goods = took(last); goodsBox = r.box; } open = true; add(r, last, '상품 금액'); return; }
     // 할인·쿠폰·포인트, 그리고 상품 금액과 결제 금액 사이에서 이름을 못 읽었지만 빼기(-)로 적힌 줄
-    if (SHOT.off.test(r.k) || SHOT.point.test(r.k) || (open && last.neg)) { offs.push(last.v); return; }
+    if (SHOT.off.test(r.k) || SHOT.point.test(r.k) || (open && last.neg)) { offs.push(took(last)); return; }
     r.won.forEach((a) => { if (a.unit) add(r, a, ''); });
   });
   // '할인금액 3,000' 아래에 세부 할인이 다시 나오면 한 번만 세요
   for (let i = 0; i < offs.length; i++) { let s = 0; for (let j = i + 1; j < offs.length; j++) { s += offs[j]; if (s === offs[i]) { offs.splice(i, 1); i--; break; } } }
   const off = offs.reduce((a, b) => a + b, 0), sum = goods ? goods + ship - off - card : 0, by = (v) => votes.filter((x) => x.v === v);
+  // 항목 이름을 못 읽었어도, 위에서부터 더하고 뺀 값이 아래 금액과 맞아떨어지면 그게 결제 금액이에요
+  const chain = (want) => {
+    const A = []; rows.forEach((r) => { if (r.won.length && r.tail && !SHOT.skip.test(r.k)) A.push({ ...r.won[r.won.length - 1], r }); });
+    for (let j = A.length - 1; j > 1; j--) {
+      if (A[j].neg || A[j].plus || (want && A[j].v !== want)) continue; let i = j - 1; while (i > 0 && (A[i].neg || A[i].plus)) i--; if (i === j - 1) continue;
+      const mid = A.slice(i + 1, j), minus = mid.filter((x) => x.neg).map((x) => x.v), plus = mid.filter((x) => !x.neg).reduce((a, x) => a + x.v, 0);
+      for (let a = 0; a < minus.length; a++) { let t = 0; for (let b = a + 1; b < minus.length; b++) { t += minus[b]; if (t === minus[a]) { minus.splice(a, 1); a--; break; } } }
+      const less = minus.reduce((a, b) => a + b, 0), byCard = Math.min(less, mid.reduce((a, x) => a + (x.neg && SHOT.card.test(x.r.k) ? x.v : 0), 0));
+      if (A[i].v + plus - less === A[j].v) return { total: A[j].v, base: A[i].v, coupon: less - byCard, ship: plus, cardOff: byCard, box: A[j].r.box };
+    }
+    return null;
+  };
+  // 한 글자만 다른 금액이 화면에 또 있으면 둘 중 하나는 잘못 읽은 거라 '확인 필요'로 둬요
+  const twin = (v) => rows.some((r) => !SHOT.skip.test(r.k) && r.won.some((a) => a.v !== v && String(a.v).length === String(v).length && oneOff(a.v, v))), sharp = (v) => rows.reduce((n, r) => n + r.won.filter((a) => a.v === v && a.c >= 80).length, 0);
   let best = votes.slice().sort((a, b) => by(b.v).length - by(a.v).length || (b.by === 'total') - (a.by === 'total') || (b.by === 'btn') - (a.by === 'btn'))[0];
   if (best) {
     let fits = sum === best.v;
-    // 결제 금액과 버튼 금액이 서로 다르게 읽혔는데, 계산한 값이 둘 다와 한 글자 차이면 계산한 값이 맞아요
+    // 계산한 값과 한 글자만 다르고, 결제 금액과 버튼 금액이 서로 다르게 읽혔거나 항목들이 훨씬 또렷하면 계산한 값이 맞아요
     const others = votes.filter((x) => x.v !== best.v);
-    if (!fits && sum > 0 && others.length && oneOff(sum, best.v) && others.every((x) => x.v === sum || oneOff(sum, x.v))) { best = { ...best, v: sum }; fits = true; }
+    if (!fits && sum > 0 && oneOff(sum, best.v) && (others.length ? others.every((x) => x.v === sum || oneOff(sum, x.v)) : low > 20 + Math.max(...by(best.v).map((x) => x.c)))) { best = { ...best, v: sum }; fits = true; }
     if (sum > 0 && !fits) cands.push({ v: sum, label: '항목을 더한 값', box: best.r.box });
-    const total = best.v, agree = by(total).length + (fits ? 1 : 0), sure = agree > 1 && clear(total);
-    return { store, all, total, base: fits ? goods : total + card, coupon: fits ? off : 0, ship: fits ? ship : 0, cardOff: card, sure, page: false, box: best.r.box, cands: tidy(total) };
+    // 더하고 뺄 항목이 있어서 셈이 맞았으면 든든한 근거예요. 상품 금액과 결제 금액이 그냥 같은 숫자면 둘 다 또렷해야 해요
+    const total = best.v, ch = fits ? null : chain(total), v = ch || { base: fits ? goods : total + card, coupon: fits ? off : 0, ship: fits ? ship : 0, cardOff: card };
+    const agree = by(total).length + (fits || ch ? 1 : 0), sum2 = (fits && (off || card || ship)) || ch, sure = agree > 1 && clear(total) && !!(sum2 || (sharp(total) > 1 && !twin(total)));
+    return { store, all, total, base: v.base, coupon: v.coupon, ship: v.ship, cardOff: v.cardOff, sure, c: conf(total), q: 2 + agree, page: false, box: best.r.box, cands: tidy(total) };
   }
-  // 항목 이름을 못 읽었어도, 위에서부터 더하고 뺀 값이 아래 금액과 맞아떨어지면 그게 결제 금액이에요
-  const A = []; rows.forEach((r) => { if (r.won.length && r.tail && !SHOT.skip.test(r.k)) A.push({ ...r.won[r.won.length - 1], r }); });
-  for (let j = A.length - 1; j > 1; j--) {
-    if (A[j].neg || A[j].plus) continue; let i = j - 1; while (i > 0 && (A[i].neg || A[i].plus)) i--; if (i === j - 1) continue;
-    const mid = A.slice(i + 1, j), minus = mid.filter((x) => x.neg).map((x) => x.v), plus = mid.filter((x) => !x.neg).reduce((a, x) => a + x.v, 0);
-    for (let a = 0; a < minus.length; a++) { let t = 0; for (let b = a + 1; b < minus.length; b++) { t += minus[b]; if (t === minus[a]) { minus.splice(a, 1); a--; break; } } }
-    const less = minus.reduce((a, b) => a + b, 0); if (A[i].v + plus - less === A[j].v) return { store, all, total: A[j].v, base: A[i].v, coupon: less, ship: plus, cardOff: 0, sure: clear(A[j].v), page: false, box: A[j].r.box, cands: tidy(A[j].v) };
-  }
+  const byChain = chain(); if (byChain) return { store, all, ...byChain, sure: clear(byChain.total), c: conf(byChain.total), q: 4, page: false, cands: tidy(byChain.total) };
   // 결제 금액 줄만 못 읽었으면 상품 금액에 배송비와 할인을 더하고 뺀 값을 써요(made: 직접 읽은 값이 아님)
-  if (goods && sum > 0) return { store, all, total: sum, base: goods, coupon: off, ship, cardOff: card, sure: false, made: !!(ship || off || card), page: false, box: goodsBox, cands: tidy(sum) };
+  if (goods && sum > 0) return { store, all, total: sum, base: goods, coupon: off, ship, cardOff: card, sure: false, c: conf(sum), q: 1, made: !!(ship || off || card), page: false, box: goodsBox, cands: tidy(sum) };
   // 결제창이 아니라 상품 화면이면 '판매가' 같은 이름이 붙은 가격(여럿이면 가장 싼 것), 없으면 가장 크게 적힌 가격을 골라요
   const list = []; rows.forEach((r) => { if (!SHOT.skip.test(r.k) && !SHOT.ship.test(r.k)) r.won.forEach((a) => list.push({ ...a, r, many: r.won.length > 1 })); });
   const named = list.filter((a) => SHOT.priced.test(a.r.k) && !/카드/.test(a.r.k) && !(a.c < 40)).sort((a, b) => a.v - b.v)[0];
-  const top = named || list.sort((a, b) => a.many - b.many || b.h - a.h)[0]; if (!top) return { store, all, total: 0, cands: [] };
-  return { store, all, total: top.v, base: top.v, coupon: 0, ship, cardOff: 0, sure: false, page: !rows.some((r) => /결제(정보|수단|상세|하기|금액|예정)|주문서|주문.?결제/.test(r.k)), box: top.r.box, cands: tidy(top.v) };
+  const top = named || list.sort((a, b) => a.many - b.many || b.h - a.h)[0]; if (!top) return { store, all, total: 0, q: 0, cands: [] };
+  return { store, all, total: top.v, base: top.v, coupon: 0, ship, cardOff: 0, sure: false, c: top.c, q: 0, page: !rows.some((r) => /결제(정보|수단|상세|하기|금액|예정)|주문서|주문.?결제/.test(r.k)), box: top.r.box, cands: tidy(top.v) };
 }
 // 사진을 흑백으로 또렷하게 바꿔요. 어두운 화면은 뒤집고, 빨강·초록 글자도 진하게
 function shotInk(px) {
@@ -647,6 +658,20 @@ const SHOT_MAX = 6e6;
 function shotPrep(img, w, h) {
   const fit = Math.min(1, Math.sqrt(SHOT_MAX / (w * h))), a = shotCanvas(img, w, h, fit), k = Math.min(3, (fit * 30) / shotLine(a.px), Math.sqrt(SHOT_MAX / (w * h)));
   return Math.abs(k / fit - 1) > .12 ? shotCanvas(img, w, h, k) : a;
+}
+// 금액 한 줄만 잘라 글자 높이를 26픽셀로 맞추고, 바탕과 글자 차이가 가장 큰 색을 골라 또렷하게 만들어요(색 단추·어두운 화면도)
+function shotStrip(img, box) {
+  const h = Math.max(8, box[3] - box[1]), x = Math.max(0, box[0] - h / 2), y = Math.max(0, box[1] - h / 2), w = Math.min(img.naturalWidth, box[2] + h / 2) - x, t = Math.min(img.naturalHeight, box[3] + h / 2) - y, k = 26 / h;
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(t * k));
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, x, y, w, t, 0, 0, c.width, c.height);
+  const px = g.getImageData(0, 0, c.width, c.height), d = px.data, n = d.length; let best = null;
+  for (const f of [Math.min, Math.max]) {
+    const hist = new Uint32Array(256); for (let i = 0; i < n; i += 4) hist[f(d[i], d[i + 1], d[i + 2])]++;
+    const at = (part) => { let s = 0, i = 0; while (i < 255 && (s += hist[i]) <= (n / 4) * part) i++; return i; }, bg = at(.5);
+    for (const e of [at(.02), at(.98)]) if (!best || Math.abs(e - bg) > Math.abs(best.e - best.bg)) best = { f, bg, e };
+  }
+  const far = best.e - best.bg || 1; for (let i = 0; i < n; i += 4) { d[i] = d[i + 1] = d[i + 2] = 255 * (1 - ((best.f(d[i], d[i + 1], d[i + 2]) - best.bg) / far - .08) / .67); d[i + 3] = 255; }
+  g.putImageData(px, 0, 0); return { c, k, x, y };
 }
 const shotErr = (m) => Object.assign(new Error(m), { say: m });
 const SIMD = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } })();
@@ -678,14 +703,26 @@ async function shotRead(file, tick) {
   if (!SIMD) throw shotErr('이 기기의 브라우저에서는 글자 읽기를 쓸 수 없어요. 브라우저를 최신 버전으로 바꿔 주세요.');
   const img = await shotOpen(file); clearTimeout(ocrIdle); ocrTick = tick;
   let w; try { w = await ocrReady(); } catch (e) { throw shotErr('글자 읽기 도구를 받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'); }
-  ocrBusy++; const p = shotPrep(img, img.naturalWidth, img.naturalHeight), once = async (mode) => {
-    await w.setParameters({ tessedit_pageseg_mode: mode }); const { data } = await w.recognize(p.c, {}, { blocks: true, text: false }), words = [];
-    for (const b of data.blocks || []) for (const g of b.paragraphs) for (const l of g.lines) for (const x of l.words) words.push({ t: x.text, c: x.confidence, x0: x.bbox.x0 / p.k, y0: x.bbox.y0 / p.k, x1: x.bbox.x1 / p.k, y1: x.bbox.y1 / p.k });
-    return shotParse(words);
-  };
+  ocrBusy++; const p = shotPrep(img, img.naturalWidth, img.naturalHeight), read = async (c, mode, k, ox = 0, oy = 0) => {
+    await w.setParameters({ tessedit_pageseg_mode: mode }); const { data } = await w.recognize(c, {}, { blocks: true, text: false }), words = [];
+    for (const b of data.blocks || []) for (const g of b.paragraphs) for (const l of g.lines) for (const x of l.words) words.push({ t: x.text, c: x.confidence, x0: x.bbox.x0 / k + ox, y0: x.bbox.y0 / k + oy, x1: x.bbox.x1 / k + ox, y1: x.bbox.y1 / k + oy });
+    return words;
+  }, once = async (mode) => { const words = await read(p.c, mode, p.k); return { ...shotParse(words), words }; };
   // 확실하지 않으면 줄을 나누는 방식을 바꿔서 한 번 더 읽고, 더 나은 쪽을 써요
   let res = await once('4');
-  if (!res.sure) { const b = await once('6'), better = b.total && (b.sure || !res.total || (res.page && !b.page) || (res.made && !b.made && !b.page) || (b.all.includes(res.total) < res.all.includes(b.total))); if (better) res = { ...b, store: b.store || res.store }; else { res.store = res.store || b.store; if (b.total && b.total !== res.total && !res.cands.some((c) => c.v === b.total)) res.cands.unshift({ v: b.total, label: '', box: b.box }); } }
+  if (!res.sure) { const b = await once('6'), seen = res.all.includes(b.total) - b.all.includes(res.total), better = b.total && (b.sure || !res.total || b.q > res.q || (b.q === res.q && ((res.page && !b.page) || seen > 0 || (!seen && b.c > res.c + 10)))), [win, lose] = better ? [b, res] : [res, b];
+    win.store = win.store || lose.store; if (win.page && lose.page && win.total === lose.total) win.ship = win.ship || lose.ship;
+    if (lose.total && lose.total !== win.total && !win.cands.some((c) => c.v === lose.total)) win.cands.unshift({ v: lose.total, label: '', box: lose.box }); res = win; }
+  // 그래도 확실하지 않으면, 흐리게 읽힌 금액 줄만 잘라서 다시 읽고 더 또렷할 때 바꿔 끼워요(큰 글자의 1이 41로 읽히는 일을 잡아요)
+  if (!res.sure) {
+    const least = (r) => Math.min(...r.won.map((a) => a.c)), swap = new Map();
+    for (const r of shotRows(res.words).filter((r) => r.won.length && least(r) < 80).sort((a, b) => least(a) - least(b)).slice(0, 6)) {
+      const t = shotStrip(img, r.box), l = shotRows(await read(t.c, '7', t.k, t.x, t.y)).find((x) => x.won.length === r.won.length); t.c.width = t.c.height = 0;
+      if (l) r.won.forEach((a, i) => { const b = l.won[i]; if (b.c > a.c) a.ws.forEach((o, j) => swap.set(o, j ? null : { ...o, t: o.t.replace(/\d(?:[\d,.;:'’‘`"]|\/(?=,))*/, b.v.toLocaleString('en-US')), c: b.c })); });
+    }
+    if (swap.size) { const words = res.words.map((x) => (swap.has(x) ? swap.get(x) : x)).filter(Boolean), b = shotParse(words); if (b.total && (b.sure || b.q > res.q || (b.q === res.q && b.c >= res.c) || b.c > res.c + 30)) { if (res.total && res.total !== b.total && !b.cands.some((x) => x.v === res.total)) b.cands.push({ v: res.total, label: '', box: res.box }); res = { ...b, store: b.store || res.store, ship: b.ship || (b.page ? res.ship : 0) }; } }
+  }
+  delete res.words;
   p.c.width = p.c.height = 0; ocrBusy--; clearTimeout(ocrIdle); if (!ocrBusy) { ocrTick = null; ocrIdle = setTimeout(ocrDrop, 60000); }
   return { res, img: res.total ? shotCrop(img, res.box) : '' };
 }
@@ -1457,7 +1494,7 @@ window.CPA.onApply = () => { S.settings = window.CPA.get(); render(); };
 window.addEventListener('resize', () => { const d = document.getElementById('device'); if (d) d.textContent = deviceLine(); });
 window.__app = { S, go, render, search, readShot };
 // 폰 앱(APK)에서 '공유'한 캡처를 받아요. 사진이 커서 여러 조각으로 나눠 와요
-window.__shot = (part, end) => { if (typeof part === 'string') (window.__shotBuf = window.__shotBuf || []).push(part); if (end) { const u = (window.__shotBuf || []).join(''); window.__shotBuf = null; if (!dataShot(u)) toast('공유한 사진을 열지 못했어요. 앱에서 사진을 직접 골라 주세요.'); } };
+window.__shot = (part, end) => { if (typeof part === 'string') (window.__shotBuf = window.__shotBuf || []).push(part); if (end) { const u = (window.__shotBuf || []).join(''); window.__shotBuf = null; if (!dataShot(u)) { if (S.screen !== 'calc') openCalc(); S.c = { ...S.c, shot: { err: '공유한 사진을 열지 못했어요. 사진을 직접 골라 주세요.' } }; render(); window.scrollTo(0, 0); } } };
 // 폰에서 알림 권한을 거절하면 스위치를 다시 꺼요
 window.__remindOff = () => { if (S.settings.remind) { setSetting({ remind: false }); toast('폰 설정에서 최저픽 알림을 허용하면 켤 수 있어요.'); } };
 if (depth()) nav(() => history.replaceState(null, ''));

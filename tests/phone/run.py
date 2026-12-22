@@ -27,8 +27,11 @@ def nodes():
         out = sh('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml')
         i = out.find('<?xml')
         if i >= 0:
-            try: return [n.attrib for n in ET.fromstring(out[i:out.rfind('>') + 1]).iter('node')]
-            except ET.ParseError: pass
+            try: ns = [n.attrib for n in ET.fromstring(out[i:out.rfind('>') + 1]).iter('node')]
+            except ET.ParseError: time.sleep(1); continue
+            if not any(re.search(r"isn't responding|keeps stopping|응답하지 않", label(n)) for n in ns): return ns
+            box = next((n for n in ns if re.fullmatch(r'Wait|대기', label(n))), None) or next((n for n in ns if re.fullmatch(r'Close app|앱 닫기', label(n))), None)
+            print('  (가상 폰의 응답 없음 창을 치움)'); box and tap(box)
         time.sleep(1)
     return []
 def label(n): return ((n.get('text') or '') + ' ' + (n.get('content-desc') or '')).strip()
@@ -50,11 +53,16 @@ def step(name, ok, note=''):
 def texts(): return ' | '.join(label(n) for n in nodes() if label(n))[:900]
 
 def start(): sh(f'am start -W -n {PKG}/.MainActivity')
-def share_image(i): return sh(f'am start -W -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/images/media/{i} --grant-read-uri-permission -n {PKG}/.MainActivity')
+# 진짜 공유처럼 사진을 읽을 권한까지 같이 넘겨요. grant=False면 권한 없이(열 수 없는 사진), extra는 추가 표시
+def share_image(i, grant=True, extra=''):
+    u = f'content://media/external/images/media/{i}'
+    return sh(f'am start -W -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM {u} {extra} ' + (f'-d {u} --grant-read-uri-permission ' if grant else '') + f'-n {PKG}/.MainActivity')
+def pid(): return sh(f'pidof {PKG}').strip()
 
 def main(apk):
     sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; svc power stayon true')
-    sh('input keyevent 82')
+    # 다른 앱의 '응답 없음' 창 끄기(화면 설정을 한 번 바꿔야 적용돼요). 켜진 직후라 잠깐 기다려요
+    sh('settings put global hide_error_dialogs 1; cmd uimode night yes'); time.sleep(2); sh('cmd uimode night no; input keyevent 82'); time.sleep(20)
     # 0) 예전 APK 위에 덮어 설치: 서명이 같고 저장한 정보가 남는지
     old = 'old/card-price-app.apk'
     if os.path.exists(old):
@@ -87,9 +95,21 @@ def main(apk):
     a = pngs[0]; print(share_image(ids[a]).strip()[:300]); ok = wait(re.escape(won(a)), 120); step('켜진 앱으로 캡처 공유', ok, won(a) if ok else texts())
     # 2) 꺼져 있을 때 공유
     b = pngs[1]; sh(f'am force-stop {PKG}'); time.sleep(1); share_image(ids[b]); ok = wait(re.escape(won(b)), 120); step('꺼진 앱으로 캡처 공유', ok, won(b) if ok else texts())
-    left = sh(f'run-as {PKG} ls cache 2>&1').strip(); print('임시 폴더:', left[:200])
+    # 2-1) 최근 앱 목록에서 다시 연 것처럼 켜면(0x00100000) 예전 사진을 또 읽지 않아야 해요
+    sh(f'am force-stop {PKG}'); time.sleep(1); share_image(ids[b], extra='-f 0x10100000'); ok = wait(r'어떤 카드로', 60); time.sleep(6); again = find(r'원을 읽었어요|읽고 있어요|사진을 열고|공유한 사진'); step('다시 열 때 예전 사진을 또 읽지 않음', ok and not again, '' if ok and not again else texts())
+    # 2-2) 열 수 없는 사진을 받아도 꺼지지 않고 안내가 나와야 해요
+    was = pid(); share_image(ids[b], grant=False); ok = wait(r'공유한 사진을 열지 못했어요', 40); step('못 여는 사진이면 안내하고 안 꺼짐', ok and was and was == pid(), f'{was} → {pid()}' if ok else texts())
     # 3) 글 공유
     sh(f"am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '쿠팡 89,000' -n {PKG}/.MainActivity"); ok = wait(r'가장 이득인 카드', 40); step('글 공유 (쿠팡 89,000)', ok, '' if ok else texts())
+    # 3-1) 파일 앱에서 사진을 길게 눌러 공유 → 최저픽 고르기(사람이 하는 그대로)
+    c = pngs[-1]; sh(f'am force-stop {PKG}'); sh('mkdir -p /sdcard/Download'); adb('push', os.path.join(SHOTS, c), '/sdcard/Download/' + c); sh(f'content call --uri content://media --method scan_file --arg /storage/emulated/0/Download/{c}')
+    sh('am start -W -a android.intent.action.VIEW_DOWNLOADS'); f = wait(re.escape(c), 40)
+    if f:
+        a = list(map(int, re.findall(r'\d+', f['bounds']))); x, y = (a[0] + a[2]) // 2, (a[1] + a[3]) // 2; sh(f'input swipe {x} {y} {x} {y} 1200'); time.sleep(2); snap('파일_고름')
+        b1 = wait(r'^(Share|공유)$', 15); b1 and tap(b1); time.sleep(3); snap('공유_목록'); me = wait(r'^최저픽$', 15)
+        if not me: sh('input swipe 360 1300 360 400 300'); time.sleep(2); me = wait(r'^최저픽$', 10)
+        me and tap(me); ok = me and wait(re.escape(won(c)), 120); step('파일 앱에서 공유 → 최저픽', ok, won(c) if ok else ('공유 단추 ' + str(bool(b1)) + ' · 목록의 최저픽 ' + str(bool(me)) + ' · ' + texts()))
+    else: step('파일 앱에서 공유 → 최저픽', False, '파일을 못 찾음: ' + texts())
     # 4) 앱 안에서 사진 고르기
     sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60); n = wait(r'결제창 캡처로 계산하기', 20)
     if n:
@@ -108,7 +128,7 @@ def main(apk):
         for _ in range(6):
             sw = find(r'월말 실적 알림')
             if sw: break
-            sh('input swipe 540 1700 540 900 300'); time.sleep(1)
+            sh('input swipe 360 1250 360 600 300'); time.sleep(1)
         ns = nodes(); sws = [x for x in ns if re.search(r'월말 실적 알림', label(x))]; sw = next((x for x in sws if x.get('checkable') == 'true' or 'Switch' in x.get('class', '') or 'Toggle' in x.get('class', '')), sws[-1] if sws else None)
         if sw: tap(sw); time.sleep(2); snap('알림권한'); al = find(r'^(Allow|허용)$'); al and tap(al); time.sleep(2)
         al = sh(f'dumpsys alarm | grep -A3 {PKG} | head -40'); planned = PKG in al; step('월말 알림 예약됨', planned, re.sub(r'\s+', ' ', al)[:200] if planned else texts())
@@ -121,7 +141,7 @@ def main(apk):
         sh('cmd statusbar expand-notifications'); time.sleep(2); step('월말 알림이 실제로 뜸', PKG in hit, re.sub(r'\s+', ' ', hit)[:260] or sh('date').strip()); sh('cmd statusbar collapse')
     else: step('월말 알림 예약됨', False, '설정 단추를 못 찾음: ' + texts())
     log = adb('logcat', '-d', '-v', 'brief'); open(f'{OUT}/logcat.txt', 'w').write(log)
-    crash = [l for l in log.splitlines() if re.search(r'FATAL EXCEPTION|ANR in ' + PKG + r'|E/ReactNativeJS', l)]; step('멈춤·오류 기록 없음', not crash, ' / '.join(crash[:3]))
+    crash = [l for l in log.splitlines() if re.search(r'Process: ' + PKG + r'|ANR in ' + PKG + r'|E/ReactNativeJS', l)]; step('멈춤·오류 기록 없음', not crash, ' / '.join(crash[:3]))
     bad = [r for r in results if not r[1]]; open(f'{OUT}/result.txt', 'w').write('\n'.join(('성공 ' if o else '실패 ') + n + ' ' + t for n, o, t in results) + '\n' + ver)
     print(f'\n{len(results) - len(bad)}/{len(results)} 성공'); sys.exit(1 if bad else 0)
 

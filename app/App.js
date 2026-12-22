@@ -40,7 +40,7 @@ async function readImage(f) {
 export default function App() {
   const web = useRef(null);
   // 다른 앱에서 '공유'한 캡처나 글: 웹 화면이 준비될 때까지 들고 있다가 넘겨요
-  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent();
+  const { hasShareIntent, shareIntent, resetShareIntent, error } = useShareIntent();
   const ready = useRef(false);
   const inbox = useRef(null);
   const deliver = () => {
@@ -48,6 +48,9 @@ export default function App() {
     const code = inbox.current; inbox.current = null;
     code.forEach((c) => web.current.injectJavaScript(c + ' true;'));
   };
+  // 공유받은 사진을 열 수 없으면, 앱 안에서 직접 고르라고 웹 화면이 안내해요
+  const sorry = () => { inbox.current = ['window.__shotBuf = null;', 'window.__shot && window.__shot("", true);']; deliver(); };
+  useEffect(() => { if (error) { resetShareIntent(); sorry(); } }, [error]);
   useEffect(() => {
     if (!hasShareIntent) return;
     const image = (shareIntent.files || []).find((f) => f && f.path && /^image\//.test(f.mimeType || ''));
@@ -59,7 +62,7 @@ export default function App() {
         const size = 300000, code = ['window.__shotBuf = null;'];
         for (let i = 0; i < data.length; i += size) code.push('window.__shot && window.__shot(' + JSON.stringify(data.slice(i, i + size)) + ', ' + (i + size >= data.length) + ');');
         inbox.current = code; deliver();
-      }).catch(() => {});
+      }).catch(sorry);
     } else if (words) { inbox.current = ['window.__app && window.__app.search(' + JSON.stringify(words) + ');']; deliver(); }
   }, [hasShareIntent]);
   // 예약은 한 번에 하나씩 차례로 해요(겹치면 같은 알림이 두 번 예약될 수 있어요)

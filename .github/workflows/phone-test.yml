@@ -33,7 +33,7 @@ jobs:
         id: apk
         with:
           path: app-x86_64.apk
-          key: phone-apk-${{ hashFiles('app/*.js', 'app/*.json', 'app/assets/**') }}
+          key: phone-apk-${{ hashFiles('app/*.js', 'app/*.json', 'app/plugins/**', 'app/assets/**') }}
 
       - name: 앱 만들기 (가상 폰용 x86_64)
         if: steps.apk.outputs.cache-hit != 'true'
