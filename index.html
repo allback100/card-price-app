@@ -1388,7 +1388,8 @@ const ACT = {
   // 계산
   newcalc: () => { openCalc(); const i = document.getElementById('cbase'); if (i) i.focus({ preventScroll: true }); }, calcname: () => openCalc({ name: S.notFound.slice(0, 60), more: true }),
   cstore: (a) => { if (!SSHORT[a]) return; S.c.s = a; S.c.pick = null; if (S.c.link) { S.c.url = ''; S.c.link = false; } const p = S.c.pid && prod(S.c.pid), o = p && p.offers.find((x) => x.s === a); if (o) Object.assign(S.c, { base: o.base, coupon: o.coupon, ship: o.ship, url: o.url || '' }); render(); },
-  shot: () => shotFile.click(), shotstop: () => { S.c.shot = null; ocrDrop(); render(); },
+  // 앱(APK)에서는 폰의 기본 사진 고르기 화면을, 웹에서는 파일 고르기를 띄워요
+  shot: () => { if (nativeCan('pick')) try { return window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pick' })); } catch (e) {} shotFile.click(); }, shotstop: () => { S.c.shot = null; ocrDrop(); render(); },
   shotedit: () => { S.c.edit = true; render(); const b = app.querySelector('.stores [aria-pressed=true]'); if (b) b.focus({ preventScroll: true }); },
   shotpick: (a) => { const r = S.c.shot && S.c.shot.res, v = +a; if (!r || !(v > 0)) return; const same = v === r.base - r.coupon + r.ship; Object.assign(S.c, { base: same ? r.base : v, coupon: same ? r.coupon : 0, ship: same ? r.ship : 0, pick: null }); render(); },
   cmore: () => { S.c.more = true; render(); }, cpick: (a) => { S.c.pick = a; render(); },

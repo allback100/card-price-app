@@ -80,6 +80,7 @@ def main(apk):
 
     start(); ok = wait(r'어떤 카드로', 90); step('앱이 켜지고 홈이 보임', ok, '' if ok else texts())
     ver = sh(f'dumpsys package {PKG} | grep versionName').strip(); print(ver)
+    perms = sorted(set(re.findall(r'android\.permission\.(\w+)', re.split(r'install permissions', sh(f'dumpsys package {PKG}').split('requested permissions:')[-1])[0]))); bad = [x for x in perms if re.search(r'CAMERA|RECORD_AUDIO|STORAGE|READ_MEDIA|ALERT_WINDOW|LOCATION|CONTACTS', x)]; step('카메라·사진 권한을 요구하지 않음', perms and not bad, ', '.join(perms))
 
     # 캡처 넣어 두기
     sh('mkdir -p /sdcard/Pictures'); ids = {}
@@ -121,7 +122,7 @@ def main(apk):
     # 4) 앱 안에서 사진 고르기
     sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60); n = wait(r'결제창 캡처로 계산하기', 20)
     if n:
-        tap(n); time.sleep(3); md = wait(r'^(Media|미디어|Files|파일|Photos|갤러리)$', 8); snap('사진고르기_선택창'); md and tap(md); time.sleep(4); snap('사진고르기'); ns = nodes(); print('고르는 화면:', ' | '.join(label(x) for x in ns if label(x))[:500])
+        tap(n); wait(r'Photo taken|\.png|사진', 20); time.sleep(1); snap('사진고르기'); ns = nodes(); print('고르는 화면:', ' | '.join(label(x) for x in ns if label(x))[:500])
         pick = next((x for x in ns if re.search(r'(Photo taken|사진|\.png|IMG)', label(x)) and x.get('clickable') == 'true'), None) or next((x for x in ns if re.search(r'\.png', label(x))), None)
         if pick: tap(pick); time.sleep(1.5); d = find(r'^(Add|Done|Select|완료|추가|Open|선택)'); d and tap(d)
         ok = wait(r'원을 읽었어요', 90); step('앱 안에서 사진 고르기', ok, '' if ok else texts())

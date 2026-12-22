@@ -5,11 +5,12 @@ import { StatusBar } from 'expo-status-bar';
 import { WebView } from 'react-native-webview';
 import * as Notifications from 'expo-notifications';
 import { useShareIntent } from 'expo-share-intent';
+import * as ImagePicker from 'expo-image-picker';
 import { File } from 'expo-file-system';
 
 const URL = 'https://allback100.github.io/card-price-app/';
-// 웹이 "이 앱은 월말 알림을 보내고, 캡처를 공유받을 수 있다"는 걸 알 수 있게 알려줘요
-const BRIDGE = 'window.__CPA_NATIVE = { remind: true, share: true }; true;';
+// 웹이 "이 앱은 월말 알림을 보내고, 캡처를 공유받고, 사진 고르기 화면을 띄울 수 있다"는 걸 알 수 있게 알려줘요
+const BRIDGE = 'window.__CPA_NATIVE = { remind: true, share: true, pick: true }; true;';
 const CHANNEL = 'perf';
 
 // 웹이 계산해 준 알림 목록을 폰에 예약해요. 서버도 인터넷도 필요 없어요.
@@ -51,19 +52,25 @@ export default function App() {
   // 공유받은 사진을 열 수 없으면, 앱 안에서 직접 고르라고 웹 화면이 안내해요
   const sorry = () => { inbox.current = ['window.__shotBuf = null;', 'window.__shot && window.__shot("", true);']; deliver(); };
   useEffect(() => { if (error) { resetShareIntent(); sorry(); } }, [error]);
+  // 사진을 웹 화면에 넘겨요. 사진이 커서 한 번에 넘기면 막힐 수 있어서, 조각으로 나눠 보내고 마지막에 끝이라고 알려요
+  const give = (f) => readImage(f).then((data) => {
+    const size = 300000, code = ['window.__shotBuf = null;'];
+    for (let i = 0; i < data.length; i += size) code.push('window.__shot && window.__shot(' + JSON.stringify(data.slice(i, i + size)) + ', ' + (i + size >= data.length) + ');');
+    inbox.current = code; deliver();
+  }).catch(sorry);
+  // 앱 안의 '결제창 캡처로 계산하기': 폰의 기본 사진 고르기 화면을 띄워요. 고른 사진만 받아서 사진 접근 권한이 필요 없어요
+  const picking = useRef(false);
+  const picked = (r) => { const a = r && !r.canceled && r.assets && r.assets[0]; if (a) give({ path: a.uri, mimeType: a.mimeType || '' }); };
+  const pick = () => { if (picking.current) return; picking.current = true; ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 }).then(picked).catch(sorry).finally(() => { picking.current = false; }); };
+  // 사진을 고르는 동안 폰이 앱을 껐다가 다시 켰으면, 그때 고른 사진을 이어서 받아요
+  useEffect(() => { ImagePicker.getPendingResultAsync().then((r) => picked(Array.isArray(r) ? r[0] : r)).catch(() => {}); }, []);
   useEffect(() => {
     if (!hasShareIntent) return;
     const image = (shareIntent.files || []).find((f) => f && f.path && /^image\//.test(f.mimeType || ''));
     const words = [shareIntent.text, shareIntent.webUrl].filter(Boolean).filter((v, i, a) => !a.some((w, j) => j < i && w.includes(v))).join(' ').slice(0, 1000);
     resetShareIntent();
-    if (image) {
-      readImage(image).then((data) => {
-        // 사진이 커서 한 번에 넘기면 막힐 수 있어요. 조각으로 나눠 보내고 마지막에 끝이라고 알려요
-        const size = 300000, code = ['window.__shotBuf = null;'];
-        for (let i = 0; i < data.length; i += size) code.push('window.__shot && window.__shot(' + JSON.stringify(data.slice(i, i + size)) + ', ' + (i + size >= data.length) + ');');
-        inbox.current = code; deliver();
-      }).catch(sorry);
-    } else if (words) { inbox.current = ['window.__app && window.__app.search(' + JSON.stringify(words) + ');']; deliver(); }
+    if (image) give(image);
+    else if (words) { inbox.current = ['window.__app && window.__app.search(' + JSON.stringify(words) + ');']; deliver(); }
   }, [hasShareIntent]);
   // 예약은 한 번에 하나씩 차례로 해요(겹치면 같은 알림이 두 번 예약될 수 있어요)
   const queue = useRef(Promise.resolve());
@@ -100,6 +107,7 @@ export default function App() {
     if (!m) return;
     if (m.type === 'theme') setWebDark(!!m.dark);
     if (m.type === 'ready') { ready.current = true; deliver(); }
+    if (m.type === 'pick') pick();
     if (m.type === 'remind') {
       queue.current = queue.current.then(() => schedule(m.list, !!m.ask)).catch(() => false).then((done) => {
         if (!done && web.current) web.current.injectJavaScript('window.__remindOff && window.__remindOff(); true;');
