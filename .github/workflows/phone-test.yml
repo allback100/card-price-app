@@ -29,7 +29,7 @@ jobs:
           java-version: 17
 
       # 앱 코드가 그대로면 전에 만든 앱을 다시 써요(8분 절약)
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: apk
         with:
           path: app-x86_64.apk
@@ -46,12 +46,19 @@ jobs:
         env:
           CI: "1"
 
+      - uses: actions/cache/save@v4
+        if: steps.apk.outputs.cache-hit != 'true'
+        with:
+          path: app-x86_64.apk
+          key: ${{ steps.apk.outputs.cache-primary-key }}
+
       - name: 예전 APK 받기 (덮어 설치 시험용)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh run list --workflow build-apk.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
-          [ -n "$id" ] && gh run download "$id" -n card-price-app-apk -D old || echo "예전 APK 없음"
+          for id in $(gh run list --workflow build-apk.yml --branch main --status success --limit 10 --json databaseId -q 'reverse | .[].databaseId'); do
+            gh run download "$id" -n card-price-app-apk -D old && echo "예전 APK: 실행 $id" && break || true
+          done
 
       - name: 가상 폰 켜기
         run: |
@@ -62,9 +69,9 @@ jobs:
           yes | "$BIN/sdkmanager" --licenses >/dev/null || true
           "$BIN/sdkmanager" "platform-tools" "emulator" "$IMG" >/dev/null
           echo no | "$BIN/avdmanager" create avd -n phone -k "$IMG" -d pixel_6 --force
-          printf 'hw.keyboard=yes\ndisk.dataPartition.size=4G\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          printf 'hw.keyboard=yes\ndisk.dataPartition.size=4G\nhw.lcd.width=720\nhw.lcd.height=1600\nhw.lcd.density=320\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
-          nohup "$SDK/emulator/emulator" -avd phone -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 3072 > emulator.log 2>&1 &
+          nohup "$SDK/emulator/emulator" -avd phone -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 4096 -cores 3 -no-metrics > emulator.log 2>&1 &
           "$SDK/platform-tools/adb" wait-for-device
           timeout 300 bash -c 'until [ "$('"$SDK"'/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 2; done'
 
@@ -75,6 +82,7 @@ jobs:
         if: always()
         run: |
           [ -d phone-out ] || exit 0
+          cp emulator.log phone-out/ 2>/dev/null || true; free -m > phone-out/memory.txt; sudo dmesg | tail -40 >> phone-out/memory.txt || true
           cd phone-out && git init -q && git checkout -q -b phone-test-result && git add -A
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "가상 폰 검사 결과 ${{ github.run_id }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" phone-test-result

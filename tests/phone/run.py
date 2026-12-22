@@ -17,7 +17,12 @@ def snap(name):
     seq[0] += 1; p = f'{OUT}/{seq[0]:02d}_{name}.png'
     with open(p, 'wb') as f: f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
 
+def alive():
+    if 'device' in adb('get-state'): return
+    print('❌ 가상 폰이 꺼졌어요'); open(f'{OUT}/result.txt', 'w').write('가상 폰이 도중에 꺼짐\n' + '\n'.join(('성공 ' if o else '실패 ') + n for n, o, _ in results)); sys.exit(2)
+
 def nodes():
+    alive()
     for _ in range(4):
         out = sh('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml')
         i = out.find('<?xml')
@@ -58,11 +63,11 @@ def main(apk):
         a, b = cert(old), cert(apk); step('예전 APK와 서명이 같음', a and a == b, f'{a} / {b}')
         r = adb('install', old, timeout=240).strip().splitlines()[-1]; print('예전 앱 설치:', r)
         if 'Success' in r:
-            start(); wait(r'어떤 카드로', 120); n = find(r'가진 카드를 먼저 골라'); n and tap(n); time.sleep(2); n = find(r'^현대카드'); n and tap(n); time.sleep(1); snap('예전앱_카드추가')
+            # 예전 앱은 실제 폰용(arm64)이라 가상 폰에서는 켜지 않고 설치만 해요
             was = sh(f'dumpsys package {PKG} | grep -E "versionName|firstInstallTime"'); r = adb('install', '-r', apk, timeout=240).strip().splitlines()[-1]; now = sh(f'dumpsys package {PKG} | grep -E "versionName|firstInstallTime"')
             f = lambda x: re.findall(r'firstInstallTime=(.*)', x)[:1]; step('예전 앱 위에 덮어 설치', 'Success' in r and f(was) == f(now), re.sub(r'\s+', ' ', was + ' → ' + now)[:200])
     print(adb('install', '-r', apk, timeout=240).strip())
-    print('WebView:', sh('dumpsys webviewupdate | grep -i "current webview"').strip())
+    print('WebView:', sh('dumpsys webviewupdate | grep -i "current webview package"').strip())
     adb('logcat', '-c')
 
     start(); ok = wait(r'어떤 카드로', 90); step('앱이 켜지고 홈이 보임', ok, '' if ok else texts())
