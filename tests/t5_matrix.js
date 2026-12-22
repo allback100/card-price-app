@@ -1,6 +1,7 @@
 const { chromium, open, SCREENS, show } = require('./lib');
 const THEME = process.argv[2];
-const WIDTHS = [320, 344, 360, 375, 384, 390, 412, 430, 600, 673, 768, 1024];
+// 두 번째 인자로 폭을 나눠 주면 여러 개를 동시에 돌릴 수 있어요: node t5_matrix.js light 320,344,360
+const WIDTHS = (process.argv[3] || '320,344,360,375,384,390,412,430,600,673,768,1024').split(',').map(Number);
 const SIZES = ['small', 'normal', 'large', 'xlarge'];
 const PHONE = [0.9, 1, 1.15];
 (async () => {

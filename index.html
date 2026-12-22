@@ -405,6 +405,7 @@ main:focus{outline:none}
 .shot-img{display:block;align-self:flex-start;max-width:100%;max-height:4rem;border-radius:.625rem;border:1px solid var(--line-strong)}
 .shot .link{flex-shrink:0;white-space:nowrap}
 .shot-say{flex:1 1 13rem}
+.shot-sum .cap{flex:1 1 9rem}
 .shot-sum{border-top:1px solid var(--line);padding-top:.5rem}
 .shot .cands .btn[aria-pressed=true]{border-color:var(--gold-ink);background:var(--gold-bg)}
 .shot .cands{display:flex;flex-wrap:wrap;gap:.5rem}
@@ -560,7 +561,7 @@ const SHOT = {
 };
 // 결과: total(지금 결제할 금액) base·coupon·ship(계산 칸에 넣을 값) cardOff(이미 빠진 카드 할인) sure(두 곳 이상에서 같은 금액) cands(다른 금액)
 function shotParse(words) {
-  const rows = shotRows(words), store = shotStore(rows), votes = [], cands = [], offs = [], used = new Set(); let goods = 0, ship = 0, card = 0, open = false;
+  const rows = shotRows(words), store = shotStore(rows), votes = [], cands = [], offs = [], used = new Set(); let goods = 0, goodsBox = null, ship = 0, card = 0, open = false;
   const add = (r, a, label) => { if (!cands.some((c) => c.v === a.v)) cands.push({ v: a.v, label, box: r.box, c: a.c }); };
   const tidy = (v) => cands.filter((c) => c.v !== v && c.v > 0 && !(c.c < 55));
   rows.forEach((r, i) => {
@@ -579,7 +580,7 @@ function shotParse(words) {
     if (SHOT.skip.test(r.k)) return;
     if (!r.tail) { r.won.forEach((a) => { if (a.unit) add(r, a, ''); }); return; }
     if (SHOT.ship.test(r.k)) { ship = last.v; return; }
-    if (SHOT.goods.test(r.k)) { if (!goods || /상품/.test(r.k)) goods = last.v; open = true; add(r, last, '상품 금액'); return; }
+    if (SHOT.goods.test(r.k)) { if (!goods || /상품/.test(r.k)) { goods = last.v; goodsBox = r.box; } open = true; add(r, last, '상품 금액'); return; }
     // 할인·쿠폰·포인트, 그리고 상품 금액과 결제 금액 사이에서 이름을 못 읽었지만 빼기(-)로 적힌 줄
     if (SHOT.off.test(r.k) || SHOT.point.test(r.k) || (open && last.neg)) { offs.push(last.v); return; }
     r.won.forEach((a) => { if (a.unit) add(r, a, ''); });
@@ -605,6 +606,8 @@ function shotParse(words) {
     for (let a = 0; a < minus.length; a++) { let t = 0; for (let b = a + 1; b < minus.length; b++) { t += minus[b]; if (t === minus[a]) { minus.splice(a, 1); a--; break; } } }
     const less = minus.reduce((a, b) => a + b, 0); if (A[i].v + plus - less === A[j].v) return { store, total: A[j].v, base: A[i].v, coupon: less, ship: plus, cardOff: 0, sure: true, page: false, box: A[j].r.box, cands: tidy(A[j].v) };
   }
+  // 결제 금액 줄만 못 읽었으면 상품 금액에 배송비와 할인을 더하고 뺀 값을 써요(made: 직접 읽은 값이 아님)
+  if (goods && sum > 0 && (ship || off || card)) return { store, total: sum, base: goods, coupon: off, ship, cardOff: card, sure: false, made: true, page: false, box: goodsBox, cands: tidy(sum) };
   // 결제창이 아니라 상품 화면이면 가장 크게 적힌 가격을 골라요
   const all = []; rows.forEach((r) => { if (!SHOT.skip.test(r.k) && !SHOT.ship.test(r.k)) r.won.forEach((a) => all.push({ ...a, r })); });
   const top = all.sort((a, b) => b.h - a.h)[0]; if (!top) return { store, total: 0, cands: [] };
@@ -673,7 +676,7 @@ async function shotRead(file, tick) {
   };
   // 확실하지 않으면 줄을 나누는 방식을 바꿔서 한 번 더 읽고, 더 나은 쪽을 써요
   let res = await once('4');
-  if (!res.sure) { const b = await once('6'), better = b.total && (b.sure || !res.total || (res.page && !b.page)); if (better) res = { ...b, store: b.store || res.store }; else { res.store = res.store || b.store; if (b.total && b.total !== res.total && !res.cands.some((c) => c.v === b.total)) res.cands.unshift({ v: b.total, label: '', box: b.box }); } }
+  if (!res.sure) { const b = await once('6'), better = b.total && (b.sure || !res.total || (res.page && !b.page) || (res.made && !b.made && !b.page)); if (better) res = { ...b, store: b.store || res.store }; else { res.store = res.store || b.store; if (b.total && b.total !== res.total && !res.cands.some((c) => c.v === b.total)) res.cands.unshift({ v: b.total, label: '', box: b.box }); } }
   p.c.width = p.c.height = 0; ocrTick = null; ocrIdle = setTimeout(ocrDrop, 60000);
   return { res, img: res.total ? shotCrop(img, res.box) : '' };
 }
@@ -1072,17 +1075,17 @@ function calcMini() {
 function shotPanel() {
   const s = S.c.shot;
   if (!s) return '<button class="btn big shot-btn" data-act="shot">' + ic('scan', 'sm') + '결제창 캡처로 자동 입력</button>';
-  if (s.busy) return '<div class="panel pad shot"><div class="row between"><b id="shot-msg" role="status">' + s.msg + '</b><button class="link" data-act="shotstop">그만두기</button></div><span class="bar" role="progressbar" aria-label="읽는 중" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + s.pct + '" id="shot-bar"><i style="width:' + s.pct + '%"></i></span><span class="cap">사진은 이 기기 안에서만 읽고 저장하지 않아요.' + (s.first ? ' 처음 한 번은 글자 읽기 도구(약 3MB)를 받아요.' : '') + '</span></div>';
+  if (s.busy) return '<div class="panel pad shot"><div class="row between wrap"><b id="shot-msg" role="status">' + s.msg + '</b><button class="link" data-act="shotstop">그만두기</button></div><span class="bar" role="progressbar" aria-label="읽는 중" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + s.pct + '" id="shot-bar"><i style="width:' + s.pct + '%"></i></span><span class="cap">사진은 이 기기 안에서만 읽고 저장하지 않아요.' + (s.first ? ' 처음 한 번은 글자 읽기 도구(약 3MB)를 받아요.' : '') + '</span></div>';
   if (s.err) return '<div class="banner err row wrap" role="alert"><span class="shot-say">' + s.err + '</span><button class="btn" data-act="shot">다른 사진 고르기</button></div>';
   const r = s.res, c = S.c, base = r.base - r.coupon + r.ship, now = c.base - c.coupon + c.ship;
   const picks = [{ v: base, label: r.cardOff ? '카드 할인 빼기 전' : r.page ? '가장 크게 적힌 가격' : '결제 금액' }, ...(r.cardOff ? [{ v: r.total, label: '캡처에 적힌 금액' }] : []), ...r.cands].filter((x, i, a) => a.findIndex((y) => y.v === x.v) === i).slice(0, 5);
-  return '<div class="panel pad shot"><div class="row between"><b role="status">' + fmt(r.total) + '원을 읽었어요</b><button class="link" data-act="shot">다른 사진</button></div>' +
-    '<img class="shot-img" src="' + s.img + '" alt="캡처에서 ' + fmt(r.total) + '원을 읽은 부분">' +
-    '<span class="cap">' + (r.sure ? '<span class="tag save">확인됨</span> 캡처 안의 두 곳에서 같은 금액이 나왔어요.' : '<span class="tag up">확인 필요</span> 위 사진의 금액과 같은지 봐 주세요.') + (r.page ? ' 상품 화면이라 쿠폰은 빠져 있어요. 결제창을 캡처하면 더 정확해요.' : '') + '</span>' +
+  return '<div class="panel pad shot"><div class="row between wrap"><b role="status">' + fmt(r.total) + (r.made ? '원으로 계산했어요' : '원을 읽었어요') + '</b><button class="link" data-act="shot">다른 사진</button></div>' +
+    '<img class="shot-img" src="' + s.img + '" alt="캡처에서 ' + (r.made ? '상품 금액을' : fmt(r.total) + '원을') + ' 읽은 부분">' +
+    '<span class="cap">' + (r.sure ? '<span class="tag save">확인됨</span> 캡처 안의 두 곳에서 같은 금액이 나왔어요.' : '<span class="tag up">확인 필요</span> ' + (r.made ? '결제 금액 줄을 읽지 못해서, 위의 상품 금액에 배송비와 할인을 더하고 뺀 값이에요.' : '위 사진의 금액과 같은지 봐 주세요.')) + (r.page ? ' 상품 화면이라 쿠폰은 빠져 있어요. 결제창을 캡처하면 더 정확해요.' : '') + '</span>' +
     (r.cardOff ? '<div class="banner">카드 할인 <b>' + fmt(r.cardOff) + '원</b>이 이미 빠져 있어요. 다른 카드와 바르게 비교하려고 빼기 전 금액 <b>' + fmt(base) + '원</b>으로 계산해요.</div>' : '') +
     (r.store ? '' : '<div class="banner">쇼핑몰 이름은 읽지 못했어요. 아래에서 골라 주세요.</div>') +
     (picks.length > 1 && (!r.sure || c.edit) ? '<div class="cands" role="group" aria-label="캡처에서 읽은 다른 금액">' + picks.map((x) => '<button class="btn" data-act="shotpick" data-arg="' + x.v + '" aria-pressed="' + (now === x.v) + '"><span class="mono">' + fmt(x.v) + '원</span>' + (x.label ? '<span class="cap">' + x.label + '</span>' : '') + '</button>').join('') + '</div>' : '') +
-    (shotFold(c) ? '<div class="row between shot-sum"><span class="cap"><b>' + SNAME[c.s] + '</b> · 상품 ' + fmt(c.base) + '원' + (c.coupon ? ' · 쿠폰 −' + fmt(c.coupon) + '원' : '') + (c.ship ? ' · 배송비 +' + fmt(c.ship) + '원' : '') + '</span><button class="link" data-act="shotedit">고치기</button></div>' : '') + '</div>';
+    (shotFold(c) ? '<div class="row between wrap shot-sum"><span class="cap"><b>' + SNAME[c.s] + '</b> · 상품 ' + fmt(c.base) + '원' + (c.coupon ? ' · 쿠폰 −' + fmt(c.coupon) + '원' : '') + (c.ship ? ' · 배송비 +' + fmt(c.ship) + '원' : '') + '</span><button class="link" data-act="shotedit">고치기</button></div>' : '') + '</div>';
 }
 // 캡처로 쇼핑몰과 금액을 모두 읽었으면 입력 칸을 접고 답부터 보여줘요
 const shotFold = (c) => !!(c.shot && c.shot.res && c.shot.res.store && !c.edit);

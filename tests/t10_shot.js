@@ -1,0 +1,54 @@
+// 결제창 캡처 읽기: 견본 10장 정확도, 넣는 방법(고르기·붙여넣기·끌어놓기·공유·폰 앱), 취소·오류·인터넷 끊김, 사진이 남지 않는지
+// 견본(shots/)은 쇼핑몰 화면을 흉내 내 만든 가짜 화면이에요.
+const { chromium, open, URL } = require('./lib'); const fs = require('fs'), path = require('path');
+const DIR = path.join(__dirname, 'shots'), T = JSON.parse(fs.readFileSync(path.join(DIR, 'truth.json'), 'utf8')), file = (n) => path.join(DIR, n), b64 = (n) => fs.readFileSync(file(n)).toString('base64');
+let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; if (!c) console.log('  ✗', n, x); };
+const done = (p, ms = 45000) => p.waitForFunction(() => window.__app.S.c.shot && !window.__app.S.c.shot.busy, null, { timeout: ms });
+const st = (p) => p.evaluate(() => { const c = window.__app.S.c, s = c.shot || {}; return { screen: window.__app.S.screen, s: c.s, base: c.base, coupon: c.coupon, ship: c.ship, err: s.err, r: s.res, img: (s.img || '').length }; });
+const say = (p) => p.evaluate(() => document.querySelector('#app').innerText);
+(async () => { const b = await chromium.launch();
+  const A = async () => { // 정확도와 화면
+    const { page: p, errs } = await open(b);
+    for (const x of T) { await p.setInputFiles('#shotfile', file(x.file)); await done(p); const r = await st(p);
+      if (x.none) { t(x.file + ' 금액 없음 안내', !!r.err && /찾지 못했어요/.test(r.err)); continue; }
+      t(x.file + ' 금액', r.r && r.r.total === x.total, JSON.stringify(r.r && r.r.total)); t(x.file + ' 쇼핑몰', r.s === x.store, r.s); t(x.file + ' 계산값', r.base - r.coupon + r.ship === x.total + x.card, [r.base, r.coupon, r.ship].join());
+      t(x.file + ' 확실 표시가 틀리지 않음', !r.r.sure || r.r.total === x.total); const s = await say(p); t(x.file + ' 읽은 금액 글자', s.includes(x.total.toLocaleString('ko-KR') + '원을 읽었어요')); t(x.file + ' 카드 할인 안내', !!x.card === /이미 빠져 있어요/.test(s));
+      t(x.file + ' 입력 칸 접힘', !(await p.$('#cbase'))); t(x.file + ' 잘라낸 사진', r.img > 500); }
+    // 고치기 → 다른 쇼핑몰 → 금액 직접 수정
+    await p.setInputFiles('#shotfile', file('coupang.jpg')); await done(p); await p.click('[data-act=shotedit]'); t('고치기: 입력 칸 열림', !!(await p.$('#cbase'))); t('고치기: 초점 이동', await p.evaluate(() => document.activeElement.dataset.act === 'cstore'));
+    await p.click('[data-act=cstore][data-arg="11st"]'); await p.fill('#cbase', '12345'); let r = await st(p); t('고친 값', r.s === '11st' && r.base === 12345);
+    const picks = await p.$$eval('[data-act=shotpick]', (e) => e.map((x) => +x.dataset.arg)); t('다른 금액 후보', picks.length > 1, picks.join()); await p.click('[data-act=shotpick] >> nth=0'); r = await st(p); t('후보 고르기', r.base - r.coupon + r.ship === picks[0]);
+    // 캡처 → 기록
+    await p.setInputFiles('#shotfile', file('coupang.jpg')); await done(p); await p.click('[data-act=paid]'); t('캡처에서 결제 기록', await p.evaluate(() => { const r = window.__app.S.records; return r.length === 1 && r[0].s === 'coupang' && r[0].card === '삼성카드'; }));
+    await p.click('[data-act=undo]'); r = await st(p); t('기록 되돌리면 캡처 결과도 돌아옴', r.screen === 'calc' && r.r && r.r.total === 57780);
+    // 이름 없이 저장 → 이름 칸을 열어 줌
+    await p.click('[data-act=saveprice]'); t('이름 없이 저장하면 이름 칸이 열림', await p.evaluate(() => document.activeElement.id === 'cname'));
+    await p.click('[data-act=home]'); await p.click('[data-act=newcalc]'); t('새 계산은 캡처를 비움', !(await st(p)).r);
+    t('저장소에 사진이 안 남음', await p.evaluate(() => !JSON.stringify({ ...localStorage }).includes('data:image'))); t('오류 없음', !errs.length, errs.join(' | ')); await p.context().close(); };
+  const B = async () => { // 넣는 방법과 오류
+    const { page: p, errs } = await open(b); const out = []; p.on('request', (q) => { const u = q.url(); if (!/^(data:|blob:)/.test(u) && (q.method() !== 'GET' || !u.startsWith('http://127.0.0.1'))) out.push(q.method() + ' ' + u.slice(0, 60)); });
+    const fire = (type, n, extra = '') => p.evaluate(([type, d, n, extra]) => { const f = new File([Uint8Array.from(atob(d), (x) => x.charCodeAt(0))], n, { type: 'image/' + (n.endsWith('png') ? 'png' : 'jpeg') }), dt = new DataTransfer(); dt.items.add(f); if (extra) dt.setData('text/plain', extra); const e = type === 'paste' ? new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }) : new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }); (document.activeElement || document.body).dispatchEvent(e); }, [type, b64(n), n, extra]);
+    await fire('paste', '11st.jpg'); await done(p); t('붙여넣기(Ctrl+V)', (await st(p)).r.total === 15670); await p.click('[data-act=home]');
+    await fire('drop', 'gmarket.jpg'); await done(p); t('끌어다 놓기', (await st(p)).r.total === 214000); await p.click('[data-act=home]');
+    await p.focus('#q'); await fire('paste', '11st.jpg', '쿠팡 89,000'); await p.waitForTimeout(300); t('글을 붙여 넣을 때는 가로채지 않음', (await st(p)).screen === 'home');
+    // 폰 앱에서 조각으로 넘어오는 사진
+    await p.evaluate((d) => { const u = 'data:image/jpeg;base64,' + d; window.__shotBuf = null; for (let i = 0; i < u.length; i += 30000) window.__shot(u.slice(i, i + 30000), i + 30000 >= u.length); }, b64('lotteon.jpg')); await done(p); t('폰 앱에서 공유', (await st(p)).r.total === 1262020);
+    for (const x of ['', 'abc', 'data:text/html;base64,PGI+', 'data:image/png;base64,@@@@', '<img src=x onerror=alert(1)>']) await p.evaluate((x) => { window.__shotBuf = null; window.__shot(x, true); }, x); await p.waitForTimeout(500); t('이상한 값에도 멀쩡함', !errs.length, errs.join());
+    // 그만두기 → 다시 읽기, 읽는 중 다른 계산 시작
+    await p.setInputFiles('#shotfile', file('naver.png')); await p.waitForSelector('[data-act=shotstop]'); await p.click('[data-act=shotstop]'); t('그만두기', !(await p.evaluate(() => window.__app.S.c.shot))); await p.setInputFiles('#shotfile', file('naver.png')); await done(p); t('그만둔 뒤 다시 읽기', (await st(p)).r.total === 372200);
+    await p.setInputFiles('#shotfile', file('ssg.png')); await p.click('[data-act=home]'); await p.click('[data-act=newcalc]'); await p.waitForTimeout(4000); let r = await st(p); t('읽는 중 새 계산을 시작하면 섞이지 않음', !r.r && !r.base);
+    await p.setInputFiles('#shotfile', file('coupang.jpg')); await p.setInputFiles('#shotfile', file('gmarket.jpg')); await done(p); await p.waitForTimeout(2500); t('연달아 넣으면 마지막 사진만', (await st(p)).r.total === 214000, JSON.stringify((await st(p)).r && (await st(p)).r.total));
+    // 오류 안내
+    const give = async (name, type, body) => { await p.setInputFiles('#shotfile', { name, mimeType: type, buffer: Buffer.from(body, 'base64') }); await done(p); return (await st(p)).err || ''; };
+    t('사진이 아닌 파일', /사진 파일만/.test(await give('a.txt', 'text/plain', 'aGk='))); t('깨진 사진', /열 수 없어요/.test(await give('a.png', 'image/png', 'aGk='))); t('너무 작은 사진', /너무 작아서/.test(await give('a.png', 'image/png', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')));
+    t('오류 뒤 다시 고르기 단추', /다른 사진 고르기/.test(await say(p))); await p.setInputFiles('#shotfile', file('11st.jpg')); await done(p); t('오류 뒤 정상 읽기', (await st(p)).r.total === 15670); t('사진을 밖으로 보내지 않음', !out.length, out.join()); t('오류 없음', !errs.length, errs.join(' | ')); await p.context().close();
+    // 도구를 못 받을 때
+    const q = await (await b.newContext({ serviceWorkers: 'block' })).newPage(); await q.goto(URL); await q.route('**/ocr/**', (r) => r.abort()); await q.setInputFiles('#shotfile', file('11st.jpg')); await done(q); t('도구를 못 받으면 안내', /받지 못했어요/.test((await st(q)).err));
+    await q.unroute('**/ocr/**'); await q.setInputFiles('#shotfile', file('11st.jpg')); await done(q); t('다시 연결되면 읽기', ((await st(q)).r || {}).total === 15670); await q.context().close(); };
+  const C = async () => { // 설치한 웹앱: 공유와 오프라인
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(); await p.goto(URL); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => !!navigator.serviceWorker.controller);
+    const post = async (o) => { await Promise.all([p.waitForNavigation(), p.evaluate(([o, d]) => { const f = document.createElement('form'); f.method = 'post'; f.action = './share'; f.enctype = 'multipart/form-data'; for (const k of ['title', 'text', 'url']) if (o[k]) { const i = document.createElement('input'); i.name = k; i.value = o[k]; f.append(i); } if (d) { const i = document.createElement('input'), dt = new DataTransfer(); i.type = 'file'; i.name = 'shot'; dt.items.add(new File([Uint8Array.from(atob(d), (x) => x.charCodeAt(0))], 's.jpg', { type: 'image/jpeg' })); i.files = dt.files; f.append(i); } document.body.append(f); f.submit(); }, [o, o.shot ? b64(o.shot) : ''])]); };
+    await post({ shot: 'coupang.jpg' }); await done(p); t('설치한 웹앱으로 캡처 공유', (await st(p)).r.total === 57780); t('공유한 사진을 바로 지움', await p.evaluate(async () => !(await (await caches.open('cpa-share')).match('shot')))); t('주소에 흔적이 없음', !(await p.evaluate(() => location.search)));
+    await post({ title: '에어팟', text: '쿠팡 289,000' }); await p.waitForTimeout(500); let r = await st(p); t('설치한 웹앱으로 글 공유', r.screen === 'calc' && r.base === 289000 && r.s === 'coupang', JSON.stringify(r));
+    t('읽기 도구가 저장됨', await p.evaluate(async () => (await (await caches.open('cpa-ocr-v1')).keys()).length >= 4)); await ctx.setOffline(true); await p.reload(); await p.setInputFiles('#shotfile', file('11st.jpg')); await done(p); r = await st(p); t('인터넷 없이도 읽기', r.r && r.r.total === 15670, r.err); await ctx.close(); };
+  await Promise.all([A(), B(), C()]); await b.close(); console.log(`캡처 읽기 ${ok}/${ok + bad} 통과`); process.exit(bad ? 1 : 0); })();
