@@ -2,7 +2,7 @@
 // (가상 폰처럼 개발용 안드로이드에서만 되고, 실제 폰에 설치한 앱에서는 안 돼요)
 const { execFileSync } = require('child_process'); const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8' });
 (async () => {
-  const pid = adb('shell', 'pidof io.github.allback100.cardprice').trim().split(/\s+/)[0]; adb('forward', 'tcp:9333', 'localabstract:webview_devtools_remote_' + pid);
+  const pid = adb('shell', 'pidof ' + (process.env.APP || 'io.github.allback100.cardprice')).trim().split(/\s+/)[0]; adb('forward', 'tcp:9333', 'localabstract:webview_devtools_remote_' + pid);
   const list = await (await fetch('http://127.0.0.1:9333/json')).json(), page = list.find((x) => x.type === 'page' && /card-price-app/.test(x.url)) || list[0]; if (!page) throw new Error('웹 화면을 못 찾음');
   const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(new Error('연결 실패')); });
   const out = await new Promise((ok) => { ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id === 1) ok(m); }; ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: process.argv[2], awaitPromise: true, returnByValue: true, userGesture: true } })); });

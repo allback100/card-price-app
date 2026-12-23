@@ -24,7 +24,7 @@ python3 -m http.server 8765 --bind 127.0.0.1    # 저장소 맨 위 폴더에서
 | t10_shot.js | 결제창 캡처 읽기: 견본 10장 정확도, 고르기·붙여넣기·끌어놓기·공유·폰 앱, 취소·오류·오프라인, 사진이 남지 않는지 | 40초 |
 | t11_native.js | 폰 앱의 알림 예약 규칙(예전 예약 지우기, 울리기 직전 알림 남기기, 권한) | 1초 |
 | phone/run.py | 가상 안드로이드 폰에 APK를 설치해 켜기, 켤 때 하얀 빈 화면이 없는지(밝은 폰·어두운 폰), 덮어 설치, 권한, 공유(켜진 앱·꺼진 앱·파일 앱에서·못 여는 사진), 글자판, 사진 고르기, 뒤로가기, 월말 알림이 실제로 울리는지, 웹 화면이 꺼졌을 때 (GitHub Actions의 '가상 폰 검사') | 20분 |
-| phone/pick.py, phone/remind.py, phone/start.py, phone/cdp.js | 가상 폰 안 웹 화면에 직접 물어보는 진단용('가상 폰 검사'를 손으로 실행할 때 script에 pick.py, remind.py, start.py(켜는 시간)) | 5분 |
+| phone/pick.py, phone/remind.py, phone/start.py, phone/paint.py, phone/cdp.js | 가상 폰 안 웹 화면에 직접 물어보는 진단용('가상 폰 검사'를 손으로 실행할 때 script에 pick.py, remind.py, start.py(켜는 시간), paint.py(그리는 시간)) | 5분 |
 
 실행: `node tests/t1_unit.js` (각 파일 같은 방식)
 
