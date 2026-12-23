@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0D0E10"
-    },
     "android": {
       "package": "io.github.allback100.cardprice",
       "versionCode": 4,
@@ -35,6 +30,19 @@
     },
     "scheme": "cheojeopick",
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 165,
+          "resizeMode": "contain",
+          "backgroundColor": "#F6F3EC",
+          "dark": {
+            "image": "./assets/splash.png",
+            "backgroundColor": "#0D0E10"
+          }
+        }
+      ],
       [
         "expo-share-intent",
         {

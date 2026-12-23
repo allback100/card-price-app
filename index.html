@@ -1539,7 +1539,7 @@ window.__remindOff = () => { if (S.settings.remind) { setSetting({ remind: false
 if (depth()) nav(() => history.replaceState(null, ''));
 render(); remind();
 // 폰 앱(APK)에 화면이 준비됐다고 알려요. 그때부터 공유한 캡처를 넘겨받아요
-if (window.ReactNativeWebView) try { window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'ready' })); } catch (e) {}
+if (window.ReactNativeWebView) try { const tell = (type) => window.ReactNativeWebView.postMessage(JSON.stringify({ type })); tell('ready'); requestAnimationFrame(() => requestAnimationFrame(() => tell('shown'))); } catch (e) {} // shown: 첫 화면이 그려졌으니 앱의 시작 덮개를 걷어도 돼요
 // 폰에 설치한 웹앱으로 '공유'하면 상품 이름과 링크가 주소로 들어와요
 (() => { const u = new URLSearchParams(location.search);
   if (u.has('shot') && 'caches' in window) caches.open('cpa-share').then(async (c) => { const r = await c.match('shot'); await c.delete('shot'); if (r) readShot(await r.blob()); }).catch(() => {});

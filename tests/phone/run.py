@@ -1,6 +1,6 @@
 """가상 안드로이드 폰에서 앱을 눌러 보는 검사. 사용: python3 run.py <apk>
 화면 글자는 uiautomator로 읽고, 단계마다 화면 사진을 phone-out/에 남긴다."""
-import glob, os, re, subprocess, sys, time, xml.etree.ElementTree as ET
+import collections, glob, os, re, struct, subprocess, sys, time, zlib, xml.etree.ElementTree as ET
 
 PKG = 'io.github.allback100.cardprice'
 OUT = 'phone-out'; os.makedirs(OUT, exist_ok=True)
@@ -16,6 +16,29 @@ def sh(cmd, **k): return adb('shell', cmd, **k)
 def snap(name):
     seq[0] += 1; p = f'{OUT}/{seq[0]:02d}_{name}.png'
     with open(p, 'wb') as f: f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
+
+# 앱을 켜는 순간을 빠르게 이어 찍기: 그림 파일로 바꾸지 않은 화면 원본을 읽어요
+def frame():
+    b = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True, timeout=30).stdout; w, h = struct.unpack('<II', b[:8]); return w, h, b[len(b) - w * h * 4:]
+def look(f):  # 위아래 막대를 뺀 화면에서 가장 많은 색과 그 비율, 금색 점의 비율
+    w, h, px = f; c = collections.Counter(); gold = 0
+    for y in range(h // 10, h * 92 // 100, max(1, h // 100)):
+        for x in range(w // 25, w * 24 // 25, max(1, w // 50)): i = (y * w + x) * 4; r, g, b = px[i], px[i + 1], px[i + 2]; c[(r, g, b)] += 1; gold += r > g > b and 35 < r - b < 140 and r > 110
+    t = sum(c.values()); (col, n), = c.most_common(1); return '#%02X%02X%02X' % col, n / t, gold / t
+def save(f, name):
+    w, h, px = f; rows = b''.join(b'\0' + px[y * w * 4:(y + 1) * w * 4] for y in range(h)); chunk = lambda k, d: struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d)); seq[0] += 1
+    open(f'{OUT}/{seq[0]:02d}_{name}.png', 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(rows, 1)) + chunk(b'IEND', b''))
+def opening(dark):
+    """앱을 처음부터 켜면서 화면을 이어 찍어요. 빈 화면(거의 한 가지 색)이 없고, 금색 카드 화면이 나와야 해요"""
+    sh(f'am force-stop {PKG}; cmd uimode night ' + ('yes' if dark else 'no')); time.sleep(3); sh('input keyevent 3'); time.sleep(2); home = look(frame()); shots = []; kinds = []; last = None
+    want = '#0D0E10' if dark else '#F6F3EC'; kind = lambda s: '빈 화면' if s[2] > .995 else '카드' if s[1] == want and s[2] > .8 and s[3] > .01 else '바탕' if s[1] == home[0] else '앱'
+    t0 = time.time(); sh(f'am start -n {PKG}/.MainActivity')
+    while time.time() - t0 < 40 and kinds[-4:] != ['앱'] * 4: f = frame(); shots.append((round(time.time() - t0, 1), *look(f), f)); kinds.append(kind(shots[-1]))
+    for k, s in zip(kinds, shots):
+        if k != last: save(s[4], f'켜는중_{"어두운폰" if dark else "밝은폰"}_{s[0]}초_{k}')
+        last = k
+    save(shots[-1][4], f'켜는중_{"어두운폰" if dark else "밝은폰"}_끝'); print('  ', ' '.join(f'{s[0]}초:{k}({s[1]} {s[2]:.3f} {s[3]:.3f})' for k, s in zip(kinds, shots)))
+    step(f'켤 때 금색 카드가 보이고 빈 화면이 없음 ({"어두운 폰" if dark else "밝은 폰"})', '카드' in kinds and '빈 화면' not in kinds and kinds[-1] == '앱', ' '.join(f'{k}×{kinds.count(k)}' for k in dict.fromkeys(kinds)))
 
 def alive():
     if 'device' in adb('get-state'): return
@@ -88,9 +111,10 @@ def main(apk):
     print('WebView:', sh('dumpsys webviewupdate | grep -i "current webview package"').strip())
     adb('logcat', '-c')
 
-    # 새 아이콘과 앱을 켤 때 화면을 사진으로 남겨요(사람이 눈으로 보려고)
-    sh('input keyevent 3'); time.sleep(3); snap('앱_아이콘'); sh(f'am start -n {PKG}/.MainActivity'); [snap(f'시작화면{k}') for k in range(3)]; sh(f'am force-stop {PKG}'); time.sleep(1)
+    # 새 아이콘이 있는 바탕 화면을 사진으로 남겨요(사람이 눈으로 보려고)
+    sh('input keyevent 3'); time.sleep(3); snap('앱_아이콘')
     start(); ok = wait(r'어떤 카드로', 90); step('앱이 켜지고 홈이 보임', ok, '' if ok else texts())
+    opening(True); opening(False); sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60)
     ver = sh(f'dumpsys package {PKG} | grep versionName').strip(); print(ver)
     perms = sorted(set(re.findall(r'android\.permission\.(\w+)', re.split(r'install permissions', sh(f'dumpsys package {PKG}').split('requested permissions:')[-1])[0]))); bad = [x for x in perms if re.search(r'CAMERA|RECORD_AUDIO|STORAGE|READ_MEDIA|ALERT_WINDOW|LOCATION|CONTACTS', x)]; step('카메라·사진 권한을 요구하지 않음', perms and not bad, ', '.join(perms))
     step('구글 계정으로 자동 백업하지 않음', 'ALLOW_BACKUP' not in sh(f'dumpsys package {PKG} | grep -i "flags="'))

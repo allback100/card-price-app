@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { BackHandler, Keyboard, StyleSheet, View, Text, Pressable, Linking, useColorScheme } from 'react-native';
+import { Animated, BackHandler, Image, Keyboard, StyleSheet, View, Text, Pressable, Linking, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { WebView } from 'react-native-webview';
@@ -7,11 +7,15 @@ import * as Notifications from 'expo-notifications';
 import { useShareIntent } from 'expo-share-intent';
 import * as ImagePicker from 'expo-image-picker';
 import { File } from 'expo-file-system';
+import * as SplashScreen from 'expo-splash-screen';
 
 const URL = 'https://allback100.github.io/card-price-app/';
 // 웹이 "이 앱은 월말 알림을 보내고, 캡처를 공유받고, 사진 고르기 화면을 띄울 수 있다"는 걸 알 수 있게 알려줘요
 const BRIDGE = 'window.__CPA_NATIVE = { remind: true, share: true, pick: true }; true;';
 const CHANNEL = 'perf';
+// 폰이 그려 주는 시작 화면(금색 카드)은 똑같이 생긴 덮개(Cover)가 이어받을 때까지만 붙잡아 둬요
+SplashScreen.preventAutoHideAsync().catch(() => {});
+const letGo = () => { SplashScreen.hideAsync().catch(() => {}); };
 
 // 웹이 계산해 준 알림 목록을 폰에 예약해요. 서버도 인터넷도 필요 없어요.
 // 알림을 켤 때(ask)만 권한을 물어봐요. 권한이 없으면 false를 돌려줘요.
@@ -38,6 +42,20 @@ async function schedule(list, ask) {
 async function readImage(f) {
   const file = new File(f.path.startsWith('file:') ? f.path : 'file://' + f.path);
   try { return 'data:' + (/^image\/[a-z+.-]+$/i.test(f.mimeType) ? f.mimeType : 'image/png') + ';base64,' + (await file.base64()); } finally { try { file.delete(); } catch (e) {} }
+}
+
+// 시작 덮개: 웹 화면이 그려질 때까지 하얀 빈 화면 대신 금색 카드를 보여주고, 다 뜨면 부드럽게 걷어요. 오래 걸리면 글로 알려줘요
+function Cover({ open, dark, bg, onDone }) {
+  const fade = useRef(new Animated.Value(1)).current;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const a = setTimeout(letGo, 1500), b = setTimeout(() => setSlow(true), 4000); return () => { clearTimeout(a); clearTimeout(b); }; }, []);
+  useEffect(() => { if (open) Animated.timing(fade, { toValue: 0, duration: 240, useNativeDriver: true }).start(onDone); }, [open]);
+  return (
+    <Animated.View pointerEvents={open ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: bg, opacity: fade }]}>
+      <Image source={require('./assets/splash.png')} style={styles.card} fadeDuration={0} onLoadEnd={letGo} accessible={false} />
+      {slow ? <Text style={[styles.msg, styles.slow, dark && { color: '#F2EFE8' }]}>불러오는 중이에요</Text> : null}
+    </Animated.View>
+  );
 }
 
 export default function App() {
@@ -80,7 +98,13 @@ export default function App() {
   const [failed, setFailed] = useState(false);
   // 웹 화면을 새로 띄우기(turn이 바뀌면 새로 만들어져요)
   const [turn, setTurn] = useState(0);
-  const fresh = () => { ready.current = false; setCanBack(false); setFailed(false); setTurn((n) => n + 1); };
+  // 시작 덮개: on(덮음) → off(걷는 중) → null(없음)
+  const [cover, setCover] = useState('on');
+  const peel = useRef(null);
+  const uncover = (ms) => { clearTimeout(peel.current); peel.current = setTimeout(() => setCover((c) => (c === 'on' ? 'off' : c)), ms); };
+  const fresh = () => { ready.current = false; setCanBack(false); setFailed(false); setCover('on'); setTurn((n) => n + 1); };
+  // 웹 화면을 못 불러왔으면 안내가 보이게 바로 걷고, 신호가 끝내 안 와도 20초 뒤에는 걷어요
+  useEffect(() => { uncover(failed ? 0 : 20000); }, [failed, turn]);
   // 메모리가 부족하면 안드로이드가 웹 화면만 끌 때가 있어요. 빈 화면으로 남지 않게 새로 띄우고, 1분에 세 번 넘게 꺼지면 안내를 보여줘요
   const gone = useRef([]);
   const onGone = () => { const now = Date.now(); gone.current = [...gone.current.filter((t) => now - t < 60000), now]; if (gone.current.length > 3) setFailed(true); else fresh(); };
@@ -108,7 +132,8 @@ export default function App() {
     let m; try { m = JSON.parse(e.nativeEvent.data); } catch (err) { return; }
     if (!m) return;
     if (m.type === 'theme') setWebDark(!!m.dark);
-    if (m.type === 'ready') { ready.current = true; deliver(); }
+    if (m.type === 'ready') { ready.current = true; deliver(); uncover(1500); }
+    if (m.type === 'shown') uncover(60);
     if (m.type === 'pick') pick();
     if (m.type === 'remind') {
       queue.current = queue.current.then(() => schedule(m.list, !!m.ask)).catch(() => false).then((done) => {
@@ -154,6 +179,7 @@ export default function App() {
           }}
         />
       </SafeAreaView>
+      {cover ? <Cover key={turn} open={cover === 'off'} dark={dark} bg={bg} onDone={() => setCover(null)} /> : null}
     </SafeAreaProvider>
   );
 }
@@ -164,4 +190,7 @@ const styles = StyleSheet.create({
   msg: { fontSize: 16, color: '#16151A', textAlign: 'center', lineHeight: 24 },
   btn: { minHeight: 48, paddingHorizontal: 24, borderRadius: 14, backgroundColor: '#D9B877', justifyContent: 'center' },
   btnText: { color: '#1A1508', fontSize: 16, fontWeight: '700' },
+  cover: { alignItems: 'center', justifyContent: 'center' },
+  card: { width: 165, height: 165 },
+  slow: { position: 'absolute', bottom: '18%' },
 });

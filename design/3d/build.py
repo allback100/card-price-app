@@ -46,7 +46,7 @@ p = os.path.join(ROOT, 'index.html'); s = open(p, encoding='utf-8').read(); a = 
 if os.path.exists(os.path.join(OUT, 'b_icon.png')):
     big = over(load('b_icon'), dark(1024, 1024)); rgb = big.convert('RGB'); A = os.path.join(ROOT, 'app', 'assets'); rgb.save(os.path.join(A, 'icon.png'), optimize=True)
     for z in (512, 192): rgb.resize((z, z), Image.LANCZOS).save(os.path.join(ROOT, 'icon-%d.png' % z), optimize=True)
-    solo = load('b_solo'); place(solo, 1024, .50).save(os.path.join(A, 'adaptive-icon.png'), optimize=True); place(solo, 1024, .36).save(os.path.join(A, 'splash.png'), optimize=True)
+    solo = load('b_solo'); place(solo, 1024, .50).save(os.path.join(A, 'adaptive-icon.png'), optimize=True); place(solo, 660, .92).save(os.path.join(A, 'splash.png'), optimize=True)
     dark(1024, 1024, .36, .3).convert('RGB').save(os.path.join(A, 'adaptive-back.png'), optimize=True)
     place(solo, 512, .66, dark(512, 512)).convert('RGB').save(os.path.join(ROOT, 'icon-maskable-512.png'), optimize=True)
 if os.path.exists(os.path.join(OUT, 'b_banner.png')):
