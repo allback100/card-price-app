@@ -12,6 +12,12 @@
 
 ## 폰에 설치하기
 
+**앱(안드로이드):** 폰에서 아래 주소를 누르면 설치 파일이 바로 받아져요. 로그인은 필요 없고, 새 버전을 만들어도 주소는 같아요. 예전 앱은 지우지 말고 덮어서 설치해요.
+
+https://github.com/allback100/card-price-app/releases/latest/download/card-price-app.apk
+
+**웹앱:** 처음 한 번 아래처럼 켜 두면 돼요.
+
 1. 저장소 Settings → General 맨 아래 **Change visibility → Public** (무료 계정은 공개 저장소만 Pages 사용 가능)
 2. Settings → Pages → Branch: `main` / `/ (root)` → Save
 3. 1~2분 뒤 폰 Chrome으로 https://allback100.github.io/card-price-app/ 열기 → 메뉴(⋮) → **앱 설치** 또는 **홈 화면에 추가**
@@ -35,8 +41,8 @@ npx eas-cli build -p android --profile preview
 
 ## GitHub에서 APK 만들기 (PC 없이)
 1. 저장소의 **Actions** 탭 → 왼쪽 **APK 만들기** → **Run workflow** → 초록 버튼
-2. 10~20분 뒤 실행 결과 화면 맨 아래 **Artifacts**의 `card-price-app-apk`를 받아 압축을 풀면 `card-price-app.apk`
-3. 폰으로 옮겨 설치(출처를 알 수 없는 앱 허용). 여기서 만든 앱이 이미 있으면 **지우지 말고 그대로 덮어서** 설치해요. 내 카드와 기록이 남아요.
+2. 10~20분 뒤 위 설치 주소의 파일이 새 버전으로 바뀌어요(main에서 돌렸을 때). 실행 결과 화면 맨 아래 **Artifacts**에서 받을 수도 있어요.
+3. 폰에서 그 주소를 눌러 설치(출처를 알 수 없는 앱 허용). 여기서 만든 앱이 이미 있으면 **지우지 말고 그대로 덮어서** 설치해요. 내 카드와 기록이 남아요.
 - Expo 계정·토큰은 필요 없고, arm64 폰(갤럭시 Z 플립/S 시리즈 등)용이에요.
 - 웹 화면만 바뀐 경우에는 APK를 다시 만들 필요가 없어요.
 
