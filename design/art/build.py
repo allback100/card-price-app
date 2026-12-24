@@ -1,14 +1,13 @@
 """GPT로 만든 그림(src/)을 잘라서 앱에 넣어요.
-준비: pip install pillow numpy scipy  /  사용: python build.py          (모두 만들어 넣기)
-                                        python build.py 미리보기폴더   (넣지 않고 잘린 그림만 저장)
+준비: pip install pillow numpy scipy  /  사용: python build.py
  - index.html 맨 끝의 <style id="pics">: 상품 18, 안내 그림 12, 홈 그림, 카드마다 색을 입히는 흰 카드
  - 앱 아이콘, 켤 때 화면, 알림 아이콘, 웹 아이콘, 링크 미리보기(og.jpg), 스토어 배너
 그림을 바꾸려면 src/의 파일을 같은 이름으로 바꾸고 다시 돌려요."""
-import base64, io, os, sys
+import base64, io, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); OUT = sys.argv[1] if len(sys.argv) > 1 else None
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
 ICON = 'icon-b'                      # 앱 아이콘: icon-a(정면 카드), icon-b(기울어진 카드), icon-c(단순한 모양)
 TILE = np.array([234, 242, 253.])    # 상품 사진 뒤 연한 하늘색
 BLUE = np.array([29, 100, 226.])     # 아이콘과 켤 때 화면의 파랑 = #1D64E2 (app.json, App.js와 같은 값)
