@@ -2,18 +2,18 @@
   "expo": {
     "name": "최저픽",
     "slug": "card-price-app",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "io.github.allback100.cardprice",
-      "versionCode": 6,
+      "versionCode": 7,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundImage": "./assets/adaptive-back.png",
-        "backgroundColor": "#1D64E2",
+        "backgroundColor": "#C0DFFD",
         "monochromeImage": "./assets/adaptive-mono.png"
       },
       "blockedPermissions": [
@@ -36,7 +36,7 @@
           "image": "./assets/splash.png",
           "imageWidth": 190,
           "resizeMode": "contain",
-          "backgroundColor": "#1D64E2"
+          "backgroundColor": "#C0DFFD"
         }
       ],
       [

@@ -1,16 +1,16 @@
 """GPT로 만든 그림(src/)을 잘라서 앱에 넣어요.
 준비: pip install pillow numpy scipy  /  사용: python build.py
  - index.html 맨 끝의 <style id="pics">: 상품 18, 기능 그림 78, 카드마다 색을 입히는 흰 카드
- - 앱 아이콘, 켤 때 화면, 알림 아이콘, 웹 아이콘, 링크 미리보기(og.jpg), 스토어 배너
+ - 앱 아이콘, 켤 때 화면, 알림 아이콘, 웹 아이콘
 그림을 바꾸려면 src/의 파일을 같은 이름으로 바꾸고 다시 돌려요."""
 import base64, io, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
-ICON = 'icon-b'                      # 앱 아이콘: icon-a(정면 카드), icon-b(기울어진 카드), icon-c(단순한 모양)
+ICON = 'pig'                         # 앱 아이콘: 돼지 저금통 '픽이'(func-2의 첫 그림). 예전 시안은 src/icon-a~d
 TILE = np.array([234, 242, 253.])    # 상품 사진 뒤 연한 하늘색
-BLUE = np.array([29, 100, 226.])     # 아이콘과 켤 때 화면의 파랑 = #1D64E2 (app.json, App.js와 같은 값)
+SKY = (192, 223, 253)                # 아이콘과 켤 때 화면의 하늘색 = #C0DFFD (app.json, App.js, manifest와 같은 값)
 src = lambda n: np.asarray(Image.open(os.path.join(HERE, 'src', n + '.webp')).convert('RGB')).astype('float32')
 pic = lambda a: Image.fromarray(np.clip(np.round(a), 0, 255).astype('uint8'))
 def fit(im, w, h=None): return im.resize((w, h or round(im.height * w / im.width)), Image.LANCZOS)
@@ -77,17 +77,18 @@ def card():
     a = src('card'); body = biggest(nd.binary_closing((a[..., 2] - a[..., 0] >= 4) & (a.mean(2) < 247), iterations=3)); body = nd.gaussian_filter(nd.binary_opening(nd.binary_fill_holes(body), iterations=6).astype('float32'), 4) > .5; chip = nd.binary_fill_holes(nd.binary_closing(biggest(nd.binary_opening((a[..., 2] - a[..., 0] < 7) & nd.binary_erosion(body, iterations=30), iterations=2)), iterations=8)); chip = nd.binary_dilation(chip, iterations=3)
     c, al = soft(body, a); g = c.mean(2); base = np.median(g[nd.binary_erosion(body, iterations=40) & ~chip]); y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; light = 1 + .06 * np.clip(1 - np.hypot((x - 330) / 900, (y - 250) / 620), 0, 1)
     g = np.where(nd.binary_dilation(chip, iterations=3), base, g); v = np.clip(g / base * .94 * light, 0, 1) * 255; im = rgba(np.dstack([v, v, v]), al); b = im.getchannel('A').getbbox(); cc, ca = soft(chip, np.clip(a * 1.04, 0, 255), 0); return im.crop(b), rgba(cc, ca).crop(b)
-# ───── 아이콘: 물건만(같은 파랑 위에 놓으면 원래 그림과 같아요), 흰색 한 가지 모양 ─────
-def icon():
-    a = src(ICON); d = np.sqrt(((a - BLUE) ** 2).sum(2)); al = np.clip((nd.gaussian_filter(d, .8) - 5) / 16, 0, 1); al *= biggest(nd.binary_dilation(al > .1, iterations=3)); return rgba(a, al)
-def glyph(n=1024, gap=.034):
-    """알림 아이콘과 '테마 아이콘'용 흰색 한 가지 모양: 기울어진 카드 + 아래 화살표"""
-    z = n * 4; new = lambda: Image.new('L', (z, z), 0); P = lambda *v: [(x * z, y * z) for x, y in v]
-    def arrow(fat):  # fat만큼 통통하게
-        im = new(); q = ImageDraw.Draw(im); w = (.05 + fat) * 2 * z; pts = P((.565, .665), (.785, .665), (.675, .775)); q.polygon(pts, fill=255); q.line(pts + pts[:2], fill=255, width=round(w), joint='curve'); [q.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255) for x, y in pts]
-        q.rounded_rectangle([(.675 - .075 - fat) * z, (.455 - fat) * z, (.675 + .075 + fat) * z, .7 * z], (.05 + fat) * z, fill=255); return im
-    card = new(); q = ImageDraw.Draw(card); q.rounded_rectangle([.182 * z, .268 * z, .79 * z, .702 * z], .085 * z, fill=255); q.rounded_rectangle([.262 * z, .375 * z, .41 * z, .5 * z], .034 * z, fill=0); card = card.rotate(11.6, Image.BICUBIC, center=(.486 * z, .485 * z))
-    m = np.asarray(card).astype(int) * (np.asarray(arrow(gap)) < 128) // 1; m = np.maximum(m, np.asarray(arrow(0))); al = Image.fromarray(m.astype('uint8')).resize((n, n), Image.LANCZOS); im = Image.new('RGBA', (n, n), (255, 255, 255, 0)); im.putalpha(al); return im
+# ───── 아이콘: 돼지 그림의 동그라미 색과 바탕색이 같아서, 하늘색 네모 위에 올리면 돼지만 보여요 ─────
+def pig(): return disc(*next(pieces(src('func-2'))))
+def onsky(im, size, k):  # 동그라미 지름이 그림 폭의 k배가 되게
+    d = im.resize((round(size * k),) * 2, Image.LANCZOS); o = Image.new('RGBA', (size, size), (*SKY, 255)); p = (size - d.width) // 2
+    o.alpha_composite(d if p >= 0 else d.crop((-p, -p, size - p, size - p)), (max(p, 0),) * 2); return o.convert('RGB')
+def glyph(n=1024, pad=.0):
+    """알림 아이콘과 '테마 아이콘'용 흰색 한 가지 모양: 돼지 저금통"""
+    z = n * 4; m = Image.new('L', (z, z), 0); q = ImageDraw.Draw(m); B = lambda x0, y0, x1, y1: [x0 * z, y0 * z, x1 * z, y1 * z]; P = lambda *v: [(x * z, y * z) for x, y in v]
+    q.ellipse(B(.17, .27, .85, .78), fill=255); q.rounded_rectangle(B(.10, .44, .30, .65), .07 * z, fill=255); q.polygon(P((.27, .38), (.27, .17), (.46, .29)), fill=255)
+    for x in (.30, .62): q.rounded_rectangle(B(x, .66, x + .12, .85), .05 * z, fill=255)
+    q.arc(B(.80, .38, .94, .53), 200, 90, fill=255, width=round(.04 * z)); q.rounded_rectangle(B(.43, .33, .64, .385), .027 * z, fill=0); q.ellipse(B(.295, .435, .355, .495), fill=0)
+    al = m.resize((n, n), Image.LANCZOS); im = Image.new('RGBA', (n, n), (255, 255, 255, 0)); im.putalpha(al); return im
 def center(im, size, reach, bg=None):  # 가운데에서 가장 먼 점이 reach(그림 폭의 비율) 안에 들어오게 놓기
     im = crop(im); al = np.asarray(im.getchannel('A')) > 60; y, x = np.nonzero(al); pts = np.stack([x, y], 1)[:: max(1, len(x) // 20000)].astype('float32'); c = np.array([im.width / 2, im.height / 2])
     for _ in range(200): dist = np.hypot(*(pts - c).T); far = pts[dist.argmax()]; c += (far - c) * .02
@@ -105,10 +106,10 @@ def main():
     put(':root{--c3:%s}', fit(body, 330), 80); put(':root{--c3c:%s}', fit(chip, 330), 84)
     p = os.path.join(ROOT, 'index.html'); s = open(p, encoding='utf-8').read(); a = s.index('<style id="pics">\n') + len('<style id="pics">\n'); b = s.index('</style>', a); s = s[:a] + '\n'.join(css) + '\n' + s[b:]; open(p, 'w', encoding='utf-8').write(s); print('그림', len(css), '장', total // 1024, 'KB · index.html', len(s.encode()) // 1024, 'KB')
     # 아이콘: 웹은 받은 그림 그대로, 안드로이드는 물건과 바탕을 따로(폰이 어떤 모양으로 잘라도 물건이 안 잘리게)
-    A = os.path.join(ROOT, 'app', 'assets'); full = pic(src(ICON)); fg = icon(); save = lambda im, *n, **k: im.save(os.path.join(*n), optimize=True, **k)
-    save(fit(full, 1024, 1024), A, 'icon.png'); [save(fit(full, z, z), ROOT, 'icon-%d.png' % z) for z in (512, 192)]; save(fit(full, 512, 512), ROOT, 'icon-maskable-512.png')
-    # Expo가 앱을 만들 때 반투명한 점을 한 번 더 어둡게 해서 그림자 둘레에 선이 생겨요. 그래서 시작 그림과 아이콘은 바탕까지 칠한, 투명한 곳이 없는 그림으로 줘요
-    y, x = np.mgrid[0:1024, 0:1024] / 1024; k = 1.05 - .1 * np.clip(np.hypot(x - .35, y - .28), 0, 1)[..., None]; back = pic(BLUE * k); save(back, A, 'adaptive-back.png')
-    on = back.convert('RGBA'); on.alpha_composite(center(fg, 1024, .3)); save(on.convert('RGB'), A, 'adaptive-icon.png'); save(center(fg, 660, .5, (*map(int, BLUE), 255)).convert('RGB'), A, 'splash.png'); save(center(glyph(), 1024, .28), A, 'adaptive-mono.png'); save(center(glyph(), 96, .47), A, 'notify.png')
-    b = pic(src('store')); w, h = b.size; T = os.path.join(HERE, '..', 'store'); os.makedirs(T, exist_ok=True); hh = round(w * 500 / 1024); save(b.crop((0, (h - hh) // 2 - 6, w, (h - hh) // 2 - 6 + hh)).resize((1024, 500), Image.LANCZOS), T, 'feature-1024x500.png'); ww = round(h * 1200 / 630); save(b.crop(((w - ww) // 2, 0, (w - ww) // 2 + ww, h)).resize((1200, 630), Image.LANCZOS), ROOT, 'og.jpg', quality=88, progressive=True)
+    A = os.path.join(ROOT, 'app', 'assets'); g = pig(); save = lambda im, *n, **k: im.save(os.path.join(*n), optimize=True, **k)
+    save(onsky(g, 1024, 1.04), A, 'icon.png'); [save(onsky(g, z, 1.04), ROOT, 'icon-%d.png' % z) for z in (512, 192)]; save(onsky(g, 512, .84), ROOT, 'icon-maskable-512.png')
+    # Expo가 앱을 만들 때 반투명한 점을 어둡게 해서, 아이콘과 켤 때 그림은 바탕까지 칠한(투명한 곳이 없는) 그림으로 줘요
+    save(Image.new('RGB', (1024, 1024), SKY), A, 'adaptive-back.png'); save(onsky(g, 1024, .66), A, 'adaptive-icon.png'); save(onsky(g, 660, .98), A, 'splash.png')
+    save(center(glyph(), 1024, .28), A, 'adaptive-mono.png'); save(center(glyph(), 96, .47), A, 'notify.png')
+    # 스토어 배너와 링크 미리보기 그림은 design/store/banner.js가 만들어요
 if __name__ == '__main__': main()

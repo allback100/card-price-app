@@ -153,7 +153,7 @@ export default function App() {
     <SafeAreaProvider>
       <SafeAreaView style={[styles.root, { backgroundColor: foot }]} edges={['bottom']}>
       <SafeAreaView style={[styles.root, { backgroundColor: bg }]} edges={['top']}>
-        <StatusBar style={dark || cover === 'on' ? 'light' : 'dark'} />
+        <StatusBar style={cover === 'on' || !dark ? 'dark' : 'light'} />
         {failed ? (
           <View style={styles.center}>
             <Text style={[styles.msg, dark && { color: '#EAF1FC' }]}>화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</Text>
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   msg: { fontSize: 16, color: '#16233F', textAlign: 'center', lineHeight: 24 },
   btn: { minHeight: 48, paddingHorizontal: 24, borderRadius: 16, backgroundColor: '#2163E0', justifyContent: 'center' },
   btnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  cover: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#1D64E2' },
+  cover: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#C0DFFD' },
   card: { width: 190, height: 190 },
   slow: { position: 'absolute', bottom: '18%', color: '#FFFFFF' },
 });

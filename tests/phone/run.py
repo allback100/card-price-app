@@ -29,16 +29,16 @@ def save(f, name):
     w, h, px = f; rows = b''.join(b'\0' + px[y * w * 4:(y + 1) * w * 4] for y in range(h)); chunk = lambda k, d: struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d)); seq[0] += 1
     open(f'{OUT}/{seq[0]:02d}_{name}.png', 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(rows, 1)) + chunk(b'IEND', b''))
 def opening(dark):
-    """앱을 처음부터 켜면서 화면을 이어 찍어요. 빈 화면(거의 한 가지 색)이 없고, 파란 바탕의 카드 화면이 나와야 해요"""
+    """앱을 처음부터 켜면서 화면을 이어 찍어요. 빈 화면(거의 한 가지 색)이 없고, 하늘색 바탕의 돼지 화면이 나와야 해요"""
     sh(f'am force-stop {PKG}; cmd uimode night ' + ('yes' if dark else 'no')); time.sleep(3); sh('input keyevent 3'); time.sleep(2); home = look(frame()); shots = []; kinds = []; last = None
-    kind = lambda s: '빈 화면' if s[2] > .995 else '카드' if s[1] == '#1D64E2' and s[2] > .6 and s[3] > .005 else '바탕' if s[1] == home[0] else '앱'
+    kind = lambda s: '빈 화면' if s[2] > .995 else '카드' if s[1] == '#C0DFFD' and s[2] > .6 else '바탕' if s[1] == home[0] else '앱'
     t0 = time.time(); sh(f'am start -n {PKG}/.MainActivity')
     while time.time() - t0 < 40 and kinds[-4:] != ['앱'] * 4: f = frame(); shots.append((round(time.time() - t0, 1), *look(f), f)); kinds.append(kind(shots[-1]))
     for k, s in zip(kinds, shots):
         if k != last: save(s[4], f'켜는중_{"어두운폰" if dark else "밝은폰"}_{s[0]}초_{k}')
         last = k
     save(shots[-1][4], f'켜는중_{"어두운폰" if dark else "밝은폰"}_끝'); print('  ', ' '.join(f'{s[0]}초:{k}({s[1]} {s[2]:.3f} {s[3]:.3f})' for k, s in zip(kinds, shots)))
-    step(f'켤 때 카드 화면이 보이고 빈 화면이 없음 ({"어두운 폰" if dark else "밝은 폰"})', '카드' in kinds and '빈 화면' not in kinds and kinds[-1] == '앱', ' '.join(f'{k}×{kinds.count(k)}' for k in dict.fromkeys(kinds)))
+    step(f'켤 때 돼지 화면이 보이고 빈 화면이 없음 ({"어두운 폰" if dark else "밝은 폰"})', '카드' in kinds and '빈 화면' not in kinds and kinds[-1] == '앱', ' '.join(f'{k}×{kinds.count(k)}' for k in dict.fromkeys(kinds)))
 
 def seam(name, menu=None):
     """시계 자리와 제스처 막대 자리가 화면과 같은 색으로 이어지는지: 왼쪽 가장자리의 점 네 개를 봐요"""
