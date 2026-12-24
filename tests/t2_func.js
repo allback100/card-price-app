@@ -57,7 +57,7 @@ const { chromium, open } = require('./lib');
   ok(/새 APK/.test(await T()) && await act('remind').count() === 0, '웹에서는 알림 스위치 대신 안내');
   await S(() => { window.__sent = []; window.ReactNativeWebView = { postMessage: (m) => window.__sent.push(JSON.parse(m)) }; window.__CPA_NATIVE = { remind: true }; render(); }); await act('remind').click(); await w();
   ok(await S(() => { const m = window.__sent.filter((x) => x.type === 'remind').pop(); return m && m.ask === true && m.list.length >= 1 && m.list.every((x) => x.at > Date.now() && x.title && x.body); }), '앱에 알림 예약 요청'); await S(() => window.__remindOff()); ok(await act('remind').getAttribute('aria-checked') === 'false', '권한 거절 시 스위치 꺼짐');
-  // 앱이 시작 덮개(금색 카드)를 걷을 때: 준비됨(ready) 다음에, 첫 화면이 그려진 뒤(shown) 알려줘요
+  // 앱이 시작 덮개(파란 바탕의 카드)를 걷을 때: 준비됨(ready) 다음에, 첫 화면이 그려진 뒤(shown) 알려줘요
   { const q = await p.context().newPage(); await q.route(/fonts\.g/, (r) => r.abort()); await q.addInitScript(() => { window.__sent = []; window.ReactNativeWebView = { postMessage: (m) => window.__sent.push(JSON.parse(m).type) }; }); await q.goto('http://127.0.0.1:8765/index.html'); await q.waitForFunction(() => window.__sent.includes('shown'), null, { timeout: 5000 }).catch(() => {}); const l = await q.evaluate(() => window.__sent); ok(l.includes('ready') && l.indexOf('shown') > l.indexOf('ready'), '첫 화면이 그려지면 앱에 알림 ' + l); await q.close(); }
   // 공유로 열기, 망가진 저장값
   await p.goto('http://127.0.0.1:8765/index.html?text=' + encodeURIComponent('쿠팡을 추천합니다! 물티슈 100매 https://link.coupang.com/a/xyz')); await w(200); ok(await scr() === 'calc' && await p.inputValue('#cname') === '물티슈 100매' && await S(() => location.search === ''), '공유로 열면 이름·쇼핑몰이 채워짐');

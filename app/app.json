@@ -2,18 +2,18 @@
   "expo": {
     "name": "최저픽",
     "slug": "card-price-app",
-    "version": "0.9.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "io.github.allback100.cardprice",
-      "versionCode": 4,
+      "versionCode": 5,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundImage": "./assets/adaptive-back.png",
-        "backgroundColor": "#17181C",
+        "backgroundColor": "#1D64E2",
         "monochromeImage": "./assets/adaptive-mono.png"
       },
       "blockedPermissions": [
@@ -34,13 +34,9 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
-          "imageWidth": 165,
+          "imageWidth": 190,
           "resizeMode": "contain",
-          "backgroundColor": "#F6F3EC",
-          "dark": {
-            "image": "./assets/splash.png",
-            "backgroundColor": "#0D0E10"
-          }
+          "backgroundColor": "#1D64E2"
         }
       ],
       [
@@ -66,7 +62,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notify.png",
-          "color": "#9A7430"
+          "color": "#1D64E2"
         }
       ]
     ]

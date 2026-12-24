@@ -13,7 +13,7 @@ const URL = 'https://allback100.github.io/card-price-app/';
 // 웹이 "이 앱은 월말 알림을 보내고, 캡처를 공유받고, 사진 고르기 화면을 띄울 수 있다"는 걸 알 수 있게 알려줘요
 const BRIDGE = 'window.__CPA_NATIVE = { remind: true, share: true, pick: true }; true;';
 const CHANNEL = 'perf';
-// 폰이 그려 주는 시작 화면(금색 카드)은 똑같이 생긴 덮개(Cover)가 이어받을 때까지만 붙잡아 둬요
+// 폰이 그려 주는 시작 화면(파란 바탕의 카드)은 똑같이 생긴 덮개(Cover)가 이어받을 때까지만 붙잡아 둬요
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const letGo = () => { SplashScreen.hideAsync().catch(() => {}); };
 
@@ -44,16 +44,16 @@ async function readImage(f) {
   try { return 'data:' + (/^image\/[a-z+.-]+$/i.test(f.mimeType) ? f.mimeType : 'image/png') + ';base64,' + (await file.base64()); } finally { try { file.delete(); } catch (e) {} }
 }
 
-// 시작 덮개: 웹 화면이 그려질 때까지 하얀 빈 화면 대신 금색 카드를 보여주고, 다 뜨면 부드럽게 걷어요. 오래 걸리면 글로 알려줘요
-function Cover({ open, dark, bg, onDone }) {
+// 시작 덮개: 웹 화면이 그려질 때까지 하얀 빈 화면 대신 앱 아이콘과 같은 카드를 보여주고, 다 뜨면 부드럽게 걷어요. 오래 걸리면 글로 알려줘요
+function Cover({ open, onDone }) {
   const fade = useRef(new Animated.Value(1)).current;
   const [slow, setSlow] = useState(false);
   useEffect(() => { const a = setTimeout(letGo, 1500), b = setTimeout(() => setSlow(true), 4000); return () => { clearTimeout(a); clearTimeout(b); }; }, []);
   useEffect(() => { if (open) Animated.timing(fade, { toValue: 0, duration: 240, useNativeDriver: true }).start(onDone); }, [open]);
   return (
-    <Animated.View pointerEvents={open ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: bg, opacity: fade }]}>
+    <Animated.View pointerEvents={open ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, styles.cover, { opacity: fade }]}>
       <Image source={require('./assets/splash.png')} style={styles.card} fadeDuration={0} onLoadEnd={letGo} accessible={false} />
-      {slow ? <Text style={[styles.msg, styles.slow, dark && { color: '#F2EFE8' }]}>불러오는 중이에요</Text> : null}
+      {slow ? <Text style={[styles.msg, styles.slow]}>불러오는 중이에요</Text> : null}
     </Animated.View>
   );
 }
@@ -118,7 +118,7 @@ export default function App() {
   const system = useColorScheme();
   const [webDark, setWebDark] = useState(null);
   const dark = webDark === null ? system === 'dark' : webDark;
-  const bg = dark ? '#0D0E10' : '#F6F3EC';
+  const bg = dark ? '#0E1626' : '#EDF4FE';
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -145,10 +145,10 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={[styles.root, { backgroundColor: bg }]} edges={['top', 'bottom']}>
-        <StatusBar style={dark ? 'light' : 'dark'} />
+        <StatusBar style={dark || cover === 'on' ? 'light' : 'dark'} />
         {failed ? (
           <View style={styles.center}>
-            <Text style={[styles.msg, dark && { color: '#F2EFE8' }]}>화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</Text>
+            <Text style={[styles.msg, dark && { color: '#EAF1FC' }]}>화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</Text>
             <Pressable style={styles.btn} accessibilityRole="button" onPress={fresh}>
               <Text style={styles.btnText}>다시 시도</Text>
             </Pressable>
@@ -179,7 +179,7 @@ export default function App() {
           }}
         />
       </SafeAreaView>
-      {cover ? <Cover key={turn} open={cover === 'off'} dark={dark} bg={bg} onDone={() => setCover(null)} /> : null}
+      {cover ? <Cover key={turn} open={cover === 'off'} onDone={() => setCover(null)} /> : null}
     </SafeAreaProvider>
   );
 }
@@ -187,10 +187,10 @@ export default function App() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
-  msg: { fontSize: 16, color: '#16151A', textAlign: 'center', lineHeight: 24 },
-  btn: { minHeight: 48, paddingHorizontal: 24, borderRadius: 14, backgroundColor: '#D9B877', justifyContent: 'center' },
-  btnText: { color: '#1A1508', fontSize: 16, fontWeight: '700' },
-  cover: { alignItems: 'center', justifyContent: 'center' },
-  card: { width: 165, height: 165 },
-  slow: { position: 'absolute', bottom: '18%' },
+  msg: { fontSize: 16, color: '#16233F', textAlign: 'center', lineHeight: 24 },
+  btn: { minHeight: 48, paddingHorizontal: 24, borderRadius: 16, backgroundColor: '#2163E0', justifyContent: 'center' },
+  btnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  cover: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#1D64E2' },
+  card: { width: 190, height: 190 },
+  slow: { position: 'absolute', bottom: '18%', color: '#FFFFFF' },
 });

@@ -69,10 +69,14 @@ const { chromium, open } = require('./lib');
     // 상품 이름 → 그림. 모든 그림이 실제로 들어 있는지도 확인
     const want = { '갤럭시 버즈3 프로': 'earbuds', '소니 WH-1000XM6 헤드폰': 'earbuds', '갤럭시 워치8': 'watch', '갤럭시 S26 울트라': 'phone', '아이폰 18 프로': 'phone', '아이패드 에어': 'phone', '맥북 에어 M5': 'laptop', 'LG 그램 노트북 16': 'laptop', '삼성 TV 65인치': 'monitor', 'LG 올레드 evo': 'monitor', '다이슨 V16 청소기': 'vacuum', '위닉스 제습기 17L': 'purifier', '닌텐도 스위치2 본체': 'console', 'PS5 프로': 'console', '비스포크 AI 세탁기': 'washer', 'LG 식기세척기': 'washer', '삼성 김치냉장고': 'fridge', '시디즈 T50 의자': 'chair', '제주 삼다수 2L 24병': 'drink', '스타벅스 캡슐 커피': 'drink', '설화수 크림 60ml': 'beauty', '다이슨 에어랩': 'beauty', '종근당 락토핏 유산균': 'pills', '오메가3 180캡슐': 'pills', '수학 문제집 중3': 'book', '유니클로 후드 집업': 'clothes', '나이키 반팔 티셔츠': 'clothes', '크리넥스 휴지 30롤': 'parcel', '햇반 210g 36개': 'parcel', '레고 테크닉': 'bag', '책상 1200': 'bag', '크림빵 10개입': 'bag', '': 'bag' };
     for (const [n, k] of Object.entries(want)) ok(picOf({ name: n, icon: 'bag' }) === k, '상품 그림: ' + n + ' → ' + picOf({ name: n, icon: 'bag' }));
-    const css = document.getElementById('pics').textContent, used = [...new Set([...PIC_KIND.map((k) => k[0]), ...Object.values(PIC_ICON), 'bag', 'hero', 'guide', 'ebag', 'ewallet', 'ereceipt', 'esearch'])]; ok(used.every((k) => css.includes('.p-' + k + '{')) && css.split('\n').filter(Boolean).length === used.length + 2, '그림 ' + used.length + '장이 모두 들어 있음');
+    const css = document.getElementById('pics').textContent, used = [...new Set([...PIC_KIND.map((k) => k[0]), ...Object.values(PIC_ICON), 'bag', 'hero', ...'gbag gwallet greceipt gsearch gshot gcalc gpig gcal gtag ggift gcoupon ggear'.split(' ')])]; ok(used.every((k) => css.includes('.p-' + k + '{')) && css.split('\n').filter(Boolean).length === used.length + 2, '그림 ' + used.length + '장이 모두 들어 있음');
     // 색을 입히는 3D 카드: 흰 카드와 칩 그림이 있고, 카드는 칩이 있고 간편결제는 없어요. 지운 카드 이름도 오류 없이 그려져요
     ok(css.includes(':root{--c3:url(') && css.includes(':root{--c3c:url('), '색을 입힐 흰 카드와 칩 그림이 있음');
     ok(mcard('삼성카드', 'sm').includes('chip3') && mcard('삼성카드').includes(CARD['삼성카드'].c[1]) && !mcard('네이버페이').includes('chip3') && mcard('없는 카드').includes('mcard'), '작은 카드: 카드만 칩, 자기 색, 없는 카드도 그려짐');
+    // 카드 글자가 잘 읽히는지: 밝은 카드에는 짙은 글자, 나머지는 흰 글자(대비 4.5 이상)
+    { const L = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0), C = (a, b) => (Math.max(L(a), L(b)) + 0.05) / (Math.min(L(a), L(b)) + 0.05);
+    for (const [n, c] of [...CARDS.map((x) => [x.n, x.c]), ...COLORS.map((x) => [x[0], [x[1], x[2]]])]) ok(c.every((x) => C(x, bright(c[1]) ? '#1C2440' : '#FFFFFF') >= 4.5), '카드 글자 대비: ' + n);
+    ok(plateOf('x', ['#E9A313', '#FFC53D']).includes(' lt') && !plateOf('x', ['#1D4BB0', '#2F6BE4']).includes(' lt'), '밝은 카드만 짙은 글자'); }
     ok(SAMPLES.every((p) => p.icon in PIC_ICON), '예시 상품마다 그림이 있음');
     return out;
   });
