@@ -8,10 +8,11 @@ import { useShareIntent } from 'expo-share-intent';
 import * as ImagePicker from 'expo-image-picker';
 import { File } from 'expo-file-system';
 import * as SplashScreen from 'expo-splash-screen';
+import setup from './app.json';
 
 const URL = 'https://allback100.github.io/card-price-app/';
-// 웹이 "이 앱은 월말 알림을 보내고, 캡처를 공유받고, 사진 고르기 화면을 띄울 수 있다"는 걸 알 수 있게 알려줘요
-const BRIDGE = 'window.__CPA_NATIVE = { remind: true, share: true, pick: true }; true;';
+// 웹이 "이 앱은 월말 알림을 보내고, 캡처를 공유받고, 사진 고르기 화면을 띄울 수 있다"는 것과 앱 버전(code)을 알 수 있게 알려줘요
+const BRIDGE = 'window.__CPA_NATIVE = { remind: true, share: true, pick: true, code: ' + setup.expo.android.versionCode + ' }; true;';
 const CHANNEL = 'perf';
 // 폰이 그려 주는 시작 화면(파란 바탕의 카드)은 똑같이 생긴 덮개(Cover)가 이어받을 때까지만 붙잡아 둬요
 SplashScreen.preventAutoHideAsync().catch(() => {});

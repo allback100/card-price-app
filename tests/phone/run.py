@@ -43,7 +43,8 @@ def opening(dark):
 def seam(name, menu=None):
     """시계 자리와 제스처 막대 자리가 화면과 같은 색으로 이어지는지: 왼쪽 가장자리의 점 네 개를 봐요"""
     time.sleep(2); w, h, px = frame(); at = lambda y: '#%02X%02X%02X' % tuple(px[(y * w + 8) * 4:(y * w + 8) * 4 + 3]); a, b, c, d = at(6), at(300), at(h - 70), at(h - 6)
-    step(name, a == b and c == d and (menu is None or d == menu), f'위 {a} {b} · 아래 {c} {d}')
+    same = lambda x, y: all(abs(int(x[i:i + 2], 16) - int(y[i:i + 2], 16)) <= 3 for i in (1, 3, 5))  # 흰 칸의 옅은 그림자만큼은 달라도 돼요(눈에 안 보여요)
+    step(name, same(a, b) and same(c, d) and (menu is None or same(d, menu)), f'위 {a} {b} · 아래 {c} {d}')
 
 def alive():
     if 'device' in adb('get-state'): return
