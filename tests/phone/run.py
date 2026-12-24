@@ -119,7 +119,8 @@ def google():
         was = pid(); sh(f'kill -9 $(pidof {GMS}.persistent {GMS})'); time.sleep(2.5); now = pid(); print(f'  켜고 {d}초 뒤 구글 서비스 끔: 앱 {was} → {now}')
         if not was or was != now: lost.append(d)
     ours = adb('logcat', '-d', '-v', 'brief').count('[emojicompat-emoji-font]')
-    step('구글 서비스가 다시 시작해도 앱이 안 꺼짐', not ours and (not lost or engine < 124), f'{len(times)}번 중 {len(lost)}번 같이 꺼짐 · 웹 엔진 {engine}' + (' (옛 엔진이 스스로 물려 있음)' if lost and engine < 124 else '') + f' · 우리 앱의 글꼴 요청 {ours}번 · 쥐고 있는 연결 {held}')
+    old = lost and engine < 124
+    step('우리 앱 부품은 구글 서비스에 물려 있지 않음 (옛 웹 엔진이 물려 있어 앱은 꺼짐)' if old else '구글 서비스가 다시 시작해도 앱이 안 꺼짐', not ours and (old or not lost), f'{len(times)}번 중 {len(lost)}번 같이 꺼짐 · 웹 엔진 {engine} · 우리 앱의 글꼴 요청 {ours}번 · 쥐고 있는 연결 {held}')
 
 def main(apk):
     sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; svc power stayon true')
