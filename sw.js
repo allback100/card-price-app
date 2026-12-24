@@ -1,5 +1,5 @@
 // 새 버전이 있으면 받아 쓰고, 인터넷이 없으면 저장해 둔 화면을 보여줘요.
-const CACHE = 'card-price-app-v6';
+const CACHE = 'card-price-app-v7';
 // 글자 읽기 도구(약 3MB)는 처음 쓸 때 저장하고, 그다음부터는 다시 받지 않아요. ocr/ 파일을 바꾸면 숫자를 올려요.
 const OCR = 'cpa-ocr-v1';
 const FILES = ['./', './index.html', './privacy.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];

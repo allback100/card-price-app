@@ -1,6 +1,6 @@
 """GPT로 만든 그림(src/)을 잘라서 앱에 넣어요.
 준비: pip install pillow numpy scipy  /  사용: python build.py
- - index.html 맨 끝의 <style id="pics">: 상품 18, 기능 그림 30, 카드마다 색을 입히는 흰 카드
+ - index.html 맨 끝의 <style id="pics">: 상품 18, 기능 그림 78, 카드마다 색을 입히는 흰 카드
  - 앱 아이콘, 켤 때 화면, 알림 아이콘, 웹 아이콘, 링크 미리보기(og.jpg), 스토어 배너
 그림을 바꾸려면 src/의 파일을 같은 이름으로 바꾸고 다시 돌려요."""
 import base64, io, os
@@ -43,9 +43,11 @@ def products():
             side = round(max(x1 - x0, y1 - y0) * 1.2); cx, cy = (x0 + x1) // 2, (y0 + y1) // 2; near = nd.binary_dilation(me, iterations=26); one = np.where(near[..., None], a, 254.); big = np.pad(one, ((side, side), (side, side), (0, 0)), constant_values=254.); y, x = cy - side // 2 + side, cx - side // 2 + side
             out[name] = pic(np.minimum(big[y:y + side, x:x + side] / 253.5, 1) * TILE)
     return out
-# ───── 기능 그림 30개: 한 장에 6개씩. 물건이 동그라미 밖으로 나온 부분까지 살리고, 동그라미는 여섯 가지 색 중 하나로 고르게 맞춰요 ─────
+# ───── 기능 그림 78개: 한 장에 6개씩. 물건이 동그라미 밖으로 나온 부분까지 살리고, 동그라미는 여섯 가지 색 중 하나로 고르게 맞춰요 ─────
 # 같은 색 칸(index.html의 --t-*)에 놓으면 동그라미가 안 보이고, 어두운 칸에서는 깨끗한 동그라미로 보여요
-FUNC = [s.split() for s in ('find compare calc drop wish record', 'pig newcard perf limit oldprice backup', 'rank edit wallet paid due empty', 'instant bill ship pay input remind', 'nocard nowish privacy restore theme faq')]
+FUNC = [s.split() for s in ('find compare calc drop wish record', 'pig newcard perf limit oldprice backup', 'rank edit wallet paid due empty', 'instant bill ship pay input remind', 'nocard nowish privacy restore theme faq',
+    'additem sortcheap sortname sortdrop editprice history', 'itemprice coupon shipfee pointon cardon total', 'minpay maxcap lastreq lastyes lastno cardout', 'shotpick shotshare shotpaste reading sure unsure',
+    'perfon sampleon remindon fontsize themeauto wipe', 'iteminfo gostore bestcombo priceup goaledit goalhit', 'addcart split spread detail monthrec bettercard', 'perfdone needname nodisc unread offline copied')]
 TONE = {'sky': '#C0DFFD', 'cream': '#FEEFD7', 'pink': '#FEDAE6', 'lime': '#E5FBCF', 'lav': '#E6DBFD', 'peach': '#FEE6D6'}
 hexv = lambda h: np.array([int(h[j:j + 2], 16) for j in (1, 3, 5)], 'float32')
 def largest(m, area): lab, k = nd.label(m); return np.isin(lab, [j + 1 for j, v in enumerate(nd.sum(m, lab, range(1, k + 1))) if v > area])
@@ -92,14 +94,14 @@ def center(im, size, reach, bg=None):  # 가운데에서 가장 먼 점이 reach
     k = reach * size / np.hypot(*(pts - c).T).max(); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); o = Image.new('RGBA', (size, size), bg or (0, 0, 0, 0)); o.alpha_composite(im, (round(size / 2 - c[0] * k), round(size / 2 - c[1] * k))); return o
 
 # ───── 앱에 넣기 ─────
-SIZE = {**dict.fromkeys('wish pig perf rank drop wallet nocard nowish empty find calc record newcard edit theme paid'.split(), 280), 'compare': 380}   # 크게 나오는 그림(나머지는 156)
+SIZE = {**dict.fromkeys('wish pig perf rank drop wallet nocard nowish empty find calc record newcard edit theme paid split goaledit goalhit spread history nodisc'.split(), 280), 'compare': 380}   # 크게 나오는 그림(나머지는 작게, 132)
 def main():
     P, F, (body, chip) = products(), funcs(), card(); css, total = [], 0
     def put(rule, im, q):
         nonlocal total
         d = webp(im, q); total += len(d); css.append(rule % ('url(data:image/webp;base64,%s)' % base64.b64encode(d).decode()))
     for n, im in P.items(): put('.p-' + n + '{background-image:%s}', sharp(fit(im, 252, 252)), 82)
-    for n, im in F.items(): z = SIZE.get(n, 156); put('.p-' + n + '{background-image:%s}', small(im, z), 70)
+    for n, im in F.items(): z = SIZE.get(n, 132); put('.p-' + n + '{background-image:%s}', small(im, z), 70 if z > 200 else 66)
     put(':root{--c3:%s}', fit(body, 330), 80); put(':root{--c3c:%s}', fit(chip, 330), 84)
     p = os.path.join(ROOT, 'index.html'); s = open(p, encoding='utf-8').read(); a = s.index('<style id="pics">\n') + len('<style id="pics">\n'); b = s.index('</style>', a); s = s[:a] + '\n'.join(css) + '\n' + s[b:]; open(p, 'w', encoding='utf-8').write(s); print('그림', len(css), '장', total // 1024, 'KB · index.html', len(s.encode()) // 1024, 'KB')
     # 아이콘: 웹은 받은 그림 그대로, 안드로이드는 물건과 바탕을 따로(폰이 어떤 모양으로 잘라도 물건이 안 잘리게)
