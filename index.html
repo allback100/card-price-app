@@ -137,6 +137,7 @@ main:focus{outline:none}
 .hello>.gp{width:min(6.75rem,27vw);flex-shrink:1;min-width:4.5rem;aspect-ratio:1;height:auto}
 .hello .bubble{flex:1;padding:1rem 1.125rem}
 .hello h1{font-size:min(1.4375rem,6.4vw)}
+.ib{display:inline-block}
 .hello p{margin:.1875rem 0 0;font-family:var(--sans);font-size:.9375rem;color:var(--text2);text-wrap:balance}
 .search.ask{border-radius:999px;border-color:transparent;padding-left:1.25rem;min-height:3.75rem;box-shadow:0 .375rem 1rem -.25rem var(--drop)}
 .send{width:max(2.875rem,44px);height:max(2.875rem,44px);flex-shrink:0;border:0;border-radius:50%;background:var(--pt);color:var(--on-pt);display:grid;place-items:center}
@@ -1164,7 +1165,7 @@ function viewHome() {
   const saveOf = (x) => plainLow(x.p) - x.b.final, lead = st.slice().sort((a, b) => !!b.p.own - !!a.p.own || saveOf(b) / plainLow(b.p) - saveOf(a) / plainLow(a.p))[0], fall = down.slice().sort((a, b) => !!b.p.own - !!a.p.own || a.delta - b.delta)[0];
   const need = S.mine.filter((n) => CARD[n].req).map((n) => [n, CARD[n].req - usageOf(n).spent]), left = need.filter((x) => x[1] > 0).sort((a, b) => a[1] - b[1])[0];
   return main('<header class="band t-y" data-tone="y"><div class="top">' + brandLink + '<span class="grow"></span>' + gear + '</div>' +
-      '<div class="say hello">' + gp('pig') + '<div class="bubble"><h1>오늘은 뭐 사요?</h1><p>어떤 카드로 낼지 골라 줄게요</p></div></div>' +
+      '<div class="say hello">' + gp('pig') + '<div class="bubble"><h1>오늘은 뭐 사요?</h1><p><span class="ib">어떤 카드로 낼지</span> <span class="ib">골라 줄게요</span></p></div></div>' +
       '<form class="search ask" data-form="search" role="search"><label for="q" class="sr">상품 이름, 가격, 쇼핑몰 링크로 물어보기</label><input id="q" name="q" enterkeyhint="search" autocomplete="off" placeholder="쿠팡 89,000 · 상품명 · 링크" value="' + esc(S.q) + '"><button class="send" type="submit" aria-label="물어보기">' + ic('up') + '</button></form>' +
       '<div class="duo"><button data-act="shot"><span class="spot">' + ic('scan') + '</span>캡처 사진 넣기</button><button data-act="newcalc">' + gp('input') + '가격 직접 넣기</button></div>' +
       (tk.length ? '<section class="tasks" aria-label="픽이가 알려 주는 것">' + tk.map((x) => '<button class="task" data-act="' + x.a + '" data-arg="' + esc(x.g) + '">' + gp(x.i) + '<span class="grow"><b>' + esc(x.t) + '</b><span class="cap">' + esc(x.b) + '</span></span><span class="chev">' + ic('right', 'sm') + '</span></button>').join('') + '</section>' : '') + '</header>' +
