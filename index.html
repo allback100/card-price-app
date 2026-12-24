@@ -1346,6 +1346,14 @@ function render() {
   const k = keyOf(document.activeElement);
   app.innerHTML = (VIEWS[S.screen] || viewHome)();
   if (k) { const el = app.querySelector(k); if (el) el.focus({ preventScroll: true }); }
+  paint();
+}
+// 폰 앱(APK)은 시계 자리와 제스처 막대 자리를 따로 칠해요. 화면과 이어져 보이게 지금 색을 알려줘요(아래 메뉴가 있으면 메뉴 색)
+let painted = '';
+function paint() {
+  if (!window.ReactNativeWebView) return;
+  const css = getComputedStyle(document.documentElement), c = (n) => css.getPropertyValue(n).trim(), top = c('--bg'), m = JSON.stringify({ type: 'paint', top, bottom: app.querySelector('.tabbar') ? c('--surface') : top });
+  if (m !== painted) { painted = m; try { window.ReactNativeWebView.postMessage(m); } catch (e) {} }
 }
 const refreshCalc = () => { const o = document.getElementById('calc-out'); if (o) { o.innerHTML = calcOut(); document.getElementById('calc-mini').innerHTML = calcMini(); } };
 

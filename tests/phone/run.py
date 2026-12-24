@@ -40,6 +40,11 @@ def opening(dark):
     save(shots[-1][4], f'켜는중_{"어두운폰" if dark else "밝은폰"}_끝'); print('  ', ' '.join(f'{s[0]}초:{k}({s[1]} {s[2]:.3f} {s[3]:.3f})' for k, s in zip(kinds, shots)))
     step(f'켤 때 카드 화면이 보이고 빈 화면이 없음 ({"어두운 폰" if dark else "밝은 폰"})', '카드' in kinds and '빈 화면' not in kinds and kinds[-1] == '앱', ' '.join(f'{k}×{kinds.count(k)}' for k in dict.fromkeys(kinds)))
 
+def seam(name, menu=None):
+    """시계 자리와 제스처 막대 자리가 화면과 같은 색으로 이어지는지: 왼쪽 가장자리의 점 네 개를 봐요"""
+    time.sleep(2); w, h, px = frame(); at = lambda y: '#%02X%02X%02X' % tuple(px[(y * w + 8) * 4:(y * w + 8) * 4 + 3]); a, b, c, d = at(6), at(300), at(h - 70), at(h - 6)
+    step(name, a == b and c == d and (menu is None or d == menu), f'위 {a} {b} · 아래 {c} {d}')
+
 def alive():
     if 'device' in adb('get-state'): return
     print('❌ 가상 폰이 꺼졌어요'); open(f'{OUT}/result.txt', 'w').write('가상 폰이 도중에 꺼짐\n' + '\n'.join(('성공 ' if o else '실패 ') + n for n, o, _ in results)); sys.exit(2)
@@ -133,7 +138,7 @@ def main(apk):
     # 새 아이콘이 있는 바탕 화면을 사진으로 남겨요(사람이 눈으로 보려고)
     sh('input keyevent 3'); time.sleep(3); snap('앱_아이콘')
     start(); ok = wait(r'어떤 카드로', 90); step('앱이 켜지고 홈이 보임', ok, '' if ok else texts())
-    opening(True); opening(False); sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60)
+    opening(True); seam('제스처 막대 자리가 아래 메뉴와 이어짐 (어두운 폰)', '#18243A'); opening(False); seam('제스처 막대 자리가 아래 메뉴와 이어짐 (밝은 폰)', '#FFFFFF'); sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60)
     ver = sh(f'dumpsys package {PKG} | grep versionName').strip(); print(ver)
     perms = sorted(set(re.findall(r'android\.permission\.(\w+)', re.split(r'install permissions', sh(f'dumpsys package {PKG}').split('requested permissions:')[-1])[0]))); bad = [x for x in perms if re.search(r'CAMERA|RECORD_AUDIO|STORAGE|READ_MEDIA|ALERT_WINDOW|LOCATION|CONTACTS', x)]; step('카메라·사진 권한을 요구하지 않음', perms and not bad, ', '.join(perms))
     step('구글 계정으로 자동 백업하지 않음', 'ALLOW_BACKUP' not in sh(f'dumpsys package {PKG} | grep -i "flags="'))
@@ -189,7 +194,7 @@ def main(apk):
     # 6) 월말 알림: 켜기 → 권한 허용 → 날짜를 옮겨 실제로 울리는지
     start(); wait(r'어떤 카드로', 60); g = wait(r'^설정$', 20)
     if g:
-        tap(g); time.sleep(1.5)
+        tap(g); time.sleep(1.5); seam('메뉴 없는 화면은 아래까지 바탕색')
         def switch():
             sws = [x for x in nodes() if re.search(r'월말 실적 알림', label(x))]
             return next((x for x in sws if x.get('checkable') == 'true' or 'Switch' in x.get('class', '') or 'Toggle' in x.get('class', '')), sws[-1] if sws else None)

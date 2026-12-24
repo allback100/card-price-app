@@ -44,6 +44,8 @@ async function readImage(f) {
   try { return 'data:' + (/^image\/[a-z+.-]+$/i.test(f.mimeType) ? f.mimeType : 'image/png') + ';base64,' + (await file.base64()); } finally { try { file.delete(); } catch (e) {} }
 }
 
+const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? v : null);
+
 // 시작 덮개: 웹 화면이 그려질 때까지 하얀 빈 화면 대신 앱 아이콘과 같은 카드를 보여주고, 다 뜨면 부드럽게 걷어요. 오래 걸리면 글로 알려줘요
 function Cover({ open, onDone }) {
   const fade = useRef(new Animated.Value(1)).current;
@@ -118,7 +120,10 @@ export default function App() {
   const system = useColorScheme();
   const [webDark, setWebDark] = useState(null);
   const dark = webDark === null ? system === 'dark' : webDark;
-  const bg = dark ? '#0E1626' : '#EDF4FE';
+  // 시계 자리(위)와 제스처 막대 자리(아래)는 웹이 알려 준 색으로 칠해요. 그래야 아래 메뉴와 한 덩어리로 이어져 보여요
+  const [paint, setPaint] = useState(null);
+  const bg = (!failed && paint && paint.top) || (dark ? '#0E1626' : '#EDF4FE');
+  const foot = (!failed && paint && paint.bottom) || bg;
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -132,6 +137,7 @@ export default function App() {
     let m; try { m = JSON.parse(e.nativeEvent.data); } catch (err) { return; }
     if (!m) return;
     if (m.type === 'theme') setWebDark(!!m.dark);
+    if (m.type === 'paint') setPaint({ top: hex(m.top), bottom: hex(m.bottom) });
     if (m.type === 'ready') { ready.current = true; deliver(); uncover(1500); }
     if (m.type === 'shown') uncover(60);
     if (m.type === 'pick') pick();
@@ -144,7 +150,8 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={[styles.root, { backgroundColor: bg }]} edges={['top', 'bottom']}>
+      <SafeAreaView style={[styles.root, { backgroundColor: foot }]} edges={['bottom']}>
+      <SafeAreaView style={[styles.root, { backgroundColor: bg }]} edges={['top']}>
         <StatusBar style={dark || cover === 'on' ? 'light' : 'dark'} />
         {failed ? (
           <View style={styles.center}>
@@ -178,6 +185,7 @@ export default function App() {
             return false;
           }}
         />
+      </SafeAreaView>
       </SafeAreaView>
       {cover ? <Cover key={turn} open={cover === 'off'} onDone={() => setCover(null)} /> : null}
     </SafeAreaProvider>

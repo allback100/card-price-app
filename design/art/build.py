@@ -91,7 +91,8 @@ def main():
     # 아이콘: 웹은 받은 그림 그대로, 안드로이드는 물건과 바탕을 따로(폰이 어떤 모양으로 잘라도 물건이 안 잘리게)
     A = os.path.join(ROOT, 'app', 'assets'); full = pic(src(ICON)); fg = icon(); save = lambda im, *n, **k: im.save(os.path.join(*n), optimize=True, **k)
     save(fit(full, 1024, 1024), A, 'icon.png'); [save(fit(full, z, z), ROOT, 'icon-%d.png' % z) for z in (512, 192)]; save(fit(full, 512, 512), ROOT, 'icon-maskable-512.png')
-    save(center(fg, 1024, .3), A, 'adaptive-icon.png'); save(center(fg, 660, .5), A, 'splash.png'); save(center(glyph(), 1024, .28), A, 'adaptive-mono.png'); save(center(glyph(), 96, .47), A, 'notify.png')
-    y, x = np.mgrid[0:1024, 0:1024] / 1024; k = 1.05 - .1 * np.clip(np.hypot(x - .35, y - .28), 0, 1)[..., None]; save(pic(BLUE * k), A, 'adaptive-back.png')
+    # Expo가 앱을 만들 때 반투명한 점을 한 번 더 어둡게 해서 그림자 둘레에 선이 생겨요. 그래서 시작 그림과 아이콘은 바탕까지 칠한, 투명한 곳이 없는 그림으로 줘요
+    y, x = np.mgrid[0:1024, 0:1024] / 1024; k = 1.05 - .1 * np.clip(np.hypot(x - .35, y - .28), 0, 1)[..., None]; back = pic(BLUE * k); save(back, A, 'adaptive-back.png')
+    on = back.convert('RGBA'); on.alpha_composite(center(fg, 1024, .3)); save(on.convert('RGB'), A, 'adaptive-icon.png'); save(center(fg, 660, .5, (*map(int, BLUE), 255)).convert('RGB'), A, 'splash.png'); save(center(glyph(), 1024, .28), A, 'adaptive-mono.png'); save(center(glyph(), 96, .47), A, 'notify.png')
     b = pic(src('store')); w, h = b.size; T = os.path.join(HERE, '..', 'store'); os.makedirs(T, exist_ok=True); hh = round(w * 500 / 1024); save(b.crop((0, (h - hh) // 2 - 6, w, (h - hh) // 2 - 6 + hh)).resize((1024, 500), Image.LANCZOS), T, 'feature-1024x500.png'); ww = round(h * 1200 / 630); save(b.crop(((w - ww) // 2, 0, (w - ww) // 2 + ww, h)).resize((1200, 630), Image.LANCZOS), ROOT, 'og.jpg', quality=88, progressive=True)
 if __name__ == '__main__': main()

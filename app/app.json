@@ -8,7 +8,7 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "io.github.allback100.cardprice",
-      "versionCode": 5,
+      "versionCode": 6,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -50,6 +50,7 @@
         }
       ],
       "./plugins/share-fix",
+      "./plugins/no-emoji-font",
       [
         "expo-image-picker",
         {
