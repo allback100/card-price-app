@@ -25,5 +25,5 @@ for f in ('naver.png', 'ssg.png'): adb('push', os.path.join(SHOTS, f), '/sdcard/
 start(); print('홈', bool(wait(r'어떤 카드로', 90))); print('기기', js('navigator.userAgent')); time.sleep(3)
 choose(r'^(Media|미디어)$', 0); choose(r'^(Media|미디어)$', 1)
 # 앱의 단추로도 한 번
-n = wait(r'결제창 캡처로 계산하기', 20); n and tap(n); md = wait(r'^(Media|미디어)$', 15); md and tap(md); time.sleep(4); ns = nodes(); ps = [x for x in ns if re.search(r'Photo taken|\.png', label(x))]; ps and tap(ps[0]); time.sleep(12); snap('앱_단추로'); print('앱 결과', js("JSON.stringify((() => { const s = window.__app.S.c.shot || {}; return { err: s.err, total: s.res && s.res.total, busy: s.busy }; })())"))
+n = wait(r'캡처 사진 넣기', 20); n and tap(n); md = wait(r'^(Media|미디어)$', 15); md and tap(md); time.sleep(4); ns = nodes(); ps = [x for x in ns if re.search(r'Photo taken|\.png', label(x))]; ps and tap(ps[0]); time.sleep(12); snap('앱_단추로'); print('앱 결과', js("JSON.stringify((() => { const s = window.__app.S.c.shot || {}; return { err: s.err, total: s.res && s.res.total, busy: s.busy }; })())"))
 open(f'{OUT}/logcat.txt', 'w').write(adb('logcat', '-d', '-v', 'brief'))

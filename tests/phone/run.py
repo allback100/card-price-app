@@ -181,13 +181,13 @@ def main(apk):
     else: step('파일 앱에서 공유 → 최저픽', False, '파일을 못 찾음: ' + texts())
     # 3-2) 아래쪽 입력 칸을 눌렀을 때 글자판(키보드)에 가려지지 않는지
     box = lambda n: list(map(int, re.findall(r'\d+', n['bounds']))) if n else [0, 0, 0, 0]; web = lambda ns: next((x for x in ns if 'WebView' in x.get('class', '')), None); edit = lambda ns: [x for x in ns if 'EditText' in x.get('class', '')]
-    sh('settings put secure show_ime_with_hard_keyboard 1'); sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60); n = wait(r'가격 넣고 계산하기', 20); n and tap(n); m = wait(r'쿠폰 · 배송비 · 상품 이름 넣기', 20)
+    sh('settings put secure show_ime_with_hard_keyboard 1'); sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60); n = wait(r'가격 직접 넣기', 20); n and tap(n); m = wait(r'쿠폰 · 배송비 · 상품 이름 넣기', 20)
     if m:
         tap(m); time.sleep(2); ns = nodes(); w0 = box(web(ns))[3]; e = max(edit(ns), key=lambda x: box(x)[1], default=None); e and tap(e); time.sleep(5); snap('글자판'); ns = nodes(); w1 = box(web(ns))[3]; foc = next((x for x in edit(ns) if x.get('focused') == 'true'), None)
         shown = bool(re.search(r'mInputShown=true|mIsInputViewShown=true', sh('dumpsys input_method'))); step('글자판이 입력 칸을 가리지 않음', shown and foc and w1 < w0 - 200 and box(foc)[3] <= w1, f'글자판 {shown} · 웹 화면 아래 끝 {w0} → {w1} · 입력 칸 {box(foc)[1]}~{box(foc)[3]}'); sh('input keyevent 4')
     else: step('글자판이 입력 칸을 가리지 않음', False, '입력 칸을 못 찾음: ' + texts())
     # 4) 앱 안에서 사진 고르기
-    sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60); n = wait(r'결제창 캡처로 계산하기', 20)
+    sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60); n = wait(r'캡처 사진 넣기', 20)
     if n:
         tap(n); wait(r'Photo taken|\.png|사진', 20); time.sleep(1); snap('사진고르기'); ns = nodes(); print('고르는 화면:', ' | '.join(label(x) for x in ns if label(x))[:500])
         pick = next((x for x in ns if re.search(r'(Photo taken|사진|\.png|IMG)', label(x)) and x.get('clickable') == 'true'), None) or next((x for x in ns if re.search(r'\.png', label(x))), None)

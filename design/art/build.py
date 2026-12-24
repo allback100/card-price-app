@@ -1,6 +1,6 @@
 """GPT로 만든 그림(src/)을 잘라서 앱에 넣어요.
 준비: pip install pillow numpy scipy  /  사용: python build.py
- - index.html 맨 끝의 <style id="pics">: 상품 18, 안내 그림 12, 홈 그림, 카드마다 색을 입히는 흰 카드
+ - index.html 맨 끝의 <style id="pics">: 상품 18, 기능 그림 30, 카드마다 색을 입히는 흰 카드
  - 앱 아이콘, 켤 때 화면, 알림 아이콘, 웹 아이콘, 링크 미리보기(og.jpg), 스토어 배너
 그림을 바꾸려면 src/의 파일을 같은 이름으로 바꾸고 다시 돌려요."""
 import base64, io, os
@@ -17,7 +17,9 @@ def fit(im, w, h=None): return im.resize((w, h or round(im.height * w / im.width
 def sharp(im):  # 작게 줄인 뒤 살짝 또렷하게
     if im.mode != 'RGBA': return im.filter(ImageFilter.UnsharpMask(1, 40, 2))
     a = im.getchannel('A'); im = im.convert('RGB').filter(ImageFilter.UnsharpMask(1, 40, 2)); im.putalpha(a); return im
-def webp(im, q): b = io.BytesIO(); im.save(b, 'WEBP', quality=q, alpha_quality=100, method=6); return b.getvalue()
+def small(im, z):  # 투명한 그림 줄이기: 색과 투명도를 따로 줄여서, 안 보이는 곳의 색이 가장자리에 섞이지 않게
+    o = im.convert('RGB').resize((z, z), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1, 40, 2)); o.putalpha(im.getchannel('A').resize((z, z), Image.LANCZOS)); return o
+def webp(im, q): b = io.BytesIO(); im.save(b, 'WEBP', quality=q, alpha_quality=90, method=6, exact=True); return b.getvalue()
 def objects(a, thr, grow=4, area=900):  # 흰 배경에 떨어져 있는 물건들의 자리(왼쪽 위부터 줄 순서로)
     m = (254 - a.min(2)) > thr; lab, _ = nd.label(nd.binary_dilation(m, iterations=grow)); out = []
     for i, s in enumerate(nd.find_objects(lab), 1):
@@ -41,21 +43,33 @@ def products():
             side = round(max(x1 - x0, y1 - y0) * 1.2); cx, cy = (x0 + x1) // 2, (y0 + y1) // 2; near = nd.binary_dilation(me, iterations=26); one = np.where(near[..., None], a, 254.); big = np.pad(one, ((side, side), (side, side), (0, 0)), constant_values=254.); y, x = cy - side // 2 + side, cx - side // 2 + side
             out[name] = pic(np.minimum(big[y:y + side, x:x + side] / 253.5, 1) * TILE)
     return out
-# ───── 안내 그림 12개: 연한 동그라미에 꼭 맞춘 정사각형(앱이 동그랗게 보여줘요) ─────
-GUIDE = 'gbag gwallet greceipt gsearch gshot gcalc gpig gcal gtag ggift gcoupon ggear'.split()
-def guide():
-    a = src('guide'); found = objects(a, 5); assert len(found) == 12, len(found); out = {}
-    for name, (x0, y0, x1, y1, me) in zip(GUIDE, found): r = min(x1 - x0, y1 - y0) / 2 - 2.5; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; out[name] = pic(a).crop((round(cx - r), round(cy - r), round(cx + r), round(cy + r)))
-    return out
-# ───── 홈 그림: 물건과 바닥 그림자를 오려요(밝은 칸, 어두운 칸 모두에 놓을 수 있게) ─────
-def home():
-    a = src('home'); H = a.shape[0]; bg = np.array([216, 236, 254.]); v = nd.gaussian_filter(a, (.8, .8, 0)) - bg; d = np.sqrt((v ** 2).sum(2)); u = np.array([-.763, -.566, -.312]); far = v @ u; off = np.sqrt(np.maximum(d ** 2 - far ** 2, 0)); y = np.arange(H)[:, None] / H
-    shade = (far > 1.5) & (far < 236) & (off < 12 + far * .07) & (y > .72)  # 바닥 그림자: 배경색에서 남색 쪽으로만 어두워진 곳(색이 다른 쪽으로 벗어나면 물건)
-    obj = np.where(y > .72, (d > 16) & ~shade, d > 7); obj = nd.binary_opening(obj, iterations=2); lab, k = nd.label(obj); size = nd.sum(obj, lab, range(1, k + 1)); obj = np.isin(lab, [i + 1 for i, s in enumerate(size) if s > 1500])
-    hole, k = nd.label(~obj); size = nd.sum(~obj, hole, range(1, k + 1)); obj |= np.isin(hole, [i + 1 for i, s in enumerate(size) if s < 6000]); obj = nd.gaussian_filter(obj.astype('float32'), 2.5) > .5
-    c, al = soft(obj, a, 2); ok = shade & ~nd.binary_dilation(obj, iterations=3); dist, i = nd.distance_transform_edt(~ok, return_indices=True)  # 물건 바로 밑은 가장 가까운 그림자 값으로 이어요
-    sh = nd.gaussian_filter(np.where(dist < 14, far[i[0], i[1]] / 337, 0), 2) * (1 - al); sh = np.clip(sh * np.clip((y - .74) / .06, 0, 1), 0, .85); t = al + sh
-    return crop(rgba((c * al[..., None] + np.array([10, 24, 60.]) * sh[..., None]) / np.maximum(t, 1e-3)[..., None], t), 6)
+# ───── 기능 그림 30개: 한 장에 6개씩. 물건이 동그라미 밖으로 나온 부분까지 살리고, 동그라미는 여섯 가지 색 중 하나로 고르게 맞춰요 ─────
+# 같은 색 칸(index.html의 --t-*)에 놓으면 동그라미가 안 보이고, 어두운 칸에서는 깨끗한 동그라미로 보여요
+FUNC = [s.split() for s in ('find compare calc drop wish record', 'pig newcard perf limit oldprice backup', 'rank edit wallet paid due empty', 'instant bill ship pay input remind', 'nocard nowish privacy restore theme faq')]
+TONE = {'sky': '#C0DFFD', 'cream': '#FEEFD7', 'pink': '#FEDAE6', 'lime': '#E5FBCF', 'lav': '#E6DBFD', 'peach': '#FEE6D6'}
+hexv = lambda h: np.array([int(h[j:j + 2], 16) for j in (1, 3, 5)], 'float32')
+def largest(m, area): lab, k = nd.label(m); return np.isin(lab, [j + 1 for j, v in enumerate(nd.sum(m, lab, range(1, k + 1))) if v > area])
+def pieces(a):  # 흰 종이에서 그림 6개를 떼어 내기(왼쪽 위부터)
+    H, W = a.shape[:2]; solid = nd.binary_closing(a.min(2) < 244, iterations=2); lab, n = nd.label(nd.binary_dilation(solid, iterations=3)); size = nd.sum(solid, lab, range(1, n + 1)); keep = [i + 1 for i, v in enumerate(size) if v > 20000]; assert len(keep) == 6, len(keep)
+    com = {i: nd.center_of_mass(lab == i) for i in keep}; keep.sort(key=lambda i: (com[i][0] > H / 2, com[i][1]))
+    for i in keep:
+        me = nd.binary_fill_holes((lab == i) & solid); y, x = np.nonzero(me); p = 34; s = np.s_[max(0, y.min() - p):y.max() + p, max(0, x.min() - p):x.max() + p]; yield a[s], me[s]
+def disc(A, M):
+    sat = A.max(2) - A.min(2); light = (A.min(2) > 170) & (sat > 12) & (sat < 95); past = np.median(A[light], 0); q = largest(np.abs(A - past).max(2) < 16, 300); yy, xx = np.nonzero(q); cx, cy = (xx.min() + xx.max()) / 2, (yy.min() + yy.max()) / 2; r = max(xx.max() - xx.min(), yy.max() - yy.min()) / 2
+    T = hexv(min(TONE.values(), key=lambda v: np.abs(hexv(v) - past).sum())); Y, X = np.mgrid[0:A.shape[0], 0:A.shape[1]]; h = np.hypot(X - cx, Y - cy)
+    c = (A @ past) / (past @ past); flat = (np.abs(A - c[..., None] * past).max(2) < 17) & (c > .45)  # 바탕(그림자 진 곳 포함)
+    grey = (sat < 14) & (A.min(2) > 140); out = h > r - 4                                             # 동그라미 밖: 흰 바탕과 회색 그림자
+    obj = np.where(out, M & ~grey, ~flat); obj &= ~((np.abs(h - r) < 8) & (A.min(2) > 200) & (sat < 70)); obj = nd.binary_opening(obj, iterations=2); obj = nd.binary_fill_holes(nd.binary_closing(obj, iterations=3) & (h > r - 40)) | obj; obj = largest(obj, 250); oa = nd.gaussian_filter(obj.astype('float32'), .8)
+    core = nd.binary_erosion(obj, iterations=1); ix = nd.distance_transform_edt(~core, return_distances=False, return_indices=True); C = np.where((core | (h < r - 14))[..., None], A, A[ix[0], ix[1]])
+    lab, _ = nd.label(flat & (h < r - 2)); edge = np.unique(lab[(h > r - 16) & (h < r - 4) & flat]); cnt = np.bincount(lab.ravel()); back = nd.binary_opening(np.isin(lab, [e for e in edge if e and cnt[e] > 400]), iterations=1)
+    near = (np.clip((h - (r - 70)) / 50, 0, 1) * nd.gaussian_filter(back.astype('float32'), 1))[..., None]; dim = np.where(c < .94, np.clip(c / .985, 0, 1), 1.)[..., None]  # 바탕에 이어진 곳만, 가장자리로 갈수록 정한 색으로
+    col = A * (1 - near) + T * dim * near; col = np.where((h > r - 14)[..., None], T * dim * (1 - oa[..., None]) + C * oa[..., None], col)
+    # 동그라미 테두리에 섞인 색을 그림자로 잘못 보지 않게, 테두리 자리는 바로 바깥의 그림자 값을 써요
+    d = np.clip(r - 1.5 - h, 0, 1); sh = np.where(obj, 0, np.clip((253. - A.mean(2)) / 253., 0, 1)); i = nd.distance_transform_edt(h < r + 6, return_distances=False, return_indices=True); sh = nd.gaussian_filter(np.where(out, sh[i[0], i[1]], 0) * nd.binary_dilation(M, iterations=30) * (1 - d), .8); sh[sh < .015] = 0; a1 = np.maximum(d, oa); al = a1 + sh * (1 - a1)
+    col = (col * a1[..., None] + np.array([20, 26, 40.]) * (sh * (1 - a1))[..., None]) / np.maximum(al, 1e-3)[..., None]; col = np.where((al < .02)[..., None], T, col)  # 안 보이는 곳도 같은 색으로 둬야, 줄일 때 동그라미 둘레에 선이 안 생겨요
+    im = pic(np.dstack([col, al * 255])); bb = im.getchannel('A').point(lambda v: 255 if v > 20 else 0).getbbox()
+    R = int(max(r + 2, *(abs(v) for v in (bb[0] - cx, bb[2] - cx, bb[1] - cy, bb[3] - cy)))); o = Image.new('RGBA', (2 * R, 2 * R), (*map(int, T), 0)); o.paste(im, (round(R - cx), round(R - cy))); return o
+def funcs(): return {n: disc(*x) for i, names in enumerate(FUNC, 1) for n, x in zip(names, pieces(src('func-%d' % i)))}
 # ───── 카드 한 장: 카드 몸은 밝기만 남기고(앱이 색을 곱해요), 칩은 따로 ─────
 def card():
     a = src('card'); body = biggest(nd.binary_closing((a[..., 2] - a[..., 0] >= 4) & (a.mean(2) < 247), iterations=3)); body = nd.gaussian_filter(nd.binary_opening(nd.binary_fill_holes(body), iterations=6).astype('float32'), 4) > .5; chip = nd.binary_fill_holes(nd.binary_closing(biggest(nd.binary_opening((a[..., 2] - a[..., 0] < 7) & nd.binary_erosion(body, iterations=30), iterations=2)), iterations=8)); chip = nd.binary_dilation(chip, iterations=3)
@@ -78,15 +92,15 @@ def center(im, size, reach, bg=None):  # 가운데에서 가장 먼 점이 reach
     k = reach * size / np.hypot(*(pts - c).T).max(); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); o = Image.new('RGBA', (size, size), bg or (0, 0, 0, 0)); o.alpha_composite(im, (round(size / 2 - c[0] * k), round(size / 2 - c[1] * k))); return o
 
 # ───── 앱에 넣기 ─────
-BIG = 'gbag gwallet greceipt gsearch gcalc'.split()   # 빈 화면과 안내에 크게 나오는 그림
+SIZE = {**dict.fromkeys('wish pig perf rank drop wallet nocard nowish empty find calc record newcard edit theme paid'.split(), 280), 'compare': 380}   # 크게 나오는 그림(나머지는 156)
 def main():
-    P, G, (body, chip) = products(), guide(), card(); css, total = [], 0
+    P, F, (body, chip) = products(), funcs(), card(); css, total = [], 0
     def put(rule, im, q):
         nonlocal total
         d = webp(im, q); total += len(d); css.append(rule % ('url(data:image/webp;base64,%s)' % base64.b64encode(d).decode()))
     for n, im in P.items(): put('.p-' + n + '{background-image:%s}', sharp(fit(im, 252, 252)), 82)
-    for n, im in G.items(): z = 300 if n in BIG else 156; put('.p-' + n + '{background-image:%s}', sharp(fit(im, z, z)), 82)
-    put('.p-hero{background-image:%s}', sharp(fit(home(), 430)), 84); put(':root{--c3:%s}', fit(body, 330), 80); put(':root{--c3c:%s}', fit(chip, 330), 84)
+    for n, im in F.items(): z = SIZE.get(n, 156); put('.p-' + n + '{background-image:%s}', small(im, z), 70)
+    put(':root{--c3:%s}', fit(body, 330), 80); put(':root{--c3c:%s}', fit(chip, 330), 84)
     p = os.path.join(ROOT, 'index.html'); s = open(p, encoding='utf-8').read(); a = s.index('<style id="pics">\n') + len('<style id="pics">\n'); b = s.index('</style>', a); s = s[:a] + '\n'.join(css) + '\n' + s[b:]; open(p, 'w', encoding='utf-8').write(s); print('그림', len(css), '장', total // 1024, 'KB · index.html', len(s.encode()) // 1024, 'KB')
     # 아이콘: 웹은 받은 그림 그대로, 안드로이드는 물건과 바탕을 따로(폰이 어떤 모양으로 잘라도 물건이 안 잘리게)
     A = os.path.join(ROOT, 'app', 'assets'); full = pic(src(ICON)); fg = icon(); save = lambda im, *n, **k: im.save(os.path.join(*n), optimize=True, **k)
