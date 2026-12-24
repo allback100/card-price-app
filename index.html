@@ -1142,7 +1142,7 @@ function perfLines(n) {
   return out;
 }
 // 계산 내역
-function receipt(o) {
+function receipt(o, said) { // said: 바로 위에 할인 종류 설명이 있으면 같은 말을 또 쓰지 않아요
   const L = [], line = (a, b, cls = '') => L.push('<div class="rline ' + cls + '"><span>' + a + '</span><span class="mono">' + b + '</span></div>');
   line('상품 가격', fmt(o.base));
   if (o.coupon) line('쿠폰', '−' + fmt(o.coupon), 'off');
@@ -1152,7 +1152,7 @@ function receipt(o) {
     const cond = condText(b), nm = esc(b.card) + ' ' + ruleVal(b.rule) + ' ' + KIND[b.rule.type] + (cond ? '<small class="cond">' + cond + '</small>' : '');
     if (b.rule.type === 'instant') line(nm, '−' + fmt(b.amt), 'off');
     line('<b>결제창에서 내는 돈</b>', '<b>' + fmt(b.payNow) + '</b>', 'mid');
-    if (b.rule.type !== 'instant') line(nm + '<small class="cond">' + (b.rule.type === 'bill' ? '카드값이 나올 때 빠져요' : '나중에 포인트로 쌓여요') + '</small>', '−' + fmt(b.amt), 'off');
+    if (b.rule.type !== 'instant') line(nm + (said ? '' : '<small class="cond">' + KIND_SAY[b.rule.type] + '</small>'), '−' + fmt(b.amt), 'off');
   } else line('카드 혜택 없음', '0', 'na');
   (o.skipped || []).forEach((k) => line(esc(k.card) + '<small class="cond">' + k.why + '</small>', '제외', 'na'));
   return '<div class="receipt">' + L.join('') + '<div class="rtotal"><span>' + (b && b.rule.type === 'point' ? '적립까지 빼면' : '실제로 드는 돈') + '</span><span class="mono">' + fmt(o.final) + '원</span></div></div>';
@@ -1202,7 +1202,7 @@ function calcOut() {
       '<button class="btn primary big" data-act="paid" data-arg="' + esc(cur.card) + '">' + gp('paid') + '이 카드로 결제했어요</button></section>' : '';
   const perf = pp && (!cur || pp.card !== cur.card) ? pig('<b>' + esc(pp.card) + '</b>' + ro(pp.card).slice(pp.card.length) + ' 내면 ' + (pp.extra ? fmt(pp.extra) + '원 덜 아끼지만, ' : '') + '이번 달 실적이 채워져요.<br><button class="btn" data-act="cpick" data-arg="' + esc(pp.card) + '">이 카드로 보기</button>') : pp ? pig('이 결제로 <b>' + esc(pp.card) + '</b> 이번 달 실적도 채워져요.') : '';
   const talk = !cur ? pig(SNAME[c.s] + '에서 할인되는 내 카드가 없어요. 실적을 채울 카드를 아래에서 골라 보세요.') : cur.amt ? '<div class="bubble me">왜요?</div>' + pig(whyText(cur, opts, c.s) + (cur.check ? '<br>지난달 실적을 채웠는지만 확인해 주세요. <button class="link" data-act="cardinfo" data-arg="' + esc(cur.card) + '">확인하기</button>' : '')) : '';
-  return box + '<div class="chat">' + talk + perf + '</div>' + (cur ? '<section class="panel pad" aria-label="계산 내역">' + (cur.amt ? kindRow(cur) : '') + receipt({ ...o, best: cur.amt ? cur : null, final: cur.final }) + '</section>' : '') +
+  return box + '<div class="chat">' + talk + perf + '</div>' + (cur ? '<section class="panel pad" aria-label="계산 내역">' + (cur.amt ? kindRow(cur) : '') + receipt({ ...o, best: cur.amt ? cur : null, final: cur.final }, true) + '</section>' : '') +
     '<section class="sec"><h2 class="h2">내 카드 전체 비교</h2><div class="panel list opts">' + opts.map((x) => '<button class="opt" data-act="cpick" data-arg="' + esc(x.card) + '" aria-pressed="' + (!!cur && x.card === cur.card) + '">' + mcard(x.card, 'xs') + '<span class="grow"><span class="nm">' + esc(x.card) + (CARD[x.card].edited ? '' : ' ' + EX) + '</span><span class="via-line">' + (x.amt ? ruleVal(x.rule) + ' ' + KIND[x.rule.type] + (x.check ? ' · 실적 확인 필요' : '') + (x.capped ? ' · 남은 한도만큼' : '') : x.why) + '</span></span><b class="mono ' + (x.amt ? 'save-t' : 'cap') + '">' + (x.amt ? '−' + fmt(x.amt) : '0') + '</b></button>').join('') + '</div><span class="cap">한 번 결제에 카드 한 장을 쓰는 것으로 계산해요. ‘예시’ 카드는 내 카드에서 실제 혜택으로 고칠 수 있어요.</span></section>' +
     '<button class="btn wide" data-act="saveprice">' + ic('heart', 'sm') + (p ? esc(SNAME[c.s]) + ' 가격 저장' : '관심상품에 저장') + '</button>';
 }
@@ -1236,7 +1236,7 @@ const saidFold = (c) => !!(c.said && c.base && !c.shot && !c.edit);
 const shotFold = (c) => !!(c.shot && c.shot.res && c.shot.res.store && !c.edit);
 function viewCalc() {
   const c = S.c, p = c.pid && prod(c.pid), more = c.more || c.coupon || c.ship || (!p && c.name);
-  const ask = p ? esc(p.name) + ', 얼마예요?' : c.link ? SNAME[c.s] + ' 링크를 저장했어요. 화면에 보이는 가격을 알려 주세요' : '어디서 얼마에 사요?';
+  const sh = c.shot, ask = sh ? (sh.busy ? '사진을 읽고 있어요' : sh.err ? '다시 한번 넣어 볼까요?' : sh.res.sure ? '캡처를 다 읽었어요!' : '금액이 맞는지 봐 주세요') : p ? esc(p.name) + ', 얼마예요?' : c.link ? SNAME[c.s] + ' 링크를 저장했어요. 화면에 보이는 가격을 알려 주세요' : '어디서 얼마에 사요?';
   if (saidFold(c)) return main('<header class="band t-y" data-tone="y">' + brandRow() + '<div class="asked"><button class="btn" data-act="shotedit">고치기</button><h1 class="bubble me">' + SNAME[c.s] + (c.name ? ' ' + esc(c.name) : '') + ' <span style="white-space:nowrap">' + fmt(c.base) + '원</span></h1></div></header><div id="calc-out" class="calc-out">' + calcOut() + '</div>') + tabbar('calc');
   return main('<header class="band t-y" data-tone="y">' + brandRow() + pig('<h1>' + ask + '</h1>' + (p ? '<button class="link" data-act="newcalc">새로 시작</button>' : '')) + shotPanel() +
     (shotFold(c) ? '' : '<div class="stores" role="group" aria-label="쇼핑몰">' + Object.keys(SSHORT).map((k) => '<button data-act="cstore" data-arg="' + k + '" aria-pressed="' + (c.s === k) + '">' + SSHORT[k] + '</button>').join('') + '</div>' +
@@ -1269,7 +1269,7 @@ function viewProduct() {
       '<span class="mono bigp" style="display:block">' + fmt(b.final) + '<span>원</span></span>' + SNAME[b.s] + (b.best ? ' · ' + esc(b.best.card) : '') + (p.own ? ' · ' + dayText(b.at) + ' 가격' : ''), thumb(p, 'lg')) +
     (S.fromStore ? (() => { const lo = r.find((o) => o.s === S.fromStore); return pig('붙여넣은 <b>' + STORES[S.fromStore] + '</b> 링크 · ' + (!lo ? '이 상품의 ' + STORES[S.fromStore] + ' 가격은 없어요.' : lo.s === b.s ? '여기가 내 카드로 가장 싸요.' : '내 카드로 ' + fmt(lo.final) + '원인데, <b>' + SNAME[b.s] + '에서 ' + fmt(lo.final - b.final) + '원 더 싸요.</b>')); })() : '') +
     '<section class="sec" aria-label="가장 싼 조합"><div class="cta2"><button class="btn" data-act="goal" data-arg="' + p.id + '">' + ic('target', 'sm') + (tgt ? '목표가 ' + fmt(tgt) : '목표가 정하기') + '</button><a class="btn primary" href="' + esc(buyUrl(b, p)) + '" target="_blank" rel="noopener">' + SNAME[b.s] + '에서 보기 ↗</a></div>' +
-      '<div class="panel pad">' + (b.best ? kindRow(b.best) : '') + receipt(b) + (saveAmt > 0 ? '<div class="cap" style="text-align:right;margin-top:.25rem">그냥 살 때보다 <b>' + fmt(saveAmt) + '원</b> 이득</div>' : '') + '</div>' +
+      '<div class="panel pad">' + (b.best ? kindRow(b.best) : '') + receipt(b, true) + (saveAmt > 0 ? '<div class="cap" style="text-align:right;margin-top:.25rem">그냥 살 때보다 <b>' + fmt(saveAmt) + '원</b> 이득</div>' : '') + '</div>' +
       '<button class="btn wide" data-act="tocalc" data-arg="' + b.s + '">' + ic('calc', 'sm') + '이 가격으로 카드 비교 · 결제 기록</button>' +
       (pp && !pp.same ? '<div class="banner"><b>' + esc(pp.card) + '</b>' + ro(pp.card).slice(pp.card.length) + ' 내면 ' + (pp.extra ? fmt(pp.extra) + '원 덜 아끼지만, ' : '') + '이번 달 실적이 채워져요.</div>' : '') +
       '<span class="cap">' + (p.own ? '내가 넣은 가격' : '예시 데이터') + ' · ' + p.offers.length + '곳 비교' + (p.own || b.url ? '' : ' · 예시 상품이라 ' + SNAME[b.s] + ' 검색 결과로 이동해요.') + '</span></section>' +
