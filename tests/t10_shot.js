@@ -19,7 +19,7 @@ const say = (p) => p.evaluate(() => document.querySelector('#app').innerText);
     await p.click('[data-act=cstore][data-arg="11st"]'); await p.fill('#cbase', '12345'); let r = await st(p); t('고친 값', r.s === '11st' && r.base === 12345);
     const picks = await p.$$eval('[data-act=shotpick]', (e) => e.map((x) => +x.dataset.arg)); t('다른 금액 후보', picks.length > 1, picks.join()); await p.click('[data-act=shotpick] >> nth=0'); r = await st(p); t('후보 고르기', r.base - r.coupon + r.ship === picks[0]);
     // 캡처 → 기록
-    await p.setInputFiles('#shotfile', file('coupang.jpg')); await done(p); await p.click('[data-act=paid]'); t('캡처에서 결제 기록', await p.evaluate(() => { const r = window.__app.S.records; return r.length === 1 && r[0].s === 'coupang' && r[0].card === '삼성카드'; }));
+    await p.evaluate(() => { const A = window.__app.S; A.ben = cleanBenefits({ '삼성카드': { r: [{ store: 'coupang', type: 'bill', rate: 5 }] } }); buildCards(A.ben); setMine(['삼성카드']); }); await p.setInputFiles('#shotfile', file('coupang.jpg')); await done(p); await p.click('[data-act=paid]'); t('캡처에서 결제 기록', await p.evaluate(() => { const r = window.__app.S.records; return r.length === 1 && r[0].s === 'coupang' && r[0].card === '삼성카드'; }));
     await p.click('[data-act=undo]'); r = await st(p); t('기록 되돌리면 캡처 결과도 돌아옴', r.screen === 'calc' && r.r && r.r.total === 57780);
     // 이름 없이 저장 → 이름 칸을 열어 줌
     await p.click('[data-act=saveprice]'); t('이름 없이 저장하면 이름 칸이 열림', await p.evaluate(() => document.activeElement.id === 'cname'));

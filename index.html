@@ -381,6 +381,7 @@ input[type=range]{width:100%;accent-color:var(--pt);height:2.75rem;margin:0}
 /* 픽이가 알려 주는 것 */
 .tasks{display:flex;flex-direction:column;gap:.5rem}
 .task{display:flex;align-items:center;gap:.75rem;width:100%;min-height:4rem;padding:.5rem .875rem .5rem .625rem;border:0;border-radius:1.5rem;background:var(--surface);text-align:left;color:var(--text);box-shadow:0 .1875rem 0 var(--drop)}
+.task.lit{background:var(--pt-bg);box-shadow:none}
 .task b{display:block;font-family:var(--fun);font-size:1rem;font-weight:700;line-height:1.35}
 /* 글자가 아주 크면 금액을 다음 줄 오른쪽으로 내려요(겹치거나 삐져나오지 않게) */
 .opts .opt,.check{flex-wrap:wrap}
@@ -483,25 +484,31 @@ const SNAME = { ...STORES, etc: '그 밖의 곳', all: '모든 곳' };
 const SSHORT = { coupang: '쿠팡', naver: '네이버', '11st': '11번가', gmarket: 'G마켓', auction: '옥션', ssg: 'SSG', lotteon: '롯데ON', etc: '그 밖' };
 const KIND = { instant: '즉시할인', bill: '청구할인', point: '적립' };
 const R = (store, type, rate, o = {}) => ({ store, type, rate, amt: o.amt || 0, cap: o.cap || 0, min: o.min || 0 });
-// 카드사 11곳 + 간편결제 6종. req=전월 실적, mcap=월 할인 한도. 혜택은 모두 예시이고, 사용자가 자기 카드에 맞게 고칠 수 있어요.
+// 카드사 11곳 + 간편결제 6종. req=전월 실적, mcap=월 할인 한도. 실제 카드의 혜택은 넣지 않아요(틀린 할인율을 믿고 결제하지 않게). 사용자가 직접 알려 줘요
 const CARDS = [
-  { n: '삼성카드', k: 'card', req: 300000, mcap: 30000, c: ['#1D4BB0', '#2F6BE4'], r: [R('coupang', 'bill', 5, { cap: 20000 }), R('ssg', 'bill', 5, { cap: 20000 }), R('gmarket', 'bill', 2)] },
-  { n: '신한카드', k: 'card', req: 300000, mcap: 20000, c: ['#10548F', '#1A73C4'], r: [R('11st', 'instant', 0, { amt: 10000, min: 100000 }), R('coupang', 'bill', 3, { cap: 10000 })] },
-  { n: '현대카드', k: 'card', req: 500000, mcap: 30000, c: ['#2F3848', '#4A5568'], r: [R('gmarket', 'bill', 3), R('auction', 'bill', 3), R('ssg', 'bill', 3)] },
-  { n: 'KB국민카드', k: 'card', req: 300000, mcap: 20000, c: ['#E9A313', '#FFC53D'], r: [R('11st', 'instant', 0, { amt: 8000, min: 100000 }), R('coupang', 'bill', 3), R('lotteon', 'instant', 5, { cap: 15000 })] },
-  { n: '롯데카드', k: 'card', req: 400000, mcap: 30000, c: ['#A0262B', '#D0383D'], r: [R('lotteon', 'instant', 7, { cap: 20000 }), R('11st', 'bill', 2)] },
-  { n: '하나카드', k: 'card', req: 300000, mcap: 20000, c: ['#075E59', '#0B7F77'], r: [R('11st', 'instant', 7, { cap: 15000, min: 50000 }), R('gmarket', 'bill', 3)] },
-  { n: '우리카드', k: 'card', req: 300000, mcap: 20000, c: ['#264C8E', '#3566B8'], r: [R('coupang', 'bill', 3, { cap: 15000 }), R('ssg', 'instant', 4, { cap: 10000 })] },
-  { n: 'BC카드', k: 'card', req: 200000, mcap: 15000, c: ['#94351D', '#C24A2C'], r: [R('11st', 'instant', 5, { cap: 10000 }), R('auction', 'instant', 3)] },
-  { n: 'NH농협카드', k: 'card', req: 300000, mcap: 15000, c: ['#1F6129', '#2C8139'], r: [R('lotteon', 'instant', 3), R('11st', 'bill', 3, { cap: 10000 })] },
-  { n: 'IBK기업은행카드', k: 'card', req: 300000, mcap: 10000, c: ['#2D4390', '#3F5BC0'], r: [R('gmarket', 'instant', 2), R('coupang', 'bill', 2)] },
-  { n: '카카오뱅크카드', k: 'card', req: 0, mcap: 10000, c: ['#F4CE0C', '#FFE35A'], r: [R('coupang', 'point', 1), R('naver', 'point', 1)] },
-  { n: '네이버페이', k: 'pay', req: 0, mcap: 0, c: ['#0C633A', '#12804A'], r: [R('naver', 'point', 5, { cap: 20000 })] },
-  { n: '카카오페이', k: 'pay', req: 0, mcap: 0, c: ['#F2C100', '#FFD84A'], r: [R('11st', 'instant', 0, { amt: 3000, min: 30000 }), R('gmarket', 'instant', 2, { cap: 5000 })] },
-  { n: '토스페이', k: 'pay', req: 0, mcap: 0, c: ['#1E4BB5', '#2B66E8'], r: [R('11st', 'instant', 3, { cap: 10000 }), R('lotteon', 'instant', 2)] },
-  { n: '스마일페이', k: 'pay', req: 0, mcap: 0, c: ['#5C36A6', '#7C4DD6'], r: [R('gmarket', 'point', 2), R('auction', 'point', 2)] },
-  { n: 'SSG페이', k: 'pay', req: 0, mcap: 0, c: ['#9C254C', '#CC3567'], r: [R('ssg', 'point', 5, { cap: 20000 })] },
-  { n: '페이코', k: 'pay', req: 0, mcap: 0, c: ['#9C3030', '#CB4040'], r: [R('11st', 'point', 1), R('lotteon', 'instant', 2, { cap: 5000 })] },
+  { n: '삼성카드', k: 'card', req: 0, mcap: 0, c: ['#1D4BB0', '#2F6BE4'], r: [] },
+  { n: '신한카드', k: 'card', req: 0, mcap: 0, c: ['#10548F', '#1A73C4'], r: [] },
+  { n: '현대카드', k: 'card', req: 0, mcap: 0, c: ['#2F3848', '#4A5568'], r: [] },
+  { n: 'KB국민카드', k: 'card', req: 0, mcap: 0, c: ['#E9A313', '#FFC53D'], r: [] },
+  { n: '롯데카드', k: 'card', req: 0, mcap: 0, c: ['#A0262B', '#D0383D'], r: [] },
+  { n: '하나카드', k: 'card', req: 0, mcap: 0, c: ['#075E59', '#0B7F77'], r: [] },
+  { n: '우리카드', k: 'card', req: 0, mcap: 0, c: ['#264C8E', '#3566B8'], r: [] },
+  { n: 'BC카드', k: 'card', req: 0, mcap: 0, c: ['#94351D', '#C24A2C'], r: [] },
+  { n: 'NH농협카드', k: 'card', req: 0, mcap: 0, c: ['#1F6129', '#2C8139'], r: [] },
+  { n: 'IBK기업은행카드', k: 'card', req: 0, mcap: 0, c: ['#2D4390', '#3F5BC0'], r: [] },
+  { n: '카카오뱅크카드', k: 'card', req: 0, mcap: 0, c: ['#F4CE0C', '#FFE35A'], r: [] },
+  { n: '네이버페이', k: 'pay', req: 0, mcap: 0, c: ['#0C633A', '#12804A'], r: [] },
+  { n: '카카오페이', k: 'pay', req: 0, mcap: 0, c: ['#F2C100', '#FFD84A'], r: [] },
+  { n: '토스페이', k: 'pay', req: 0, mcap: 0, c: ['#1E4BB5', '#2B66E8'], r: [] },
+  { n: '스마일페이', k: 'pay', req: 0, mcap: 0, c: ['#5C36A6', '#7C4DD6'], r: [] },
+  { n: 'SSG페이', k: 'pay', req: 0, mcap: 0, c: ['#9C254C', '#CC3567'], r: [] },
+  { n: '페이코', k: 'pay', req: 0, mcap: 0, c: ['#9C3030', '#CB4040'], r: [] },
+];
+// 처음 열었을 때 써 보기용으로만 쓰는 지어낸 카드. 진짜 카드를 하나라도 고르면 저절로 빠져요
+const DEMO = [
+  { n: '예시 생활 카드', k: 'card', demo: true, req: 300000, mcap: 30000, c: ['#1D4BB0', '#2F6BE4'], r: [R('coupang', 'bill', 5, { cap: 20000 }), R('ssg', 'bill', 5, { cap: 20000 }), R('gmarket', 'bill', 2)] },
+  { n: '예시 쇼핑 카드', k: 'card', demo: true, req: 300000, mcap: 20000, c: ['#5C36A6', '#7C4DD6'], r: [R('11st', 'instant', 0, { amt: 10000, min: 100000 }), R('coupang', 'bill', 3, { cap: 10000 })] },
+  { n: '예시 페이', k: 'pay', demo: true, req: 0, mcap: 0, c: ['#0C633A', '#12804A'], r: [R('naver', 'point', 5, { cap: 20000 })] },
 ];
 // 직접 만드는 카드의 색(저장할 때는 번호만 저장해요)
 const COLORS = [['네이비', '#2C4478', '#40609F'], ['블루', '#1D4BB0', '#2F6BE4'], ['그린', '#0C633A', '#15805A'], ['와인', '#8E2340', '#B5304F'], ['브라운', '#6B4A1C', '#8F6526'], ['차콜', '#323C4B', '#4F5B6E'], ['퍼플', '#5C36A6', '#7C4DD6'], ['로즈', '#A02A56', '#CC3567'], ['옐로', '#E9A313', '#FFC53D'], ['민트', '#5CC9A7', '#96E6CB'], ['핑크', '#F08BAD', '#FFBBD0']];
@@ -524,7 +531,7 @@ const SAMPLES = [
   { id: '6', name: '캠핑 의자 2개 세트', cat: '캠핑', icon: 'chair', keys: ['캠핑', '의자', 'camping', 'chair'], target: 0, seed: 67,
     offers: [O('naver', 64800, 0, 3000), O('coupang', 66900), O('11st', 63900, 0, 3000), O('gmarket', 65500, 0, 2500)] },
 ];
-const DEFAULT_MINE = ['삼성카드', '신한카드', '네이버페이'];
+const DEFAULT_MINE = DEMO.map((c) => c.n);
 
 // ───────── 작은 도구 ─────────
 const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
@@ -802,9 +809,9 @@ function cleanRule(x) {
 }
 // 내가 고친 혜택과 직접 만든 카드 { 카드이름: { custom, color, req, mcap, r } }
 function cleanBenefits(v) {
-  const o = {}, base = new Set(CARDS.map((c) => c.n));
+  const o = {}, base = new Set(CARDS.map((c) => c.n)), demo = new Set(DEMO.map((c) => c.n));
   if (isObj(v)) for (const key of Object.keys(v).slice(0, 60)) {
-    const n = text(key, 20), x = v[key]; if (!n || !isObj(x)) continue;
+    const n = text(key, 20), x = v[key]; if (!n || !isObj(x) || demo.has(n)) continue;
     o[n] = { custom: !base.has(n), color: Number.isInteger(x.color) && COLORS[x.color] ? x.color : 0, req: money(x.req), mcap: money(x.mcap), r: (Array.isArray(x.r) ? x.r : []).map(cleanRule).filter(Boolean).slice(0, 12) };
   }
   return o;
@@ -812,10 +819,14 @@ function cleanBenefits(v) {
 const CARD = Object.create(null);
 function buildCards(ben) {
   for (const n of Object.keys(CARD)) delete CARD[n];
+  for (const c of DEMO) CARD[c.n] = { ...c };
   for (const c of CARDS) { const b = ben[c.n]; CARD[c.n] = b ? { ...c, req: b.req, mcap: b.mcap, r: b.r, edited: true } : { ...c }; }
   for (const n of Object.keys(ben)) if (ben[n].custom) { const b = ben[n], c = COLORS[b.color]; CARD[n] = { n, k: 'card', c: [c[1], c[2]], req: b.req, mcap: b.mcap, r: b.r, edited: true, custom: true, color: b.color }; }
 }
-const cleanMine = (v) => (Array.isArray(v) ? Array.from(new Set(v.filter((x) => typeof x === 'string' && CARD[x]))) : null);
+const real = (m) => (m.some((n) => !CARD[n].demo) ? m.filter((n) => !CARD[n].demo) : m);
+const cleanMine = (v) => (Array.isArray(v) ? real(Array.from(new Set(v.filter((x) => typeof x === 'string' && CARD[x])))) : null);
+// 골랐지만 아직 혜택을 알려 주지 않은 카드
+const unknown = () => S.mine.filter((n) => !CARD[n].demo && !CARD[n].edited);
 const adj = (v) => (Number.isFinite(+v) ? Math.max(-100000000, Math.min(100000000, Math.round(+v))) : 0);
 function cleanUsage(v) {
   const o = {};
@@ -875,7 +886,7 @@ const save = {
   mine: () => { S.first = false; write(K.mine, S.mine); }, usage: () => { write(K.usage, S.usage); remind(); }, records: () => { write(K.records, S.records); remind(); },
   own: () => write(K.own, S.own), alerts: () => write(K.alerts, { targets: S.targets, hidden: S.hidden }), ben: () => write(K.benefits, S.ben),
 };
-const setMine = (m) => { S.mine = m; save.mine(); };
+const setMine = (m) => { S.mine = real(m.filter((n) => CARD[n])); save.mine(); };
 
 // ───────── 상품 ─────────
 const visible = () => [...S.own, ...(S.settings.sample === false ? [] : SAMPLES.filter((p) => !S.hidden.includes(p.id)))];
@@ -905,7 +916,8 @@ function cardOptions(o, mine, t = ALL_ON) {
     const u = usageOf(name), req = cond ? c.req : 0, capLeft = cond && c.mcap ? Math.max(0, c.mcap - u.got) : Infinity;
     const rules = c.r.filter((r) => (r.store === o.s || r.store === 'all') && (r.type === 'point' ? t.point : t.card));
     const x = { card: name, amt: 0, rule: null, req, check: !!req && u.last === 'unknown', capLeft, capped: false, why: '' };
-    if (!rules.length) x.why = '이 쇼핑몰 혜택 없음';
+    if (!c.r.length && !c.edited) { x.why = '혜택을 아직 몰라요'; x.ask = true; }
+    else if (!rules.length) x.why = '이 쇼핑몰 혜택 없음';
     else if (req && u.last === 'no') { x.why = '지난달 실적을 못 채워 제외'; x.cut = true; }
     else if (capLeft === 0) { x.why = '이번 달 할인 한도를 다 써서 제외'; x.cut = true; }
     else {
@@ -991,16 +1003,12 @@ function prodStats(p) {
   const r = ranking(p, S.mine), b = r[0], log = priceLog(p, b.final), h = log.v;
   return { p, r, b, h, log, delta: h.length > 1 ? b.final - h[h.length - 2] : 0, low: Math.min(...h), high: Math.max(...h), hit: !!S.targets[p.id] && b.final <= S.targets[p.id] };
 }
-// 안 가진 카드 중, 이 상품들을 살 때 더 아끼게 해 주는 카드(예시 혜택 기준)
-function recommend(ps) {
-  const total = (mine) => ps.reduce((sum, p) => sum + ranking(p, mine)[0].final, 0), now = total(S.mine);
-  return CARDS.filter((c) => !S.mine.includes(c.n)).map((c) => ({ c: CARD[c.n], gain: now - total([...S.mine, c.n]) })).filter((x) => x.gain > 0).sort((a, b) => b.gain - a.gain);
-}
 const monthSum = (ym) => S.records.filter((r) => r.d.startsWith(ym)).reduce((a, r) => ({ n: a.n + 1, pay: a.pay + r.pay, got: a.got + r.got }), { n: 0, pay: 0, got: 0 });
 // 지금 챙길 것: 저장된 값으로 실제로 계산한 것만 보여줘요
 function tasks() {
   const out = [], perf = S.settings.perf !== false;
-  if (S.first) out.push({ i: 'nocard', t: '가진 카드를 먼저 골라 주세요', b: '지금은 예시 카드 3장으로 계산해요.', a: 'go', g: 'pick' });
+  if (S.first) out.push({ i: 'nocard', t: '가진 카드를 먼저 골라 주세요', b: '지금은 지어낸 예시 카드로 보여주고 있어요.', a: 'go', g: 'pick' });
+  const ask = S.first ? [] : unknown(); if (ask.length) out.push({ i: 'bettercard', t: ask[0] + ' 혜택을 알려 주세요', b: (ask.length > 1 ? '외 ' + (ask.length - 1) + '장 · ' : '') + '알려 주면 계산에 들어가요.', a: 'quick', g: ask[0] });
   for (const p of visible()) { const st = prodStats(p); if (st.hit) out.push({ i: 'goalhit', t: josa(cut(p.name), '이', '가') + ' 목표가에 왔어요', b: fmt(st.b.final) + '원 · ' + SNAME[st.b.s] + (p.own ? '' : ' · 예시'), a: 'product', g: p.id }); }
   if (perf && !S.first) {
     const un = S.mine.filter((n) => CARD[n].req && usageOf(n).last === 'unknown');
@@ -1114,6 +1122,7 @@ const plate = (n) => plateOf(n, CARD[n].c, CARD[n].k === 'pay');
 const mcard = (n, cls = '') => '<span class="mcard ' + (CARD[n] && CARD[n].k === 'pay' ? '' : 'chip3 ') + cls + '" style="' + (CARD[n] ? cv(n) : '') + '" aria-hidden="true"></span>';
 const dot = (n) => (CARD[n] ? '<span class="dot" style="background:' + CARD[n].c[1] + '"></span>' : '');
 const EX = '<span class="tag">예시</span>';
+const cardTag = (c) => (c.demo ? EX : c.edited ? '<span class="tag save">내 혜택</span>' : '<span class="tag up">혜택 필요</span>');
 // 상품 목록에서는 '예시'를 사진 모서리에 붙여요(이름 옆에 두면 혼자 다음 줄로 떨어져요)
 const exThumb = (p, cls) => p.own ? thumb(p, cls) : '<span class="tw"><span class="ex">예시</span>' + thumb(p, cls) + '</span>';
 function tabbar(cur) {
@@ -1195,7 +1204,7 @@ function whyText(cur, opts, s) {
   const r = cur.rule, b = (x) => '<b>' + x + '</b>', T = [(r.store === 'all' ? '어디서나 ' : SNAME[s] + '에서 ') + b(ruleVal(r)) + (r.amt ? '을' : '를') + (r.type === 'point' ? ' 포인트로 쌓아 줘요.' : ' 깎아 줘요.')];
   const two = opts.find((x) => x.card !== cur.card), d = two ? cur.amt - two.amt : 0, out = opts.find((x) => x.cut);
   if (cur.capped) T.push('남은 할인 한도가 ' + fmt(cur.capLeft) + '원이라 그만큼만 받아요.');
-  if (two && d > 0) T.push(two.amt ? esc(two.card) + '보다 ' + b(fmt(d) + '원') + ' 더 싸요.' : out ? esc(josa(out.card, '은', '는')) + ' ' + out.why.replace('제외', '뺐어요') + '.' : '다른 카드는 여기서 할인이 없어요.');
+  if (two && d > 0) T.push(two.amt ? esc(two.card) + '보다 ' + b(fmt(d) + '원') + ' 더 싸요.' : out ? esc(josa(out.card, '은', '는')) + ' ' + out.why.replace('제외', '뺐어요') + '.' : opts.some((x) => x.ask) ? '혜택을 모르는 카드는 빼고 골랐어요.' : '다른 카드는 여기서 할인이 없어요.');
   else if (two && d < 0) T.push(esc(ro(two.card)) + ' 내면 ' + b(fmt(-d) + '원') + ' 더 싸요.');
   else if (two) T.push(esc(josa(two.card, '과', '와')) + ' 할인은 똑같아요.');
   if (Number.isFinite(cur.capLeft) && !cur.capped) T.push(cur.capLeft - cur.amt > 0 ? '이번 달 할인은 ' + fmt(cur.capLeft - cur.amt) + '원 남아요.' : '이 결제로 이번 달 할인 한도를 다 써요.');
@@ -1206,14 +1215,16 @@ const kindRow = (x) => '<div class="kind">' + gp(CARD[x.card].k === 'pay' ? 'pay
 function calcOut() {
   const c = S.c, p = c.pid && prod(c.pid);
   if (!S.mine.length) return '<div class="empty panel">' + pic('nocard') + '<b>내 카드가 없어요</b><span>가진 카드를 고르면 어떤 카드가 이득인지 계산해요.</span><button class="btn primary" data-act="go" data-arg="pick">카드 고르기</button></div>';
+  const need = unknown(); if (need.length === S.mine.length) return '<div class="empty panel">' + pic('bettercard') + '<b>내 카드 혜택을 알려 주세요</b><span>어디서 몇 % 할인되는지 알려 주면 바로 계산해 드려요.</span><button class="btn primary" data-act="quick" data-arg="' + esc(need[0]) + '">혜택 알려 주기</button></div>';
   if (!c.base) return '<div class="hint panel pad">' + pic('calc', 'hint-pic') + '<b>이렇게 써요</b><ol><li>결제창 캡처를 넣거나, 쇼핑몰을 고르고 가격을 직접 넣어요.</li><li>픽이가 고른 카드와 이유를 확인해요.</li><li>그 카드로 결제했으면 기록을 남겨요. 실적과 남은 할인 한도가 저절로 바뀌어요.</li></ol>' + (PC ? tip('shotpaste', 'PC에서는 캡처한 뒤 <b>Ctrl+V</b>로 붙여 넣어도 돼요.') : canShare() ? tip('shotshare', '캡처한 뒤 <b>공유 → 최저픽</b>을 눌러도 돼요.') : '') + '</div>';
   const o = { s: c.s, base: c.base, coupon: c.coupon, ship: c.ship }, opts = cardOptions(o, S.mine), top = opts[0], cur = opts.find((x) => x.card === c.pick) || (top.amt ? top : null), pp = perfPick(opts), best = cur && cur.card === top.card && cur.amt, tail = cur ? ro(cur.card).slice(cur.card.length) : '';
   const box = cur ? '<section class="result t-cream" aria-label="계산 결과"><span class="eyebrow">' + (best ? '가장 이득인 카드' : '고른 카드') + '</span>' + pic('compare', 'scale') + '<h2 class="win"><span class="pickname">' + esc(cur.card) + '</span>' + tail + (best ? ' 내세요!' : ' 내면') + '</h2><div class="mono bigp">' + fmt(cur.final) + '<span>원</span></div><div class="gold">' + (cur.amt ? fmt(cur.amt) + (cur.rule.type === 'point' ? '원 쌓여요' : '원 아껴요') : esc(cur.why || '할인 없음')) + '</div>' + (cur.later ? '<div class="cap">결제창에는 ' + fmt(cur.payNow) + '원이 나와요</div>' : '') +
       '<button class="btn primary big" data-act="paid" data-arg="' + esc(cur.card) + '">' + gp('paid') + '이 카드로 결제했어요</button></section>' : '';
   const perf = pp && (!cur || pp.card !== cur.card) ? pig('<b>' + esc(pp.card) + '</b>' + ro(pp.card).slice(pp.card.length) + ' 내면 ' + (pp.extra ? fmt(pp.extra) + '원 덜 아끼지만, ' : '') + '이번 달 실적이 채워져요.<br><button class="btn" data-act="cpick" data-arg="' + esc(pp.card) + '">이 카드로 보기</button>') : pp ? tip('perfdone', '이 결제로 <b>' + esc(pp.card) + '</b> 이번 달 실적도 채워져요.') : '';
+  const more = need.length ? tip('bettercard', '<b>' + esc(need[0]) + '</b>' + (need.length > 1 ? ' 외 ' + (need.length - 1) + '장은' : josa(need[0], '은', '는').slice(need[0].length)) + ' 혜택을 몰라서 뺐어요. <button class="link" data-act="quick" data-arg="' + esc(need[0]) + '">알려 주기</button>') : S.first ? tip('nocard', '지어낸 예시 카드로 계산했어요. <button class="link" data-act="go" data-arg="pick">내 카드 고르기</button>') : '';
   const talk = !cur ? '<div class="empty" style="padding:0">' + pic('nodisc') + '</div>' + pig(SNAME[c.s] + '에서 할인되는 내 카드가 없어요. 실적을 채울 카드를 아래에서 골라 보세요.') : cur.amt ? '<div class="bubble me">왜요?</div>' + pig(whyText(cur, opts, c.s) + (cur.check ? '<br>지난달 실적을 채웠는지만 확인해 주세요. <button class="link" data-act="cardinfo" data-arg="' + esc(cur.card) + '">확인하기</button>' : '')) : '';
-  return box + '<div class="chat">' + talk + perf + '</div>' + (cur ? '<section class="panel pad" aria-label="계산 내역"><h2 class="h2 pich">' + gp('detail') + '계산 내역</h2>' + (cur.amt ? kindRow(cur) : '') + receipt({ ...o, best: cur.amt ? cur : null, final: cur.final }, true) + '</section>' : '') +
-    '<section class="sec"><h2 class="h2">내 카드 전체 비교</h2><div class="panel list opts">' + opts.map((x) => '<button class="opt" data-act="cpick" data-arg="' + esc(x.card) + '" aria-pressed="' + (!!cur && x.card === cur.card) + '">' + mcard(x.card, 'xs') + '<span class="grow"><span class="nm">' + esc(x.card) + (CARD[x.card].edited ? '' : ' ' + EX) + '</span><span class="via-line">' + (x.amt ? ruleVal(x.rule) + ' ' + KIND[x.rule.type] + (x.check ? ' · 실적 확인 필요' : '') + (x.capped ? ' · 남은 한도만큼' : '') : x.why) + '</span></span><b class="mono ' + (x.amt ? 'save-t' : 'cap') + '">' + (x.amt ? '−' + fmt(x.amt) : '0') + '</b></button>').join('') + '</div><span class="cap">한 번 결제에 카드 한 장을 쓰는 것으로 계산해요. ‘예시’ 카드는 내 카드에서 실제 혜택으로 고칠 수 있어요.</span></section>' +
+  return box + '<div class="chat">' + talk + perf + more + '</div>' + (cur ? '<section class="panel pad" aria-label="계산 내역"><h2 class="h2 pich">' + gp('detail') + '계산 내역</h2>' + (cur.amt ? kindRow(cur) : '') + receipt({ ...o, best: cur.amt ? cur : null, final: cur.final }, true) + '</section>' : '') +
+    '<section class="sec"><h2 class="h2">내 카드 전체 비교</h2><div class="panel list opts">' + opts.map((x) => '<button class="opt" data-act="cpick" data-arg="' + esc(x.card) + '" aria-pressed="' + (!!cur && x.card === cur.card) + '">' + mcard(x.card, 'xs') + '<span class="grow"><span class="nm">' + esc(x.card) + (CARD[x.card].edited ? '' : ' ' + cardTag(CARD[x.card])) + '</span><span class="via-line">' + (x.amt ? ruleVal(x.rule) + ' ' + KIND[x.rule.type] + (x.check ? ' · 실적 확인 필요' : '') + (x.capped ? ' · 남은 한도만큼' : '') : x.why) + '</span></span><b class="mono ' + (x.amt ? 'save-t' : 'cap') + '">' + (x.amt ? '−' + fmt(x.amt) : '0') + '</b></button>').join('') + '</div><span class="cap">한 번 결제에 카드 한 장을 쓰는 것으로 계산해요.</span></section>' +
     '<button class="btn wide" data-act="saveprice">' + ic('heart', 'sm') + (p ? esc(SNAME[c.s]) + ' 가격 저장' : '관심상품에 저장') + '</button>';
 }
 const PC = (() => { try { return window.matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } })();
@@ -1274,7 +1285,6 @@ function viewProduct() {
   const p = prod(S.pid); if (!p) return viewResults();
   const r = ranking(p, S.mine, S.t), b = r[0], st = prodStats(p), saveAmt = b.base + b.ship - b.final, tgt = S.targets[p.id], inList = p.own || !S.hidden.includes(p.id), pp = perfPick(cardOptions(b, S.mine, S.t));
   const chip = (k, l) => '<button class="chip" data-act="toggle" data-arg="' + k + '" aria-pressed="' + S.t[k] + '">' + gp({ coupon: 'coupon', card: 'cardon', point: 'pointon' }[k], 'xs' + (S.t[k] ? '' : ' off')) + l + '</button>';
-  const rec = p.own ? null : recommend([p])[0];
   return main(band('sky', topbar(p.own ? '' : '<button class="icon-btn heart" aria-label="관심상품" aria-pressed="' + inList + '" data-act="heart" data-arg="' + p.id + '">' + ic('heart') + '</button>'), esc(p.name),
       '<span class="mono bigp" style="display:block">' + fmt(b.final) + '<span>원</span></span>' + SNAME[b.s] + (b.best ? ' · ' + esc(b.best.card) : '') + (p.own ? ' · ' + dayText(b.at) + ' 가격' : ''), thumb(p, 'lg')) +
     (S.fromStore ? (() => { const lo = r.find((o) => o.s === S.fromStore); return pig('붙여넣은 <b>' + STORES[S.fromStore] + '</b> 링크 · ' + (!lo ? '이 상품의 ' + STORES[S.fromStore] + ' 가격은 없어요.' : lo.s === b.s ? '여기가 내 카드로 가장 싸요.' : '내 카드로 ' + fmt(lo.final) + '원인데, <b>' + SNAME[b.s] + '에서 ' + fmt(lo.final - b.final) + '원 더 싸요.</b>')); })() : '') +
@@ -1288,7 +1298,6 @@ function viewProduct() {
         (S.open === o.s ? '<div class="rank-detail">' + receipt(o) + '<div class="row wrap">' + (p.own ? '<button class="btn grow" data-act="editprice" data-arg="' + o.s + '">' + gp('editprice', 'xs') + '가격 고치기</button><button class="btn grow" data-act="delprice" data-arg="' + o.s + '">이 가격 지우기</button>' : '') + '<a class="btn grow" href="' + esc(buyUrl(o, p)) + '" target="_blank" rel="noopener">보러 가기 ↗</a></div></div>' : '') + '</div>').join('') + '</div>' +
       (p.own && p.offers.length < Object.keys(SSHORT).length ? '<button class="btn wide" data-act="addprice">' + ic('plus', 'sm') + '다른 쇼핑몰 가격 넣기</button>' : '') + '</section>' +
     '<section class="sec" id="log-sec"><div class="sec-head"><h2 class="h2 pich">' + gp(st.delta > 0 ? 'priceup' : 'drop', 'md') + '<span>가격 기록' + (p.own ? '' : ' ' + EX) + '</span></h2><span class="cap">최저 ' + fmt(st.low) + '원</span></div>' + (p.own ? '' : segs('period', S.period, [[30, '1개월'], [90, '3개월'], [180, '6개월'], [365, '1년']], '기간')) + '<div class="panel pad" id="chart-wrap">' + chart(p, st.log) + '</div></section>' +
-    (rec ? '<div class="rec panel">' + mcard(rec.c.n) + '<span class="grow" style="font-size:.9375rem"><b>' + esc(rec.c.n) + '</b>가 있으면 <b class="save-t">' + fmt(rec.gain) + '원</b> 더 싸요 <span class="cap">(예시 혜택 기준)</span></span><button class="btn" data-act="addcard" data-arg="' + esc(rec.c.n) + '">있어요 · 추가</button></div>' : '') +
     (p.own ? '<button class="btn ghost" data-act="delprod" data-arg="' + p.id + '">' + ic('trash', 'sm') + '이 상품 지우기</button>' : ''));
 }
 function viewResults() {
@@ -1337,15 +1346,15 @@ function viewCart() {
 
 // ───────── 화면: 내 카드 ─────────
 function viewCards() {
-  const m = S.mine, recs = recommend(visible()).slice(0, 2), perf = S.settings.perf !== false, caps = perf ? m.filter((n) => CARD[n].mcap && usageOf(n).last !== 'no') : [];
+  const m = S.mine, ask = unknown(), perf = S.settings.perf !== false, caps = perf ? m.filter((n) => CARD[n].mcap && usageOf(n).last !== 'no') : [];
   const cards = () => (m.length ? '<div class="list hair">' + m.map((n) => { const c = CARD[n], u = usageOf(n), lines = perf ? perfLines(n) : [];
-      return '<button class="wcard" data-act="cardinfo" data-arg="' + esc(n) + '">' + mcard(n) + '<span class="body"><span><span class="nm">' + esc(n) + ' ' + (c.edited ? '<span class="tag save">내 혜택</span>' : EX) + '</span><span class="via-line">' + esc(cardPerk(c)) + '</span></span>' + (lines.length ? '<span class="wlines">' + lines.join('') + '</span>' : '') +
+      return '<button class="wcard" data-act="cardinfo" data-arg="' + esc(n) + '">' + mcard(n) + '<span class="body"><span><span class="nm">' + esc(n) + ' ' + cardTag(c) + '</span><span class="via-line">' + esc(cardPerk(c)) + '</span></span>' + (lines.length ? '<span class="wlines">' + lines.join('') + '</span>' : '') +
         (perf && c.req && u.last !== 'yes' ? '<span class="tag' + (u.last === 'no' ? ' up' : '') + '">' + (u.last === 'no' ? '지난달 실적 미달 · 할인 제외' : '지난달 실적 확인 필요') + '</span>' : '') + '</span><span class="chev">' + ic('right', 'sm') + '</span></button>'; }).join('') + '</div>' +
       '<div class="tiles low">' + tile('nocard', '카드 넣고 빼기', '가진 카드 고르기', 'go', 'pick') + tile('newcard', '카드 만들기', '목록에 없는 카드', 'newcard') + '</div>'
     : '<div class="empty panel">' + pic('nocard') + '<b>아직 고른 카드가 없어요</b><span>가진 카드만 고르면 돼요. 카드 번호는 받지 않아요.</span><button class="btn primary" data-act="go" data-arg="pick">카드 고르기</button><button class="btn" data-act="newcard">' + ic('plus', 'sm') + '카드 직접 만들기</button></div>') +
-    (recs.length ? '<section class="sec"><h2 class="h2 pich">' + gp('bettercard', 'md') + '이 카드가 있다면</h2><div class="list hair">' + recs.map(({ c, gain }) => '<div class="rec">' + mcard(c.n) + '<span class="grow"><span class="nm">' + esc(c.n) + '</span><span class="cap">관심상품을 다 살 때 <b class="save-t">' + fmt(gain) + '원</b> 더 아껴요</span></span><button class="btn" data-act="addcard" data-arg="' + esc(c.n) + '">있어요 · 추가</button></div>').join('') + '</div><span class="cap">예시 혜택으로 계산한 추정치예요. 카드사와 제휴하지 않았고, 발급을 권하지 않아요.</span></section>' : '');
+    '';
   const tabs = segs('ctab', S.cardTab, [['cards', '카드 ' + m.length + '장'], ['records', '결제 기록']], '보기');
-  if (S.cardTab !== 'records') return main(band('pink', brandRow(), '내 카드', !m.length ? '가진 카드만 고르면 돼요' : caps.length ? '이번 달 할인<br>' + fmt(caps.reduce((a, n) => a + Math.max(0, CARD[n].mcap - usageOf(n).got), 0)) + '원 남았어요' : m.length + '장으로 계산해요', art('wallet'), tabs) + cards()) + tabbar('cards');
+  if (S.cardTab !== 'records') return main(band('pink', brandRow(), '내 카드', ask.length ? '혜택을 알려 줄 카드가<br>' + ask.length + '장 있어요' : !m.length ? '가진 카드만 고르면 돼요' : caps.length ? '이번 달 할인<br>' + fmt(caps.reduce((a, n) => a + Math.max(0, CARD[n].mcap - usageOf(n).got), 0)) + '원 남았어요' : m.length + '장으로 계산해요', art('wallet'), tabs) + (ask.length ? '<button class="task lit" data-act="quick" data-arg="' + esc(ask[0]) + '">' + gp('bettercard') + '<span class="grow"><b>' + esc(ask[0]) + ' 혜택 알려 주기</b><span class="cap">알려 준 혜택으로만 계산해요</span></span><span class="chev">' + ic('right', 'sm') + '</span></button>' : '') + cards()) + tabbar('cards');
   const ym = S.recYm, sum = monthSum(ym), list = S.records.filter((r) => r.d.startsWith(ym)).slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0)), [y, mo] = ym.split('-');
   return main(band('peach', brandRow(), '카드로 아낀 돈', '<span class="mono bigp" style="display:block;margin:.125rem 0 .25rem">' + fmt(sum.got) + '<span>원</span></span>' + sum.n + '번 결제 · ' + fmt(sum.pay) + '원', art('record'), tabs) +
     '<div class="month"><button class="icon-btn" data-act="recym" data-arg="-1" aria-label="이전 달">' + ic('left') + '</button>' + gp('monthrec', 'sm') + '<span>' + y + '년 ' + +mo + '월</span><button class="icon-btn" data-act="recym" data-arg="1" aria-label="다음 달"' + (ym >= S.month ? ' disabled' : '') + '>' + ic('right') + '</button></div>' +
@@ -1353,25 +1362,37 @@ function viewCards() {
       : '<div class="empty panel">' + pic('paid') + '<b>이 달에는 기록이 없어요</b><span>계산 화면에서 ‘이 카드로 결제했어요’를 누르면 실적과 남은 한도가 저절로 바뀌어요.</span><button class="btn primary" data-act="newcalc">계산하러 가기</button></div>')) + tabbar('cards');
 }
 function cardGrid() {
-  const q = S.cardQ.trim().toLowerCase(), list = Object.values(CARD).filter((c) => (S.cardKind === 'all' || c.k === S.cardKind) && (!q || c.n.toLowerCase().includes(q) || cardPerk(c).toLowerCase().includes(q)));
+  const q = S.cardQ.trim().toLowerCase(), list = Object.values(CARD).filter((c) => !c.demo && (S.cardKind === 'all' || c.k === S.cardKind) && (!q || c.n.toLowerCase().includes(q) || cardPerk(c).toLowerCase().includes(q)));
   if (!list.length) return '<div class="empty">"' + esc(S.cardQ) + '"에 맞는 카드가 없어요.<button class="btn" data-act="newcard">카드 직접 만들기</button></div>';
-  return '<div class="pick-grid">' + list.map((c) => { const on = S.mine.includes(c.n); return '<button class="pick" data-act="pick" data-arg="' + esc(c.n) + '" aria-pressed="' + on + '"><span style="position:relative;display:block">' + plate(c.n) + (on ? '<span class="ck">' + ic('check', 'sm') + '</span>' : '') + '</span><span class="perk">' + esc(cardPerk(c)) + '</span></button>'; }).join('') + '</div>';
+  return '<div class="pick-grid">' + list.map((c) => { const on = S.mine.includes(c.n); return '<button class="pick" data-act="pick" data-arg="' + esc(c.n) + '" aria-pressed="' + on + '"><span style="position:relative;display:block">' + plate(c.n) + (on ? '<span class="ck">' + ic('check', 'sm') + '</span>' : '') + '</span>' + (c.edited ? '<span class="perk">' + esc(cardPerk(c)) + '</span>' : '') + '</button>'; }).join('') + '</div>';
 }
-const pickCount = () => (S.mine.length ? S.mine.length + '개로 계산하기' : '카드 없이 계산하기');
+const pickCount = () => { const m = S.mine.filter((n) => !CARD[n].demo); return m.length ? m.length + '개로 계산하기' : '나중에 고를게요'; };
 function viewPick() {
-  const all = Object.values(CARD);
-  return main(band('sky', topbar(), '가진 카드를<br>모두 골라 주세요', '카드 번호는 받지 않아요', art('nocard')) + '<p class="cap" style="margin:0">혜택은 예시예요. 고른 뒤에 내 카드 혜택으로 고치면 계산이 정확해져요.</p>' +
+  const all = Object.values(CARD).filter((c) => !c.demo);
+  return main(band('sky', topbar(), '가진 카드를<br>모두 골라 주세요', '카드 번호는 받지 않아요', art('nocard')) + '<p class="cap" style="margin:0">고르고 나면 어디서 몇 % 할인되는지 한 장씩 물어볼게요.</p>' +
     '<section class="sec">' + segs('kind', S.cardKind, [['all', '전체 ' + all.length], ['card', '카드 ' + all.filter((c) => c.k === 'card').length], ['pay', '간편결제 ' + all.filter((c) => c.k === 'pay').length]], '종류') +
-      '<div class="search slim"><label for="cq" class="sr">카드 검색</label>' + ic('search', 'sm') + '<input id="cq" data-input="cardq" placeholder="카드사·쇼핑몰 이름으로 찾기" value="' + esc(S.cardQ) + '" autocomplete="off"></div><div id="card-grid">' + cardGrid() + '</div></section>') + '<div class="cta-bar"><button class="btn primary big" data-act="back" id="pick-done">' + pickCount() + '</button></div>';
+      '<div class="search slim"><label for="cq" class="sr">카드 검색</label>' + ic('search', 'sm') + '<input id="cq" data-input="cardq" placeholder="카드 이름으로 찾기" value="' + esc(S.cardQ) + '" autocomplete="off"></div><div id="card-grid">' + cardGrid() + '</div></section>') + '<div class="cta-bar"><button class="btn primary big" data-act="pickdone" id="pick-done">' + pickCount() + '</button></div>';
 }
 function viewCardInfo() {
   const n = S.cinfo, c = CARD[n]; if (!c) return viewCards();
   const d = S.uDraft || (S.uDraft = usageOf(n)), off = S.settings.perf === false;
   return main(band('pink', topbar(), esc(n), esc(cardPerk(c)), '', '<div class="tilt" id="tilt">' + plate(n) + '</div>') +
-    '<section class="sec"><h2 class="h2">혜택 ' + (c.edited ? '<span class="tag save">내가 입력</span>' : EX) + '</h2><div class="panel pad rules">' + (c.r.length ? c.r.map((r) => '<span>' + esc(ruleText(r)) + '</span>').join('') : '<span class="cap">아직 넣은 혜택이 없어요.</span>') + '<span class="cap">' + (c.req ? '전월 실적 ' + won(c.req) + ' 이상' : '실적 조건 없음') + (c.mcap ? ' · 월 할인 한도 ' + won(c.mcap) : '') + '</span></div>' + (c.edited ? '' : '<span class="cap">예시 혜택이에요. 카드사 앱에서 본 내 카드 혜택으로 고치면 계산이 정확해져요.</span>') + '<button class="btn wide" data-act="editcard" data-arg="' + esc(n) + '">' + gp('edit', 'sm') + '혜택 고치기</button></section>' +
+    '<section class="sec"><h2 class="h2">혜택 ' + cardTag(c) + '</h2><div class="panel pad rules">' + (c.r.length ? c.r.map((r) => '<span>' + esc(ruleText(r)) + '</span>').join('') : '<span class="cap">아직 넣은 혜택이 없어요.</span>') + '<span class="cap">' + (c.req ? '전월 실적 ' + won(c.req) + ' 이상' : c.edited ? '실적 조건 없음' : '카드사 앱에서 내 카드 혜택을 보고 알려 주세요.') + (c.mcap ? ' · 월 할인 한도 ' + won(c.mcap) : '') + '</span></div>' + (c.demo ? '<span class="cap">써 보기용으로 지어낸 카드예요. 내 카드를 고르면 저절로 사라져요.</span><button class="btn wide" data-act="go" data-arg="pick">' + gp('nocard', 'sm') + '내 카드 고르기</button>' : c.edited ? '<button class="btn wide" data-act="editcard" data-arg="' + esc(n) + '">' + gp('edit', 'sm') + '혜택 고치기</button>' : '<button class="btn primary big" data-act="quick" data-arg="' + esc(n) + '">' + gp('bettercard') + '혜택 알려 주기</button>') + '</section>' +
     (off ? '<div class="banner">카드 실적 관리가 꺼져 있어서 실적과 한도를 계산에 쓰지 않아요. 설정에서 켤 수 있어요.</div>' : (c.req ? '<section class="sec"><h2 class="h2">지난달 실적을 채웠나요?</h2>' + segs('ulast', d.last, [['yes', '채웠어요'], ['no', '못 채웠어요'], ['unknown', '몰라요']], '지난달 실적') + (d.last === 'yes' ? tip('lastyes', '이번 달 이 카드 할인을 받을 수 있어요.') : d.last === 'no' ? tip('lastno', '이번 달 계산에서 이 카드 할인을 빼요.') : tip('lastreq', '모르면 할인은 계산하고 ‘확인 필요’로 표시해요.')) + '</section>' : '') +
       '<section class="sec"><h2 class="h2">이번 달 (' + +S.month.slice(5) + '월)</h2><div class="two">' + field('uspent', 'uspent', '사용한 금액', nf(d.spent)) + (c.mcap ? field('ugot', 'ugot', '받은 할인', nf(d.got)) : '') + '</div><span class="cap">카드사 앱에서 본 금액을 넣어요. 결제를 기록하면 여기에 저절로 더해지고, 다음 달 1일에 0부터 다시 시작해요.</span></section>') +
     '<div class="row wrap">' + (S.mine.includes(n) ? '<button class="btn ghost" data-act="rmcard" data-arg="' + esc(n) + '">' + gp('cardout', 'sm') + '내 카드에서 빼기</button>' : '<button class="btn" data-act="addcard" data-arg="' + esc(n) + '">내 카드에 넣기</button>') + '</div>') + (off ? '' : '<div class="cta-bar"><button class="btn primary big" data-act="usave">저장</button></div>');
+}
+// ───────── 화면: 픽이가 카드 혜택을 물어봐요(쇼핑몰 → 몇 % → 저장) ─────────
+const QK = (n) => ({ n, s: [], rate: '', type: 'bill', err: '' });
+function viewQuick() {
+  const q = S.qk, c = q && CARD[q.n]; if (!c) return viewCards();
+  const left = unknown().filter((n) => n !== q.n).length, rates = [1, 3, 5, 10], on = (k) => q.s.includes(k);
+  return main('<header class="band t-cream" data-tone="cream">' + topbar() + '<div class="row" style="align-items:center">' + mcard(q.n) + '<b class="grow fun" style="font-size:1.25rem">' + esc(q.n) + '</b>' + (left ? '<span class="cap">다음 ' + left + '장</span>' : '') + '</div>' + pig('<h1>어디서 할인돼요?</h1>') +
+      '<div class="stores" role="group" aria-label="할인되는 곳">' + [['all', '모든 곳'], ...Object.keys(STORES).map((k) => [k, SSHORT[k]])].map(([k, l]) => '<button data-act="qstore" data-arg="' + k + '" aria-pressed="' + on(k) + '">' + l + '</button>').join('') + '</div></header>' +
+    '<section class="sec"><h2 class="h2">몇 % 할인돼요?</h2><div class="choice four" role="group" aria-label="할인율">' + rates.map((r) => '<button data-act="qrate" data-arg="' + r + '" aria-pressed="' + (+q.rate === r) + '">' + r + '%</button>').join('') + '</div>' + field('qrate', 'qrate', '직접 넣기', q.rate, { mode: 'decimal', unit: '%', ph: '예: 1.2', max: 5 }) + '</section>' +
+    '<section class="sec"><h2 class="h2">어떻게 받아요?</h2>' + segs('qtype', q.type, [['bill', '카드값에서 할인'], ['instant', '바로 할인'], ['point', '적립']], '받는 방법') + '<span class="cap">잘 모르면 그대로 두세요. 나중에 고칠 수 있어요.</span></section>' +
+    (q.err ? '<div class="banner err row" role="alert">' + gp('needname') + '<span class="grow">' + q.err + '</span></div>' : '') +
+    '<div class="row wrap"><button class="btn grow" data-act="qdetail">' + gp('lastreq', 'xs') + '실적·한도까지 자세히 넣기</button><button class="btn grow" data-act="qnone">할인이 없는 카드예요</button><button class="btn ghost grow" data-act="qskip">나중에 할게요</button></div>') + '<div class="cta-bar"><button class="btn primary big" data-act="qsave">' + (left ? '저장하고 다음 카드' : '저장') + '</button></div>';
 }
 // ───────── 화면: 카드 혜택 고치기 ─────────
 function viewRules() {
@@ -1386,7 +1407,7 @@ function viewRules() {
         '<div class="two">' + field('rc' + i, 'rcap:' + i, '한 번에 최대', nf(r.cap), { ph: '없음', i: 'maxcap' }) + field('rm' + i, 'rmin:' + i, '최소 결제', nf(r.min), { ph: '없음', i: 'minpay' }) + '</div><button class="btn ghost" data-act="rdel" data-arg="' + i + '" aria-label="혜택 ' + (i + 1) + ' 지우기">' + ic('trash', 'sm') + '이 혜택 지우기</button></div>').join('') +
       (d.r.length < 12 ? '<button class="btn" data-act="radd">' + ic('plus', 'sm') + '혜택 추가</button>' : '') + '</section>' +
     (S.rerr ? '<div class="banner err row" role="alert">' + gp('needname') + '<span class="grow">' + esc(S.rerr) + '</span></div>' : '') +
-    (!d.isNew && S.ben[d.n] ? '<button class="btn ghost" data-act="rreset">' + (d.custom ? '이 카드 지우기' : '예시 혜택으로 되돌리기') + '</button>' : '')) + '<div class="cta-bar"><button class="btn primary big" data-act="rsave">저장</button></div>';
+    (!d.isNew && S.ben[d.n] ? '<button class="btn ghost" data-act="rreset">' + (d.custom ? '이 카드 지우기' : '넣은 혜택 모두 지우기') + '</button>' : '')) + '<div class="cta-bar"><button class="btn primary big" data-act="rsave">저장</button></div>';
 }
 
 // ───────── 백업 코드 ─────────
@@ -1413,22 +1434,22 @@ function viewSettings() {
   const faq = (q, a) => '<details><summary>' + q + '</summary><p>' + a + '</p></details>';
   return main(band('lav', topbar(), '설정', '보기 편하게 맞춰 봐요', art('theme')) +
     '<section class="sec"><h2 class="h2 pich">' + gp('themeauto', 'md') + '화면색</h2><div class="choice three" role="group" aria-label="화면색">' + opts([['system', '기기 설정'], ['light', '밝게'], ['dark', '어둡게']], 'theme') + '</div>' + (set.theme === 'system' ? '<span class="cap">지금은 기기 설정에 따라 ' + (dark ? '어둡게' : '밝게') + ' 보여요.</span>' : '') + '</section>' +
-    '<section class="sec"><h2 class="h2 pich">' + gp('fontsize', 'md') + '글자 크기</h2><div class="choice four" role="group" aria-label="글자 크기">' + opts([['small', '작게'], ['normal', '보통'], ['large', '크게'], ['xlarge', '아주 크게']], 'size') + '</div>' + pig('쿠팡 89,000원은 <b>삼성카드</b>로 <b>84,550원</b>이에요. 글자와 단추, 그림이 함께 커지고 작아져요.') + '</section>' +
+    '<section class="sec"><h2 class="h2 pich">' + gp('fontsize', 'md') + '글자 크기</h2><div class="choice four" role="group" aria-label="글자 크기">' + opts([['small', '작게'], ['normal', '보통'], ['large', '크게'], ['xlarge', '아주 크게']], 'size') + '</div>' + pig('쿠팡 89,000원, 5% 할인 카드로 내면 <b>84,550원</b>이에요. 글자와 단추, 그림이 함께 커지고 작아져요.') + '</section>' +
     '<section class="sec"><h2 class="h2">계산과 표시</h2><div class="panel list">' + sw('perf-h', 'perfon', '카드 실적 관리', '전월 실적과 월 할인 한도를 계산에 넣고 홈에 보여줘요.', set.perf !== false, 'perf') + sw('sample-h', 'sampleon', '예시 상품 보기', '써 보기용 상품 6개를 관심상품에 함께 보여줘요.', set.sample !== false, 'sample') +
       sw('remind-h', nativeCan('remind') ? 'remindon' : 'remind', '월말 실적 알림', nativeCan('remind') ? '마감 5일 전과 매달 1일 오전 10시쯤 알려줘요.' : '폰에 설치한 앱(새 APK)에서 켤 수 있어요.', set.remind === true, 'remind', !nativeCan('remind')) + '</div></section>' +
-    '<section class="sec"><h2 class="h2 pich">' + gp('faq', 'md') + '궁금한 점</h2><div class="panel list faq">' + faq('가격은 어디서 오나요?', '내가 넣은 상품은 직접 넣은 가격을 써요. ‘예시’가 붙은 상품의 가격과 그래프는 써 보기용으로 만든 값이에요. 결제창을 캡처해서 넣으면 금액을 자동으로 읽어요. 쇼핑몰이 가격을 직접 보내 주는 기능은 아직 없어요.') + faq('캡처한 사진은 어디로 가나요?', '사진은 이 기기 안에서만 읽어요. 서버로 보내지 않고, 다 읽으면 남기지 않아요. 글자를 잘못 읽을 수 있으니 잘라서 보여주는 금액을 한 번 확인해 주세요.') + faq('‘결제창에서 내는 돈’과 ‘실제로 드는 돈’이 왜 다른가요?', '즉시할인은 결제할 때 바로 빠지지만, 청구할인은 카드값이 나올 때 빠지고 적립은 나중에 포인트로 쌓여요. 그래서 두 금액을 나눠서 보여줘요.') + faq('카드 혜택이 내 카드와 달라요', '같은 카드사라도 카드 상품마다 혜택이 달라요. 내 카드 → 카드 → 혜택 고치기에서 카드사 앱에 나온 대로 바꾸면 그 값으로 계산해요.') + faq('실적은 자동으로 채워지나요?', '계산 화면에서 결제를 기록하면 저절로 더해져요. 다른 곳에서 쓴 돈은 카드 화면에서 총액을 고쳐 넣으면 돼요. 카드사 앱의 실적이 가장 정확해요.') + '</div></section>' +
+    '<section class="sec"><h2 class="h2 pich">' + gp('faq', 'md') + '궁금한 점</h2><div class="panel list faq">' + faq('가격은 어디서 오나요?', '내가 넣은 상품은 직접 넣은 가격을 써요. ‘예시’가 붙은 상품의 가격과 그래프는 써 보기용으로 만든 값이에요. 결제창을 캡처해서 넣으면 금액을 자동으로 읽어요. 쇼핑몰이 가격을 직접 보내 주는 기능은 아직 없어요.') + faq('캡처한 사진은 어디로 가나요?', '사진은 이 기기 안에서만 읽어요. 서버로 보내지 않고, 다 읽으면 남기지 않아요. 글자를 잘못 읽을 수 있으니 잘라서 보여주는 금액을 한 번 확인해 주세요.') + faq('‘결제창에서 내는 돈’과 ‘실제로 드는 돈’이 왜 다른가요?', '즉시할인은 결제할 때 바로 빠지지만, 청구할인은 카드값이 나올 때 빠지고 적립은 나중에 포인트로 쌓여요. 그래서 두 금액을 나눠서 보여줘요.') + faq('카드 혜택은 왜 직접 넣나요?', '같은 카드사라도 카드 상품마다 혜택이 달라요. 틀린 할인율로 계산하지 않으려고, 알려 준 혜택으로만 계산해요. 카드사 앱에서 내 카드 혜택을 보고 넣어 주세요. 내 카드 → 카드 → 혜택 고치기에서 언제든 바꿀 수 있어요.') + faq('실적은 자동으로 채워지나요?', '계산 화면에서 결제를 기록하면 저절로 더해져요. 다른 곳에서 쓴 돈은 카드 화면에서 총액을 고쳐 넣으면 돼요. 카드사 앱의 실적이 가장 정확해요.') + '</div></section>' +
     '<section class="sec"><h2 class="h2">백업</h2><span class="cap">폰을 바꾸거나 앱을 다시 설치할 때 쓰는 코드예요. 카드, 혜택, 결제 기록, 관심상품, 설정이 모두 들어 있어요.</span><div class="tiles low">' + tile('backup', '백업 코드 만들기', '지금 내용 담기', 'bkmake') + tile('restore', '코드로 되돌리기', '새 폰에 옮기기', 'bkin') + '</div>' +
       (S.backup ? '<label class="cap" for="bkout">메모장이나 메신저에 보관하세요</label><textarea id="bkout" class="code" readonly rows="3">' + esc(S.backup) + '</textarea><button class="btn" data-act="bkcopy">' + gp('copied', 'xs') + '코드 복사</button>' : '') +
       (S.backupIn ? '<label class="cap" for="bkinput">백업 코드를 붙여 넣으세요. 지금 저장된 정보는 코드 내용으로 바뀌어요.</label><textarea id="bkinput" class="code" rows="3" autocomplete="off"></textarea><button class="btn primary" data-act="bkapply">이 코드로 되돌리기</button>' : '') + '</section>' +
     '<section class="sec"><h2 class="h2 pich">' + gp('privacy', 'md') + '저장된 정보</h2><span class="cap">모두 이 기기에만 저장되고 서버로 보내지 않아요. <a class="link start" style="padding:0" href="privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a></span>' + (S.asking ? '<div class="panel pad sec" role="alertdialog" aria-label="초기화 확인"><b>카드, 기록, 관심상품, 설정을 모두 지울까요?</b><div class="row wrap"><button class="btn grow" data-act="cancelreset">취소</button><button class="btn primary grow" data-act="doreset">모두 지우기</button></div></div>' : '<button class="btn wide" data-act="askreset">' + gp('wipe', 'xs') + '저장된 정보 모두 지우기</button>') + '</section>' +
-    '<section class="sec"><h2 class="h2">앱 정보</h2>' + tip('offline', '한 번 열어 두면 인터넷이 없어도 쓸 수 있어요. 캡처 읽기는 처음 한 번만 도구를 받아요.') + '<div class="panel pad rules"><div class="row between"><span class="cap">버전</span><span class="mono">' + VERSION + '</span></div><div class="row between"><span class="cap">카드·페이</span><span>' + CARDS.length + '종 (예시 혜택)</span></div><span class="cap mono" id="device">' + deviceLine() + '</span></div></section>');
+    '<section class="sec"><h2 class="h2">앱 정보</h2>' + tip('offline', '한 번 열어 두면 인터넷이 없어도 쓸 수 있어요. 캡처 읽기는 처음 한 번만 도구를 받아요.') + '<div class="panel pad rules"><div class="row between"><span class="cap">버전</span><span class="mono">' + VERSION + '</span></div><div class="row between"><span class="cap">카드·페이</span><span>' + CARDS.length + '종</span></div><span class="cap mono" id="device">' + deviceLine() + '</span></div></section>');
 }
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 function deviceLine() { return '화면 폭 ' + window.innerWidth + 'px · 글자 배율 ' + window.CPA.fs() + ' · 화면 밀도 ' + (window.devicePixelRatio || 1); }
 
 // ───────── 그리기 ─────────
 const app = document.getElementById('app');
-const VIEWS = { home: viewHome, calc: viewCalc, product: viewProduct, results: viewResults, goal: viewGoal, wish: viewWish, cart: viewCart, cards: viewCards, pick: viewPick, cardinfo: viewCardInfo, rules: viewRules, settings: viewSettings };
+const VIEWS = { home: viewHome, calc: viewCalc, product: viewProduct, results: viewResults, goal: viewGoal, wish: viewWish, cart: viewCart, cards: viewCards, pick: viewPick, cardinfo: viewCardInfo, quick: viewQuick, rules: viewRules, settings: viewSettings };
 const keyOf = (el) => (el && el !== document.body && app.contains(el) ? (el.id ? '#' + CSS.escape(el.id) : el.dataset.act ? '[data-act="' + el.dataset.act + '"]' + (el.dataset.arg !== undefined ? '[data-arg="' + CSS.escape(el.dataset.arg) + '"]' : '') : '') : '');
 function render() {
   if (ymOf() !== S.month) { S.month = ymOf(); S.recYm = S.month; S.usage = rollUsage(S.usage, S.records, S.month); S.uDraft = null; save.usage(); }
@@ -1499,8 +1520,11 @@ document.addEventListener('drop', (e) => { if (!e.dataTransfer || !e.dataTransfe
 const setSetting = (o) => { const c = window.CPA.clean({ ...S.settings, ...o }); window.CPA.save(c); S.settings = c; window.CPA.apply(c); };
 const pushLog = (p) => { const v = ranking(p, S.mine)[0].final, d = ymd(), l = p.log[p.log.length - 1]; if (l && l.d === d) l.v = v; else p.log.push({ d, v }); };
 const snap = (o) => JSON.parse(JSON.stringify(o));
-const openRules = (n) => { const c = CARD[n]; S.rerr = ''; S.rd = { n, isNew: false, custom: !!c.custom, name: n, color: c.color || 0, req: c.req, mcap: c.mcap, r: c.r.map((r) => ({ store: r.store, type: r.type, unit: r.amt ? '원' : '%', val: r.amt ? fmt(r.amt) : String(r.rate), cap: r.cap, min: r.min })) }; go('rules'); };
+const openRules = (n) => { const c = CARD[n]; S.rerr = ''; S.rd = { n, isNew: false, custom: !!c.custom, name: n, color: c.color || 0, req: c.req, mcap: c.mcap, r: c.r.map((r) => ({ store: r.store, type: r.type, unit: r.amt ? '원' : '%', val: r.amt ? fmt(r.amt) : String(r.rate), cap: r.cap, min: r.min })) }; if (!S.rd.r.length) S.rd.r = [NEWRULE()]; go('rules'); };
 const NEWRULE = () => ({ store: 'all', type: 'bill', unit: '%', val: '', cap: 0, min: 0 });
+// 아직 안 물어본 다음 카드로. 방금 미룬 카드 뒤의 카드만 물어봐서 같은 카드를 되묻지 않아요
+const qkNext = () => { const at = S.mine.indexOf(S.qk.n), n = unknown().find((x) => S.mine.indexOf(x) > at); if (n) { S.qk = QK(n); show('quick'); } else { S.qk = null; navBack(); } };
+const qkSave = (r, msg) => { const n = S.qk.n; S.ben = cleanBenefits({ ...S.ben, [n]: { req: CARD[n].req, mcap: CARD[n].mcap, r } }); buildCards(S.ben); save.ben(); qkNext(); toast(msg); };
 const ACT = {
   tab: (a) => { S.fromStore = null; if (a === 'home') S.q = ''; go(a, { tab: true }); }, go: (a) => go(a), back: () => navBack(), undo: () => { const f = undoFn; document.getElementById('toast').innerHTML = ''; undoFn = null; if (f) { f(); render(); } },
   home: () => { S.q = ''; S.fromStore = null; S.link = null; go('home', { tab: true }); },
@@ -1516,6 +1540,7 @@ const ACT = {
   shotpick: (a) => { const r = S.c.shot && S.c.shot.res, v = +a; if (!r || !(v > 0)) return; const same = v === r.base - r.coupon + r.ship; Object.assign(S.c, { base: same ? r.base : v, coupon: same ? r.coupon : 0, ship: same ? r.ship : 0, pick: null }); render(); },
   cmore: () => { S.c.more = true; render(); }, cpick: (a) => { S.c.pick = a; render(); },
   paid: (a) => {
+    if (CARD[a] && CARD[a].demo) { go('pick'); return toast('예시 카드는 기록하지 않아요. 가진 카드를 골라 주세요.'); }
     const c = S.c, x = cardOptions({ s: c.s, base: c.base, coupon: c.coupon, ship: c.ship }, S.mine).find((y) => y.card === a); if (!x || !c.base) return;
     const p = c.pid && prod(c.pid), rec = { id: newId('r'), d: ymd(), card: a, s: c.s, name: p ? p.name : c.name, pay: x.payNow, got: x.amt, cnt: true };
     S.records.push(rec); save.records(); const was = S.c; S.c = NOCALC(); S.cardTab = 'records'; S.recYm = S.month; go('cards', { tab: true });
@@ -1564,9 +1589,20 @@ const ACT = {
     const r = []; for (let i = 0; i < d.r.length; i++) { const x = d.r[i], v = parseFloat(String(x.val).replace(/,/g, '')); if (!(v > 0)) return bad(i + 1 + '번째 혜택의 숫자를 넣거나 그 혜택을 지워 주세요.'); if (x.unit === '%' && v > 50) return bad('할인율은 50%까지 넣을 수 있어요. 금액이라면 단위를 ‘원’으로 바꿔 주세요.'); r.push(cleanRule({ store: x.store, type: x.type, rate: x.unit === '%' ? v : 0, amt: x.unit === '%' ? 0 : v, cap: x.cap, min: x.min })); }
     if (r.some((x) => !x)) return bad('혜택 숫자를 다시 확인해 주세요.');
     S.ben = { ...S.ben, [n]: { custom: d.custom, color: d.color, req: d.req, mcap: d.mcap, r } }; buildCards(S.ben); save.ben(); if (!S.mine.includes(n)) setMine([...S.mine, n]);
-    S.rd = null; S.rerr = ''; S.uDraft = null; navBack(); toast(n + ' 혜택을 저장했어요.');
+    S.rd = null; S.rerr = ''; S.uDraft = null; const q = S.qk && S.qk.n === n && S.stack.length && S.stack[S.stack.length - 1].screen === 'quick'; if (q) { S.stack.pop(); nav(() => history.back()); qkNext(); } else navBack(); toast(n + ' 혜택을 저장했어요.');
   },
-  rreset: () => { const n = S.rd.n, old = S.ben[n], mine = S.mine.slice(), us = S.usage, cus = S.rd.custom; S.ben = { ...S.ben }; delete S.ben[n]; buildCards(S.ben); save.ben(); S.rd = null; S.uDraft = null; if (cus) { setMine(mine.filter((x) => x !== n)); S.cardTab = 'cards'; go('cards', { tab: true }); } else navBack(); toast(cus ? n + ' 카드를 지웠어요.' : '예시 혜택으로 되돌렸어요.', () => { S.ben = { ...S.ben, [n]: old }; buildCards(S.ben); save.ben(); setMine(mine); S.usage = us; }); },
+  rreset: () => { const n = S.rd.n, old = S.ben[n], mine = S.mine.slice(), us = S.usage, cus = S.rd.custom; S.ben = { ...S.ben }; delete S.ben[n]; buildCards(S.ben); save.ben(); S.rd = null; S.uDraft = null; if (cus) { setMine(mine.filter((x) => x !== n)); S.cardTab = 'cards'; go('cards', { tab: true }); } else navBack(); toast(cus ? n + ' 카드를 지웠어요.' : '넣은 혜택을 지웠어요.', () => { S.ben = { ...S.ben, [n]: old }; buildCards(S.ben); save.ben(); setMine(mine); S.usage = us; }); },
+  // 픽이의 혜택 질문
+  quick: (a) => { if (!CARD[a] || CARD[a].demo) return; S.qk = QK(a); go('quick'); },
+  pickdone: () => { const n = unknown()[0]; if (!n) return navBack(); S.qk = QK(n); show('quick'); }, // 고르기 화면 자리에서 이어서 물어봐요(뒤로 가면 처음 화면)
+  qstore: (a) => { const q = S.qk; q.err = ''; q.s = a === 'all' ? (q.s.includes('all') ? [] : ['all']) : q.s.includes(a) ? q.s.filter((x) => x !== a) : [...q.s.filter((x) => x !== 'all'), a]; render(); },
+  qrate: (a) => { S.qk.rate = a; S.qk.err = ''; render(); }, qtype: (a) => { if (KIND[a]) { S.qk.type = a; render(); } },
+  qdetail: () => { const q = S.qk, st = q.s.length ? q.s : ['all']; S.rerr = ''; openRules(q.n); S.rd.r = st.map((s) => ({ ...NEWRULE(), store: s, type: q.type, val: String(q.rate) })); render(); },
+  qnone: () => qkSave([], '할인 없는 카드로 저장했어요.'),
+  qskip: () => qkNext(),
+  qsave: () => { const q = S.qk, v = parseFloat(q.rate), bad = (m) => { q.err = m; render(); const e = app.querySelector('.err'); if (e) e.scrollIntoView({ block: 'center' }); };
+    if (!q.s.length) return bad('할인되는 곳을 하나 이상 눌러 주세요.'); if (!(v > 0)) return bad('몇 % 할인되는지 골라 주세요.'); if (v > 50) return bad('할인율은 50%까지 넣을 수 있어요.');
+    qkSave(q.s.map((s) => cleanRule({ store: s, type: q.type, rate: v, amt: 0, cap: 0, min: 0 })).filter(Boolean), q.n + ' 혜택을 저장했어요.'); },
   // 설정
   perf: () => { setSetting({ perf: S.settings.perf === false }); remind(); toast(S.settings.perf ? '카드 실적 관리를 켰어요.' : '실적과 한도 없이 계산해요.'); },
   sample: () => { setSetting({ sample: S.settings.sample === false }); toast(S.settings.sample ? '예시 상품을 보여줘요.' : '예시 상품을 숨겼어요. 설정에서 다시 켤 수 있어요.'); },
@@ -1576,7 +1612,7 @@ const ACT = {
   bkcopy: () => { const t = document.getElementById('bkout'), fail = () => { if (t) { t.focus(); t.select(); } toast('코드를 길게 눌러 복사해 주세요.'); }; try { navigator.clipboard.writeText(S.backup).then(() => toast('백업 코드를 복사했어요.'), fail); } catch (e) { fail(); } },
   bkapply: () => { const t = document.getElementById('bkinput'); if (applyBackup(t && t.value)) { S.backupIn = false; window.CPA.apply(S.settings); toast('백업 코드로 되돌렸어요.'); } else toast('백업 코드가 올바르지 않아요. 전체를 복사했는지 확인해 주세요.'); },
   askreset: () => { S.asking = true; render(); }, cancelreset: () => { S.asking = false; render(); },
-  doreset: () => { try { Object.values(K).concat(window.CPA.KEY).forEach((k) => localStorage.removeItem(k)); } catch (e) {} S.ben = {}; buildCards({}); const al = cleanAlerts(null); Object.assign(S, { mine: DEFAULT_MINE.slice(), first: true, usage: {}, records: [], own: [], targets: al.targets, hidden: [], cart: [], c: NOCALC(), rd: null, uDraft: null, backup: '', backupIn: false, asking: false, pid: '1', q: '', cardTab: 'cards' }); S.settings = window.CPA.clean(null); window.CPA.apply(S.settings); remind(); toast('모두 지우고 처음 상태로 되돌렸어요.'); },
+  doreset: () => { try { Object.values(K).concat(window.CPA.KEY).forEach((k) => localStorage.removeItem(k)); } catch (e) {} S.ben = {}; buildCards({}); const al = cleanAlerts(null); Object.assign(S, { mine: DEFAULT_MINE.slice(), first: true, usage: {}, records: [], own: [], targets: al.targets, hidden: [], cart: [], c: NOCALC(), rd: null, qk: null, uDraft: null, backup: '', backupIn: false, asking: false, pid: '1', q: '', cardTab: 'cards' }); S.settings = window.CPA.clean(null); window.CPA.apply(S.settings); remind(); toast('모두 지우고 처음 상태로 되돌렸어요.'); },
 };
 document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; e.preventDefault(); const f = Object.prototype.hasOwnProperty.call(ACT, el.dataset.act) && ACT[el.dataset.act]; if (f) f(el.dataset.arg); });
 document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form=search]'); if (!f) return; e.preventDefault(); search(f.q.value); });
@@ -1591,6 +1627,7 @@ document.addEventListener('input', (e) => {
   if (k === 'cbase' || k === 'ccoupon' || k === 'cship') { c[k.slice(1)] = moneyInput(t); refreshCalc(); }
   else if (k === 'cname') c.name = text(t.value);
   else if (k === 'uspent' || k === 'ugot') { const v = moneyInput(t); if (S.uDraft) S.uDraft[k.slice(1)] = v; }
+  else if (k === 'qrate') { const v = t.value.replace(/[^0-9.]/g, '').slice(0, 5); if (t.value !== v) t.value = v; if (S.qk) { S.qk.rate = v; app.querySelectorAll('[data-act=qrate]').forEach((b) => b.setAttribute('aria-pressed', String(+v === +b.dataset.arg))); } }
   else if (k === 'cardq') { S.cardQ = t.value; document.getElementById('card-grid').innerHTML = cardGrid(); }
   else if (k === 'target') { S.draft = +t.value; render(); }
   else if (S.rd && k === 'rname') { S.rd.name = text(t.value, 20); const pn = app.querySelector('#rd-plate .pn'); if (pn) pn.textContent = S.rd.name || '내 카드'; }

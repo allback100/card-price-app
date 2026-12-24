@@ -1,8 +1,14 @@
-const { chromium, open } = require('./lib');
+const { chromium, open } = require('./lib'), { BEN } = require('./lib');
 (async () => {
   const b = await chromium.launch(); const { page, errs } = await open(b);
+  await page.evaluate((ben) => { const v = (0, eval)(ben); window.__EX = v; }, BEN);
   const res = await page.evaluate(() => {
     const out = [], ok = (c, m) => out.push([!!c, m]), S = window.__app.S, M = S.month;
+    // 앱에는 실제 카드의 할인율이 하나도 없어야 해요
+    ok(CARDS.length === 17 && CARDS.every((c) => !c.r.length && !c.req && !c.mcap), '실제 카드에 미리 넣은 혜택이 없음'); ok(S.mine.every((n) => CARD[n].demo && n.startsWith('예시')) && S.first, '처음에는 지어낸 예시 카드만');
+    ok(real(['예시 페이', '삼성카드']).join() === '삼성카드' && cleanMine(['예시 페이', '삼성카드']).join() === '삼성카드', '진짜 카드를 고르면 예시 카드는 빠짐'); ok(!cleanBenefits({ '예시 페이': { r: [{ store: 'all', type: 'bill', rate: 9 }] } })['예시 페이'], '예시 카드 혜택은 저장값으로 못 바꿈');
+    { const was = S.mine; S.mine = ['삼성카드', '신한카드']; S.first = false; S.ben = cleanBenefits({ '신한카드': { r: [] } }); buildCards(S.ben); ok(unknown().join() === '삼성카드', '혜택을 알려 줄 카드만 물어봄(할인 없는 카드는 안 물어봄)'); const op = cardOptions({ s: 'coupang', base: 100000, coupon: 0, ship: 0 }, S.mine); ok(op.every((x) => !x.amt) && op.find((x) => x.card === '삼성카드').ask, '혜택을 모르는 카드는 추천하지 않음'); ok(tasks().some((x) => x.a === 'quick' && x.g === '삼성카드'), '혜택을 알려 달라고 안내'); S.mine = was; }
+    const EXB = window.__EX, bc = (b) => buildCards({ ...cleanBenefits(EXB), ...b }); bc({}); S.ben = cleanBenefits(EXB); S.mine = ['삼성카드', '신한카드', '네이버페이'];
     // 표시
     ok(won(15000) === '1만 5천 원' && won(20000) === '2만 원' && won(3500) === '3,500원' && won(300000) === '30만 원' && won(12340) === '12,340원', '금액 표시: 1만 5천을 2만으로 올리지 않음');
     ok(josa('에어팟', '이', '가') === '에어팟이' && josa('모니터', '이', '가') === '모니터가' && josa('에어팟 프로 2 (USB-C)', '이', '가').endsWith('가'), '조사');
@@ -63,7 +69,7 @@ const { chromium, open } = require('./lib');
     ok(applyBackup('CPK1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ mine: ['신한카드'], usage: { '신한카드': { last: 'yes', spent: 5, got: 1 } }, targets: { 1: 5000 }, ruleOn: { 1: false }, settings: { theme: 'neon' } }))))) && S.mine.join() === '신한카드' && usageOf('신한카드').spent === 5 && S.settings.theme === 'system', '예전 버전(0.6) 백업 코드도 읽음');
     ok(['', 'abc', 'CPK1.@@@', 'CPK1.' + btoa('[1]'), 'CPK1.' + btoa('null'), 'CPK1.' + btoa('7')].every((z) => !applyBackup(z)), '망가진 백업 거부');
     // 추천·알림 계획
-    S.mine = DEFAULT_MINE.slice(); S.usage = {}; const rc = recommend(SAMPLES); ok(rc.length && rc.every((z, i) => z.gain > 0 && !S.mine.includes(z.c.n) && (!i || rc[i - 1].gain >= z.gain)) && !recommend([]).length, '카드 추천');
+    S.ben = cleanBenefits(EXB); buildCards(S.ben); S.mine = ['삼성카드', '신한카드', '네이버페이']; S.usage = {};
     S.settings = { ...S.settings, remind: true, perf: true }; const rp = remindPlan(new Date(2026, 11, 3)); ok(rp.length === 2 && new Date(rp[0].at).getDate() === 26 && new Date(rp[1].at).getMonth() === 0, '월말·월초 알림 날짜'); ok(remindPlan(new Date(2026, 11, 30)).length === 1, '지난 알림은 안 보냄'); S.settings.remind = false; ok(!remindPlan().length, '끄면 알림 없음');
     ok(esc('<img src=x onerror=alert(1)>') === '&lt;img src=x onerror=alert(1)&gt;', 'HTML 이스케이프');
     // 상품 이름 → 그림. 모든 그림이 실제로 들어 있는지도 확인
