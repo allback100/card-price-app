@@ -1,0 +1,43 @@
+               total        used        free      shared  buff/cache   available
+Mem:           15982        6310         251          51        9815        9671
+Swap:           3071           0        3071
+[    5.535897] audit: type=1400 audit(1798128815.949:106): apparmor="STATUS" operation="profile_load" profile="unconfined" name="rpm" pid=611 comm="apparmor_parser"
+[    5.536040] audit: type=1400 audit(1798128815.949:107): apparmor="STATUS" operation="profile_load" profile="unconfined" name="runc" pid=613 comm="apparmor_parser"
+[    5.536809] audit: type=1400 audit(1798128815.950:108): apparmor="STATUS" operation="profile_load" profile="unconfined" name="sbuild-abort" pid=615 comm="apparmor_parser"
+[    5.538075] audit: type=1400 audit(1798128815.951:109): apparmor="STATUS" operation="profile_load" profile="unconfined" name="sbuild" pid=614 comm="apparmor_parser"
+[    5.538107] audit: type=1400 audit(1798128815.951:110): apparmor="STATUS" operation="profile_load" profile="unconfined" name="sbuild-adduser" pid=616 comm="apparmor_parser"
+[    5.538675] audit: type=1400 audit(1798128815.952:111): apparmor="STATUS" operation="profile_load" profile="unconfined" name="sbuild-checkpackages" pid=618 comm="apparmor_parser"
+[    5.538990] audit: type=1400 audit(1798128815.952:112): apparmor="STATUS" operation="profile_load" profile="unconfined" name="sbuild-apt" pid=617 comm="apparmor_parser"
+[    5.540209] audit: type=1400 audit(1798128815.953:113): apparmor="STATUS" operation="profile_load" profile="unconfined" name="sbuild-clean" pid=619 comm="apparmor_parser"
+[    5.597810] /dev/sr0: Can't lookup blockdev
+[    5.684484] mlx5_core 8b3c:00:02.0 enP35644s1: Link up
+[    5.719272] hv_netvsc e4fade4f-b40d-e4fa-de4f-b40de4fade4f eth0: Data path switched to VF: enP35644s1
+[    5.719512] mlx5_core 8b3c:00:02.0 mlx5_0: Port: 1 Link ACTIVE
+[    5.737023] 8021q: 802.1Q VLAN Support v1.8
+[    5.789627] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[    5.789998] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[    5.790195] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+[    5.790249] faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+[    5.790254] cfg80211: failed to load regulatory.db
+[    6.392757] hv_netvsc e4fade4f-b40d-e4fa-de4f-b40de4fade4f eth0: Data path switched from VF: enP35644s1
+[    6.406973] mlx5_core 8b3c:00:02.0 mlx5_0: Port: 1 Link DOWN
+[    7.002251] mlx5_core 8b3c:00:02.0 enP35644s1: Link up
+[    7.019237] hv_netvsc e4fade4f-b40d-e4fa-de4f-b40de4fade4f eth0: Data path switched to VF: enP35644s1
+[    7.019755] mlx5_core 8b3c:00:02.0 mlx5_0: Port: 1 Link ACTIVE
+[    7.481797] EXT4-fs (sda1): resizing filesystem from 19370235 to 39031035 blocks
+[    8.423046] EXT4-fs (sda1): resized filesystem to 39031035
+[    8.437967] ephemeral0: Can't lookup blockdev
+[    8.494940] systemd-fstab-generator[1071]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[    9.411654] ephemeral0: Can't lookup blockdev
+[    9.722189] loop0: detected capacity change from 0 to 8
+[    9.938180] NET: Registered PF_QIPCRTR protocol family
+[   10.853736] kauditd_printk_skb: 77 callbacks suppressed
+[   10.853740] audit: type=1400 audit(1798128821.267:191): apparmor="STATUS" operation="profile_load" profile="unconfined" name="docker-default" pid=1662 comm="apparmor_parser"
+[   11.122615] Initializing XFRM netlink socket
+[   11.144236] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+[   11.147428] systemd-fstab-generator[1875]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   11.481563] systemd-fstab-generator[2051]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   11.724350] Adding 3145724k swap on /swapfile.  Priority:-1 extents:17 across:154894336k 
+[   48.902569] hv_balloon: Max. dynamic memory size: 16384 MB
+[   83.282458] /proc/cgroups lists only v1 controllers, use cgroup.controllers of root cgroup for v2 info
+[  527.900979] kvm: kvm [4215]: vcpu0, guest rIP: 0xffffffff8d609cbd Unhandled WRMSR(0xc2) = 0xffff
