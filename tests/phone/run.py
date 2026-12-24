@@ -98,10 +98,13 @@ def attempt(do):
 def js(code, sec=60): return subprocess.run(['node', os.path.join(HERE, 'cdp.js'), code], capture_output=True, text=True, timeout=sec).stdout.strip()
 def pid(): return sh(f'pidof {PKG}').strip()
 # 구글 서비스는 업데이트하면 스스로 꺼졌다 켜져요. 그때 거기에 '꼭 필요함'으로 연결된 앱은 안드로이드가 같이 꺼요.
-# 앱을 켜는 동안 그런 연결이 생기는지 살피고, 때를 바꿔 가며 구글 서비스를 진짜로 꺼 봐요
+# 앱을 켜는 동안 그런 연결이 생기는지 살피고, 때를 바꿔 가며 구글 서비스를 진짜로 꺼 봐요.
+# 옛 웹 엔진(가상 폰 안드로이드 14의 113)은 켜질 때 구글 글꼴을 스스로 쥐고 놓지 않아서 꺼져요. 우리 앱이 막을 수 없는 부분이라,
+# 옛 엔진에서는 우리 앱 부품(이모지 글꼴)이 연결하지 않는지만 봐요. 새 엔진(안드로이드 15의 124부터 확인)에서는 한 번도 꺼지지 않아야 해요
 GMS = 'com.google.android.gms'
 def google():
     adb('root'); time.sleep(3); adb('wait-for-device'); held, lost, times = {}, [], (1, 2, 3, 4, 6, 9)
+    engine = int((re.findall(r'(\d+)\.\d+\.\d+\.\d+', sh('dumpsys webviewupdate | grep -i "current webview package"')) or [0])[0])
     for d in times:
         sh(f'am force-stop {PKG}'); end = time.time() + 30
         while time.time() < end and not sh(f'pidof {GMS}.persistent').strip(): time.sleep(1)
@@ -115,7 +118,8 @@ def google():
             time.sleep(.2)
         was = pid(); sh(f'kill -9 $(pidof {GMS}.persistent {GMS})'); time.sleep(2.5); now = pid(); print(f'  켜고 {d}초 뒤 구글 서비스 끔: 앱 {was} → {now}')
         if not was or was != now: lost.append(d)
-    step('구글 서비스가 다시 시작해도 앱이 안 꺼짐', not held and not lost, f'{len(times)}번 중 {len(lost)}번 같이 꺼짐' + (f' · 연결 {held}' if held else ''))
+    ours = adb('logcat', '-d', '-v', 'brief').count('[emojicompat-emoji-font]')
+    step('구글 서비스가 다시 시작해도 앱이 안 꺼짐', not ours and (not lost or engine < 124), f'{len(times)}번 중 {len(lost)}번 같이 꺼짐 · 웹 엔진 {engine}' + (' (옛 엔진이 스스로 물려 있음)' if lost and engine < 124 else '') + f' · 우리 앱의 글꼴 요청 {ours}번 · 쥐고 있는 연결 {held}')
 
 def main(apk):
     sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; svc power stayon true')
