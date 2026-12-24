@@ -8,6 +8,9 @@ on:
       script:
         description: 돌릴 검사(run.py = 전체, pick.py = 사진 고르기만)
         default: run.py
+      android:
+        description: 가상 폰의 안드로이드 버전(34 = 기본, 36 = 최신 웹 엔진으로 볼 때)
+        default: '34'
   push:
     branches: ['claude/**']
     paths: ['app/**', 'tests/phone/**', '.github/workflows/phone-test.yml']
@@ -65,11 +68,13 @@ jobs:
           done
 
       - name: 가상 폰 켜기
+        env:
+          API: ${{ inputs.android }}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
-          SDK="$ANDROID_HOME"; BIN="$SDK/cmdline-tools/latest/bin"; IMG="system-images;android-34;google_apis;x86_64"
+          SDK="$ANDROID_HOME"; BIN="$SDK/cmdline-tools/latest/bin"; IMG="system-images;android-${API:-34};google_apis;x86_64"
           yes | "$BIN/sdkmanager" --licenses >/dev/null || true
           "$BIN/sdkmanager" "platform-tools" "emulator" "$IMG" >/dev/null
           echo no | "$BIN/avdmanager" create avd -n phone -k "$IMG" -d pixel_6 --force
