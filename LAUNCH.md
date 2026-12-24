@@ -11,10 +11,10 @@
 | 아이콘 512×512 | `icon-512.png` |
 | 배너 1024×500 | `design/store/feature-1024x500.png` |
 | 휴대전화 화면 사진 6장 | `design/store/screen-1.jpg` ~ `screen-6.jpg` |
-| 개인정보처리방침 | https://allback100.github.io/card-price-app/privacy.html **(문의 이메일이 비어 있음)** |
+| 개인정보처리방침 | https://allback100.github.io/card-price-app/privacy.html (문의 이메일 넣음) |
 
 ## 2. 사용자가 할 일 순서
-1. **문의 이메일 정하기.** 스토어와 개인정보처리방침에 공개돼요.
+1. **문의 이메일**: `allback100@naver.com`. 개인정보처리방침에 넣었고, 스토어 연락처에도 이 주소를 적어요(공개돼요).
 2. **Play Console 가입**: 이미 있어서 건너뛰어요. 이메일은 이전 앱과 같은 것을 써도 돼요.
 3. **서명 키 만들기**: README의 '정식 서명 키로 APK 만들기' 1~3번. 키 파일과 비밀번호는 두 곳 이상에 보관해요.
 4. **스토어 파일 만들기**: https://github.com/allback100/card-price-app/actions/workflows/build-aab.yml → Run workflow. 끝나면 맨 아래 Artifacts에서 `cheojeopick-store`를 받아 압축을 풀어요. 이름이 `test-only-not-for-store`면 키가 안 들어간 거예요.

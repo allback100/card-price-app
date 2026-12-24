@@ -62,4 +62,4 @@ npx eas-cli build -p android --profile preview
 4. Actions → APK 만들기 → Run workflow. 이번 한 번만 기존 앱을 지우고 설치하면, 다음부터는 덮어 설치돼요.
 
 ## 개인정보처리방침
-`privacy.html` (웹 주소 뒤에 `/privacy.html`). Play 스토어에 낼 때 이 주소를 적어요. 맨 아래 문의 이메일 자리는 직접 채워 주세요.
+`privacy.html` (웹 주소 뒤에 `/privacy.html`). Play 스토어에 낼 때 이 주소를 적어요.
