@@ -281,6 +281,9 @@ input[type=range]{width:100%;accent-color:var(--pt);height:2.75rem;margin:0}
 .thumb{width:3.75rem;height:3.75rem;flex-shrink:0;border-radius:1.125rem;background:var(--tile);overflow:hidden}
 .thumb.lg{width:6rem;height:6rem;border-radius:1.5rem}
 .thumb.sm{width:3rem;height:3rem;border-radius:.9375rem}
+.tw{position:relative;flex-shrink:0}
+.tw>.thumb{display:block}
+.ex{position:absolute;z-index:1;top:-.3125rem;left:-.3125rem;padding:0 .375rem;border-radius:.5rem;background:var(--surface);border:1px solid var(--line-strong);color:var(--text2);font-size:.6875rem;font-weight:700;line-height:1.45;white-space:nowrap}
 :root[data-theme=dark] :is(.thumb,.gp){filter:brightness(.93)}
 .gp{width:2.75rem;height:2.75rem;flex-shrink:0;border-radius:50%;background-size:cover}
 .gp.sm{width:2.125rem;height:2.125rem}
@@ -941,7 +944,7 @@ const monthSum = (ym) => S.records.filter((r) => r.d.startsWith(ym)).reduce((a, 
 // 지금 챙길 것: 저장된 값으로 실제로 계산한 것만 보여줘요
 function tasks() {
   const out = [], perf = S.settings.perf !== false;
-  if (S.first) out.push({ i: 'gwallet', t: '가진 카드를 먼저 골라 주세요', b: '지금은 예시 카드 3장으로 계산하고 있어요.', a: 'go', g: 'pick' });
+  if (S.first) out.push({ i: 'gwallet', t: '가진 카드를 먼저 골라 주세요', b: '지금은 예시 카드 3장으로 계산해요.', a: 'go', g: 'pick' });
   for (const p of visible()) { const st = prodStats(p); if (st.hit) out.push({ i: 'gtag', t: josa(cut(p.name), '이', '가') + ' 목표가에 왔어요', b: fmt(st.b.final) + '원 · ' + SNAME[st.b.s] + (p.own ? '' : ' · 예시'), a: 'product', g: p.id }); }
   if (perf && !S.first) {
     const un = S.mine.filter((n) => CARD[n].req && usageOf(n).last === 'unknown');
@@ -1052,6 +1055,8 @@ const plate = (n) => plateOf(n, CARD[n].c, CARD[n].k === 'pay');
 const mcard = (n, cls = '') => '<span class="mcard ' + (CARD[n] && CARD[n].k === 'pay' ? '' : 'chip3 ') + cls + '" style="' + (CARD[n] ? cv(n) : '') + '" aria-hidden="true"></span>';
 const dot = (n) => (CARD[n] ? '<span class="dot" style="background:' + CARD[n].c[1] + '"></span>' : '');
 const EX = '<span class="tag">예시</span>';
+// 상품 목록에서는 '예시'를 사진 모서리에 붙여요(이름 옆에 두면 혼자 다음 줄로 떨어져요)
+const exThumb = (p, cls) => p.own ? thumb(p, cls) : '<span class="tw"><span class="ex">예시</span>' + thumb(p, cls) + '</span>';
 function tabbar(cur) {
   const t = (k, label, icon) => '<a href="#" data-act="tab" data-arg="' + k + '"' + (cur === k ? ' aria-current="page"' : '') + '>' + ic(icon) + label + '</a>';
   return '<nav class="tabbar" aria-label="주요 메뉴">' + t('home', '홈', 'home') + t('calc', '계산', 'calc') + t('wish', '관심상품', 'heart') + t('cards', '내 카드', 'card') + '</nav>';
@@ -1111,7 +1116,7 @@ function viewHome() {
     '<section class="sec"><div class="sec-head"><h2 class="h2">사고 싶은 것</h2>' + (st.length ? '<button class="link" data-act="tab" data-arg="wish">전체 ' + st.length + '개</button>' : '') + '</div>' +
       (hero ? '<div class="list hair">' + [hero, ...st.filter((x) => x !== hero).slice(0, 3)].map(prodRow).join('') + '</div>' : emptyWish()) + '</section>') + tabbar('home');
 }
-const prodRow = (x) => '<a href="#" class="item" data-act="product" data-arg="' + x.p.id + '">' + thumb(x.p) + '<span class="grow"><span class="nm">' + esc(x.p.name) + (x.p.own ? '' : ' ' + EX) + '</span><span class="via-line">' + SNAME[x.b.s] + (x.b.best ? ' · ' + esc(x.b.best.card) : '') + '</span></span><span class="pr"><b class="mono">' + fmt(x.b.final) + '</b>' + (x.hit ? '<span class="tag save">목표 도달</span>' : deltaTag(x.delta)) + '</span></a>';
+const prodRow = (x) => '<a href="#" class="item" data-act="product" data-arg="' + x.p.id + '">' + exThumb(x.p) + '<span class="grow"><span class="nm">' + esc(x.p.name) + '</span><span class="via-line">' + SNAME[x.b.s] + (x.b.best ? ' · ' + esc(x.b.best.card) : '') + '</span></span><span class="pr"><b class="mono">' + fmt(x.b.final) + '</b>' + (x.hit ? '<span class="tag save">목표 도달</span>' : deltaTag(x.delta)) + '</span></a>';
 const emptyWish = () => '<div class="empty panel">' + pic('gbag') + '<b>사고 싶은 상품을 넣어 보세요</b><span>쇼핑몰에서 본 가격을 넣어 두면 내 카드 기준으로 비교하고, 가격 기록도 쌓여요.</span><button class="btn primary" data-act="newcalc">가격 넣기</button></div>';
 
 // ───────── 화면: 결제 전 계산 ─────────
@@ -1232,7 +1237,7 @@ function viewWish() {
     '<div class="row wrap"><button class="btn primary grow" data-act="newcalc">' + ic('plus', 'sm') + '상품 넣기</button><button class="btn grow" data-act="opencart">' + ic('bag', 'sm') + '카드 나눠 쓰기</button></div>' +
     '<section class="sec"><div class="chips">' + [['all', '전체'], ['own', '내가 넣은 것'], ['drop', '내려감'], ['hit', '목표 도달']].map(([k, l]) => '<button class="chip" data-act="wf" data-arg="' + k + '" aria-pressed="' + (S.wishFilter === k) + '">' + l + ' <span class="mono">' + cnt[k] + '</span></button>').join('') + '</div>' +
       '<div class="sec-head" style="align-items:center"><span class="cap">내 카드로 실제로 드는 돈</span><label class="row sort">정렬<select data-input="sort">' + [['drop', '많이 내린 순'], ['cheap', '싼 순'], ['name', '이름 순']].map(([k, l]) => '<option value="' + k + '"' + (S.wishSort === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' +
-      (list.length ? '<div class="list hair">' + list.map((x) => '<div class="wish-item"><a href="#" class="item" data-act="product" data-arg="' + x.p.id + '">' + thumb(x.p) + '<span class="grow"><span class="nm">' + esc(x.p.name) + (x.p.own ? '' : ' ' + EX) + '</span><span class="via-line">' + dot(x.b.best && x.b.best.card) + SNAME[x.b.s] + (x.b.best ? ' · ' + esc(x.b.best.card) : '') + '</span><span class="row wrap" style="gap:.25rem .5rem"><b class="mono" style="font-size:1.0625rem">' + fmt(x.b.final) + '원</b>' + (x.hit ? '<span class="tag save">목표 도달</span>' : deltaTag(x.delta)) + '</span></span></a><button class="goal-btn" data-act="goal" data-arg="' + x.p.id + '" aria-label="' + esc(x.p.name) + ' 목표가">' + (spark(x.h.slice(-30), x.delta <= 0 ? 'var(--save)' : 'var(--up)') || ic('target', 'sm')) + '<span class="cap">' + (S.targets[x.p.id] ? '목표 <span class="mono">' + fmt(S.targets[x.p.id]) + '</span>' : '목표가 정하기') + '</span></button></div>').join('') + '</div>'
+      (list.length ? '<div class="list hair">' + list.map((x) => '<div class="wish-item"><a href="#" class="item" data-act="product" data-arg="' + x.p.id + '">' + exThumb(x.p) + '<span class="grow"><span class="nm">' + esc(x.p.name) + '</span><span class="via-line">' + dot(x.b.best && x.b.best.card) + SNAME[x.b.s] + (x.b.best ? ' · ' + esc(x.b.best.card) : '') + '</span><span class="row wrap" style="gap:.25rem .5rem"><b class="mono" style="font-size:1.0625rem">' + fmt(x.b.final) + '원</b>' + (x.hit ? '<span class="tag save">목표 도달</span>' : deltaTag(x.delta)) + '</span></span></a><button class="goal-btn" data-act="goal" data-arg="' + x.p.id + '" aria-label="' + esc(x.p.name) + ' 목표가">' + (spark(x.h.slice(-30), x.delta <= 0 ? 'var(--save)' : 'var(--up)') || ic('target', 'sm')) + '<span class="cap">' + (S.targets[x.p.id] ? '목표 <span class="mono">' + fmt(S.targets[x.p.id]) + '</span>' : '목표가 정하기') + '</span></button></div>').join('') + '</div>'
         : '<div class="empty">이 조건에 맞는 상품이 없어요.</div>') + '</section>' +
     (S.settings.sample !== false && st.some((x) => !x.p.own) ? '<div class="row between wrap"><span class="cap grow">‘예시’가 붙은 상품은 써 보기용이에요.</span><button class="link" data-act="sample">예시 모두 숨기기</button></div>' : ''))) + tabbar('wish');
 }
@@ -1240,7 +1245,7 @@ function viewWish() {
 function viewCart() {
   const all = visible(), sel = S.cart.map(prod).filter((p) => p && all.includes(p)), r = sel.length > 1 ? splitPlan(sel, S.mine) : null;
   return main(topbar('카드 나눠 쓰기') + '<div class="row" style="margin-top:-.5rem">' + gp('gcoupon', 'md') + '<p class="cap grow" style="margin:0">여러 개를 사면 한 카드에 할인이 몰려 월 한도가 먼저 끝나요. 한도를 나눠 쓰는 가장 싼 조합을 찾아 드려요.</p></div>' +
-    '<section class="sec"><div class="sec-head"><h2 class="h2">살 상품</h2><span class="cap">' + sel.length + '개 선택 · 최대 8개</span></div><div class="panel list">' + all.map((p) => { const on = S.cart.includes(p.id); return '<button class="check" role="checkbox" aria-checked="' + on + '" data-act="cartpick" data-arg="' + p.id + '"><span class="cb">' + (on ? ic('check', 'sm') : '') + '</span>' + thumb(p, 'sm') + '<span class="grow">' + esc(p.name) + (p.own ? '' : ' ' + EX) + '</span><span class="mono">' + fmt(ranking(p, S.mine)[0].final) + '</span></button>'; }).join('') + '</div></section>' +
+    '<section class="sec"><div class="sec-head"><h2 class="h2">살 상품</h2><span class="cap">' + sel.length + '개 선택 · 최대 8개</span></div><div class="panel list">' + all.map((p) => { const on = S.cart.includes(p.id); return '<button class="check" role="checkbox" aria-checked="' + on + '" data-act="cartpick" data-arg="' + p.id + '"><span class="cb">' + (on ? ic('check', 'sm') : '') + '</span>' + exThumb(p, 'sm') + '<span class="grow">' + esc(p.name) + '</span><span class="mono">' + fmt(ranking(p, S.mine)[0].final) + '</span></button>'; }).join('') + '</div></section>' +
     (r ? '<section class="result"><span class="eyebrow">이렇게 나눠 결제하세요</span><div class="mono serif bigp">' + fmt(r.total) + '<span>원</span></div><div class="gold">' + (r.gain > 0 ? '따로 고를 때보다 ' + fmt(r.gain) + '원 더 아껴요' : '카드 한도가 겹치지 않아 각자 가장 싼 조합이에요') + '</div><div class="receipt">' +
       r.rows.map((x) => '<div class="rline"><span>' + esc(x.p.name) + '<small class="cond">' + SNAME[x.s] + (x.card ? ' · <b>' + esc(x.card) + '</b> −' + fmt(x.amt) : ' · 카드 혜택 없음') + '</small></span><span class="mono">' + fmt(x.final) + '</span></div>').join('') + '<div class="rtotal"><span>카드 혜택으로 아끼는 돈</span><span class="mono">' + fmt(r.plain - r.total) + '원</span></div></div></section>' : '<div class="empty">두 개 이상 고르면 바로 계산해요.</div>'));
 }
