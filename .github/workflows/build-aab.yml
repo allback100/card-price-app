@@ -1,0 +1,84 @@
+# 구글 플레이에 올릴 파일(AAB)을 만들어요. (Actions 탭 → "스토어 파일(AAB) 만들기" → Run workflow)
+# 서명 키(README의 '정식 서명 키')를 Secrets에 넣은 뒤에 만든 파일만 스토어에 올릴 수 있어요.
+# 키가 없으면 시험용으로 만들어서 문제가 없는지만 확인해요. 이름에 '시험용'이 붙어요.
+name: 스토어 파일(AAB) 만들기
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install --no-audit --no-fund
+      - run: npx expo prebuild --platform android --no-install
+        env:
+          CI: "1"
+
+      - name: 서명 키 준비 (있을 때만)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"; echo "SIGN=1" >> "$GITHUB_ENV"; echo "NAME=cheojeopick-store" >> "$GITHUB_ENV"
+          else
+            echo "NAME=test-only-not-for-store" >> "$GITHUB_ENV"; echo "::warning::서명 키가 없어서 시험용으로 만들어요. 스토어에는 올릴 수 없어요."
+          fi
+
+      - name: AAB 만들기
+        working-directory: app/android
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          A="bundleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64"
+          if [ "$SIGN" = "1" ]; then
+            ./gradlew $A \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
+              -Pandroid.injected.signing.store.password="$KS_PASS" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASS"
+          else
+            ./gradlew $A
+          fi
+
+      - name: 스토어 조건 확인 (이름, 안드로이드 버전, 16KB, 서명)
+        run: |
+          set -euo pipefail
+          F=android/app/build/outputs/bundle/release/app-release.aab; mkdir -p ../out ../x; cp "$F" "../out/$NAME.aab"
+          curl -sSfL -o ../bt.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          m() { java -jar ../bt.jar dump manifest --bundle "$F" --xpath "$1"; }
+          P=$(m /manifest/@package); T=$(m /manifest/uses-sdk/@android:targetSdkVersion); V=$(m /manifest/@android:versionName); C=$(m /manifest/@android:versionCode)
+          echo "이름 $P · 버전 $V (코드 $C) · 안드로이드 API $T"
+          [ "$P" = io.github.allback100.cardprice ] && [ "$T" -ge 36 ]
+          m /manifest | grep -o 'uses-permission[^>]*android:name="[^"]*"' | sort -u || true
+          unzip -q -o "$F" 'base/lib/*' -d ../x; bad=0
+          for so in $(find ../x -path '*64*' -name '*.so'); do
+            for a in $(readelf -lW "$so" | awk '$1=="LOAD"{print $NF}'); do [ $((a)) -ge 16384 ] || { echo "16KB에 안 맞음: $so ($a)"; bad=1; }; done
+          done
+          [ $bad = 0 ] && echo "16KB 조건 맞음: $(find ../x -path '*64*' -name '*.so' | wc -l)개"
+          keytool -printcert -jarfile "$F" | grep -E "Owner|SHA256:" || true
+          ls -l ../out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
