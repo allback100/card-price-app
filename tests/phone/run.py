@@ -91,6 +91,25 @@ def attempt(do):
 # 앱 안 웹 화면에 직접 물어보기(화면 글자 읽기 도구가 새로 뜬 웹 화면을 못 읽을 때가 있어요)
 def js(code, sec=60): return subprocess.run(['node', os.path.join(HERE, 'cdp.js'), code], capture_output=True, text=True, timeout=sec).stdout.strip()
 def pid(): return sh(f'pidof {PKG}').strip()
+# 구글 서비스는 업데이트하면 스스로 꺼졌다 켜져요. 그때 거기에 '꼭 필요함'으로 연결된 앱은 안드로이드가 같이 꺼요.
+# 앱을 켜는 동안 그런 연결이 생기는지 살피고, 때를 바꿔 가며 구글 서비스를 진짜로 꺼 봐요
+GMS = 'com.google.android.gms'
+def google():
+    adb('root'); time.sleep(3); adb('wait-for-device'); held, lost, times = {}, [], (1, 2, 3, 4, 6, 9)
+    for d in times:
+        sh(f'am force-stop {PKG}'); end = time.time() + 30
+        while time.time() < end and not sh(f'pidof {GMS}.persistent').strip(): time.sleep(1)
+        time.sleep(2); sh(f'am start -n {PKG}/.MainActivity'); end = time.time() + d
+        while time.time() < end:
+            name = ''
+            for l in sh(f'dumpsys activity -a -p {GMS} providers').splitlines():
+                m = re.search(r'ContentProviderRecord\{\S+ \S+ (\S+?)\}', l); name = m.group(1) if m else name
+                m = re.search(re.escape(PKG) + r'\S* s(\d+)/(\d+) u\d+/\d+', l)
+                if m and int(m.group(2)): held[name] = max(held.get(name, 0), int(m.group(1)))
+            time.sleep(.2)
+        was = pid(); sh(f'kill -9 $(pidof {GMS}.persistent {GMS})'); time.sleep(2.5); now = pid(); print(f'  켜고 {d}초 뒤 구글 서비스 끔: 앱 {was} → {now}')
+        if not was or was != now: lost.append(d)
+    step('구글 서비스가 다시 시작해도 앱이 안 꺼짐', not held and not lost, f'{len(times)}번 중 {len(lost)}번 같이 꺼짐' + (f' · 연결 {held}' if held else ''))
 
 def main(apk):
     sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; svc power stayon true')
@@ -195,6 +214,8 @@ def main(apk):
         for l in ps.splitlines(): sh('kill -9 ' + l.split()[0])
         ok = wait(r'어떤 카드로', 30) or '어떤 카드로' in js("(document.querySelector('#app') || {}).innerText || ''"); step('웹 화면이 꺼져도 다시 뜸', at and ps and ok and was == pid(), '' if ok else texts())
     else: step('월말 알림 예약됨', False, '설정 단추를 못 찾음: ' + texts())
+    # 8) 구글 서비스가 업데이트로 다시 시작하는 상황
+    google()
     log = adb('logcat', '-d', '-v', 'brief'); open(f'{OUT}/logcat.txt', 'w').write(log)
     crash = [l for l in log.splitlines() if re.search(r'Process: ' + PKG + r'|ANR in ' + PKG + r'|E/ReactNativeJS', l)]; step('멈춤·오류 기록 없음', not crash, ' / '.join(crash[:3]))
     bad = [r for r in results if not r[1]]; open(f'{OUT}/result.txt', 'w').write('\n'.join(('성공 ' if o else '실패 ') + n + ' ' + t for n, o, t in results) + '\n' + ver)
