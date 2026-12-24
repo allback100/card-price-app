@@ -79,7 +79,9 @@ const { chromium, open } = require('./lib');
     // 픽이의 설명은 계산한 값과 같아야 해요
     { S.mine = ['삼성카드', '신한카드', '네이버페이']; S.usage = {}; S.records = []; S.settings = { ...S.settings, perf: true }; const op = cardOptions({ s: 'coupang', base: 129000, coupon: 0, ship: 0 }, S.mine), w = whyText(op[0], op, 'coupang').replace(/<[^>]+>/g, ' ');
       ok(op[0].card === '삼성카드' && w.includes('쿠팡에서  5% 를 깎아') && w.includes(fmt(op[0].amt - op[1].amt) + '원') && w.includes('신한카드보다') && w.includes(fmt(op[0].capLeft - op[0].amt) + '원 남아요'), '픽이 설명: 1등 카드 ' + w); const w2 = whyText(op[1], op, 'coupang').replace(/<[^>]+>/g, ' '); ok(w2.includes('삼성카드로 내면') && w2.includes('더 싸요'), '픽이 설명: 다른 카드를 고르면 1등 카드를 알려줌 ' + w2);
-      const nv = cardOptions({ s: 'naver', base: 50000, coupon: 0, ship: 0 }, S.mine), w3 = whyText(nv[0], nv, 'naver'); ok(nv[0].card === '네이버페이' && w3.includes('포인트로 쌓아'), '픽이 설명: 적립'); }
+      const nv = cardOptions({ s: 'naver', base: 50000, coupon: 0, ship: 0 }, S.mine), w3 = whyText(nv[0], nv, 'naver'); ok(nv[0].card === '네이버페이' && w3.includes('포인트로 쌓아'), '픽이 설명: 적립');
+      const say = () => { const l = cardOptions({ s: 'coupang', base: 129000, coupon: 0, ship: 0 }, S.mine); return whyText(l[0], l, 'coupang'); };
+      S.usage = { '신한카드': { m: S.month, last: 'yes', spent: 0, got: 99999 } }; ok(say().includes('신한카드는 이번 달 할인 한도를 다 써서 뺐어요.'), '픽이 설명: 한도를 다 써서 빠진 카드 ' + say()); S.usage = { '신한카드': { m: S.month, last: 'no', spent: 0, got: 0 } }; ok(say().includes('신한카드는 지난달 실적을 못 채워 뺐어요.'), '픽이 설명: 실적을 못 채워 빠진 카드 ' + say()); S.usage = {}; S.mine = ['삼성카드', '네이버페이']; ok(say().includes('다른 카드는 여기서 할인이 없어요.'), '픽이 설명: 정말 할인이 없을 때'); S.mine = ['삼성카드']; ok(!/다른 카드|보다/.test(say()), '픽이 설명: 카드가 한 장이면 비교하지 않음'); S.mine = ['삼성카드', '신한카드', '네이버페이']; }
     // 월말 7일 안에는 실적이 남은 카드를 한 장 알려줘요
     { S.first = false; S.usage = {}; const has = tasks().some((x) => x.i === 'due'); ok(has === (daysLeft() <= 7), '실적 마감 알림: ' + daysLeft() + '일 남음'); S.settings.perf = false; ok(!tasks().some((x) => x.i === 'due'), '실적 관리를 끄면 마감 알림 없음'); S.settings.perf = true; }
     // 색을 입히는 3D 카드: 흰 카드와 칩 그림이 있고, 카드는 칩이 있고 간편결제는 없어요. 지운 카드 이름도 오류 없이 그려져요

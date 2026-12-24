@@ -1183,9 +1183,9 @@ const emptyWish = () => '<div class="empty panel">' + pic('nowish') + '<b>사고
 // 왜 이 카드인지 픽이가 말로 설명해요. 모두 계산한 값에서 나온 문장이에요
 function whyText(cur, opts, s) {
   const r = cur.rule, b = (x) => '<b>' + x + '</b>', T = [(r.store === 'all' ? '어디서나 ' : SNAME[s] + '에서 ') + b(ruleVal(r)) + (r.amt ? '을' : '를') + (r.type === 'point' ? ' 포인트로 쌓아 줘요.' : ' 깎아 줘요.')];
-  const two = opts.find((x) => x.card !== cur.card), d = two ? cur.amt - two.amt : 0;
+  const two = opts.find((x) => x.card !== cur.card), d = two ? cur.amt - two.amt : 0, out = opts.find((x) => x.cut);
   if (cur.capped) T.push('남은 할인 한도가 ' + fmt(cur.capLeft) + '원이라 그만큼만 받아요.');
-  if (two && d > 0) T.push(two.amt ? esc(two.card) + '보다 ' + b(fmt(d) + '원') + ' 더 싸요.' : '다른 카드는 여기서 할인이 없어요.');
+  if (two && d > 0) T.push(two.amt ? esc(two.card) + '보다 ' + b(fmt(d) + '원') + ' 더 싸요.' : out ? esc(josa(out.card, '은', '는')) + ' ' + out.why.replace('제외', '뺐어요') + '.' : '다른 카드는 여기서 할인이 없어요.');
   else if (two && d < 0) T.push(esc(ro(two.card)) + ' 내면 ' + b(fmt(-d) + '원') + ' 더 싸요.');
   else if (two) T.push(esc(josa(two.card, '과', '와')) + ' 할인은 똑같아요.');
   if (Number.isFinite(cur.capLeft) && !cur.capped) T.push(cur.capLeft - cur.amt > 0 ? '이번 달 할인은 ' + fmt(cur.capLeft - cur.amt) + '원 남아요.' : '이 결제로 이번 달 할인 한도를 다 써요.');
