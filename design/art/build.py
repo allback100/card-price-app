@@ -1,16 +1,14 @@
 """GPT로 만든 그림(src/)을 잘라서 앱에 넣어요.
 준비: pip install pillow numpy scipy  /  사용: python build.py
  - index.html 맨 끝의 <style id="pics">: 상품 18, 기능 그림 78, 카드마다 색을 입히는 흰 카드
- - 앱 아이콘, 켤 때 화면, 알림 아이콘, 웹 아이콘
+ - 알림 아이콘. 한글 앱 아이콘과 시작 화면은 별도로 관리해요.
 그림을 바꾸려면 src/의 파일을 같은 이름으로 바꾸고 다시 돌려요."""
 import base64, io, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
-ICON = 'pig'                         # 앱 아이콘: 돼지 저금통 '픽이'(func-2의 첫 그림). 예전 시안은 src/icon-a~d
 TILE = np.array([234, 242, 253.])    # 상품 사진 뒤 연한 하늘색
-SKY = (192, 223, 253)                # 아이콘과 켤 때 화면의 하늘색 = #C0DFFD (app.json, App.js, manifest와 같은 값)
 src = lambda n: np.asarray(Image.open(os.path.join(HERE, 'src', n + '.webp')).convert('RGB')).astype('float32')
 pic = lambda a: Image.fromarray(np.clip(np.round(a), 0, 255).astype('uint8'))
 def fit(im, w, h=None): return im.resize((w, h or round(im.height * w / im.width)), Image.LANCZOS)
@@ -77,13 +75,9 @@ def card():
     a = src('card'); body = biggest(nd.binary_closing((a[..., 2] - a[..., 0] >= 4) & (a.mean(2) < 247), iterations=3)); body = nd.gaussian_filter(nd.binary_opening(nd.binary_fill_holes(body), iterations=6).astype('float32'), 4) > .5; chip = nd.binary_fill_holes(nd.binary_closing(biggest(nd.binary_opening((a[..., 2] - a[..., 0] < 7) & nd.binary_erosion(body, iterations=30), iterations=2)), iterations=8)); chip = nd.binary_dilation(chip, iterations=3)
     c, al = soft(body, a); g = c.mean(2); base = np.median(g[nd.binary_erosion(body, iterations=40) & ~chip]); y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; light = 1 + .06 * np.clip(1 - np.hypot((x - 330) / 900, (y - 250) / 620), 0, 1)
     g = np.where(nd.binary_dilation(chip, iterations=3), base, g); v = np.clip(g / base * .94 * light, 0, 1) * 255; im = rgba(np.dstack([v, v, v]), al); b = im.getchannel('A').getbbox(); cc, ca = soft(chip, np.clip(a * 1.04, 0, 255), 0); return im.crop(b), rgba(cc, ca).crop(b)
-# ───── 아이콘: 돼지 그림의 동그라미 색과 바탕색이 같아서, 하늘색 네모 위에 올리면 돼지만 보여요 ─────
-def pig(): return disc(*next(pieces(src('func-2'))))
-def onsky(im, size, k):  # 동그라미 지름이 그림 폭의 k배가 되게
-    d = im.resize((round(size * k),) * 2, Image.LANCZOS); o = Image.new('RGBA', (size, size), (*SKY, 255)); p = (size - d.width) // 2
-    o.alpha_composite(d if p >= 0 else d.crop((-p, -p, size - p, size - p)), (max(p, 0),) * 2); return o.convert('RGB')
+# 알림용 단색 아이콘
 def glyph(n=1024, pad=.0):
-    """알림 아이콘과 '테마 아이콘'용 흰색 한 가지 모양: 돼지 저금통"""
+    """알림 아이콘용 흰색 한 가지 모양: 돼지 저금통"""
     z = n * 4; m = Image.new('L', (z, z), 0); q = ImageDraw.Draw(m); B = lambda x0, y0, x1, y1: [x0 * z, y0 * z, x1 * z, y1 * z]; P = lambda *v: [(x * z, y * z) for x, y in v]
     q.ellipse(B(.17, .27, .85, .78), fill=255); q.rounded_rectangle(B(.10, .44, .30, .65), .07 * z, fill=255); q.polygon(P((.27, .38), (.27, .17), (.46, .29)), fill=255)
     for x in (.30, .62): q.rounded_rectangle(B(x, .66, x + .12, .85), .05 * z, fill=255)
@@ -105,11 +99,7 @@ def main():
     for n, im in F.items(): z = SIZE.get(n, 132); put('.p-' + n + '{background-image:%s}', small(im, z), 70 if z > 200 else 66)
     put(':root{--c3:%s}', fit(body, 330), 80); put(':root{--c3c:%s}', fit(chip, 330), 84)
     p = os.path.join(ROOT, 'index.html'); s = open(p, encoding='utf-8').read(); a = s.index('<style id="pics">\n') + len('<style id="pics">\n'); b = s.index('</style>', a); s = s[:a] + '\n'.join(css) + '\n' + s[b:]; open(p, 'w', encoding='utf-8').write(s); print('그림', len(css), '장', total // 1024, 'KB · index.html', len(s.encode()) // 1024, 'KB')
-    # 아이콘: 웹은 받은 그림 그대로, 안드로이드는 물건과 바탕을 따로(폰이 어떤 모양으로 잘라도 물건이 안 잘리게)
-    A = os.path.join(ROOT, 'app', 'assets'); g = pig(); save = lambda im, *n, **k: im.save(os.path.join(*n), optimize=True, **k)
-    save(onsky(g, 1024, 1.04), A, 'icon.png'); [save(onsky(g, z, 1.04), ROOT, 'icon-%d.png' % z) for z in (512, 192)]; save(onsky(g, 512, .84), ROOT, 'icon-maskable-512.png')
-    # Expo가 앱을 만들 때 반투명한 점을 어둡게 해서, 아이콘과 켤 때 그림은 바탕까지 칠한(투명한 곳이 없는) 그림으로 줘요
-    save(Image.new('RGB', (1024, 1024), SKY), A, 'adaptive-back.png'); save(onsky(g, 1024, .66), A, 'adaptive-icon.png'); save(onsky(g, 660, .98), A, 'splash.png')
-    save(center(glyph(), 1024, .28), A, 'adaptive-mono.png'); save(center(glyph(), 96, .47), A, 'notify.png')
+    # 별도로 등록한 한글 런처·웹 아이콘과 시작 화면을 유지해요.
+    center(glyph(), 96, .47).save(os.path.join(ROOT, 'app', 'assets', 'notify.png'), optimize=True)
     # 스토어 배너와 링크 미리보기 그림은 design/store/banner.js가 만들어요
 if __name__ == '__main__': main()
