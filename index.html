@@ -25,11 +25,11 @@
   var THEMES = ['system', 'light', 'dark'];
   var SIZES = { small: 0.9, normal: 1, large: 1.15, xlarge: 1.3 };
   function clean(v) {
-    var o = { theme: 'system', size: 'normal', perf: true, sample: true, remind: false };
+    var o = { theme: 'system', size: 'normal', perf: true, sample: true, remind: false, bk: true };
     if (v && typeof v === 'object') {
       if (THEMES.indexOf(v.theme) >= 0) o.theme = v.theme;
       if (typeof v.size === 'string' && Object.prototype.hasOwnProperty.call(SIZES, v.size)) o.size = v.size;
-      ['perf', 'sample', 'remind'].forEach(function (k) { if (typeof v[k] === 'boolean') o[k] = v[k]; });
+      ['perf', 'sample', 'remind', 'bk'].forEach(function (k) { if (typeof v[k] === 'boolean') o[k] = v[k]; });
     }
     return o;
   }
@@ -247,6 +247,8 @@ a.chip{text-decoration:none}
 .fld select,.sort select{border:1.5px solid var(--line-strong);border-radius:1rem;background:var(--surface);color:var(--text);padding:0 .625rem;width:100%;min-width:0}
 .fld select{min-height:3rem}
 .sort{gap:.375rem;font-size:.875rem;color:var(--sub);flex-shrink:0}
+.memo{width:100%;font:inherit;font-size:1rem;line-height:1.5;border:1.5px solid var(--line-strong);border-radius:1rem;background:var(--surface);color:var(--text);padding:.75rem .875rem;resize:vertical}
+.bkline{font-size:.875rem}.addr{overflow-wrap:anywhere}
 .code{width:100%;font-family:ui-monospace,Menlo,monospace;font-size:.75rem;line-height:1.5;border:1.5px solid var(--line-strong);border-radius:1rem;background:var(--surface);color:var(--text);padding:.75rem;resize:vertical;word-break:break-all}
 input[type=range]{width:100%;accent-color:var(--pt);height:2.75rem;margin:0}
 
@@ -795,7 +797,7 @@ async function shotRead(file, tick) {
 }
 
 // ───────── 저장과 검증 ─────────
-const K = { mine: 'card-price-app-v1:mine', usage: 'card-price-app-v1:usage', alerts: 'card-price-app-v1:alerts', own: 'card-price-app-v1:own', records: 'card-price-app-v1:records', benefits: 'card-price-app-v1:benefits' };
+const K = { mine: 'card-price-app-v1:mine', usage: 'card-price-app-v1:usage', alerts: 'card-price-app-v1:alerts', own: 'card-price-app-v1:own', records: 'card-price-app-v1:records', benefits: 'card-price-app-v1:benefits', bk: 'card-price-app-v1:backup' };
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 let saveFail = false;
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); saveFail = false; } catch (e) { saveFail = true; } };
@@ -857,6 +859,8 @@ function cleanAlerts(v, own = []) {
   const hidden = isObj(v) && Array.isArray(v.hidden) ? SAMPLES.map((p) => p.id).filter((id) => v.hidden.map(String).includes(id)) : [];
   return { targets, hidden };
 }
+// 마지막 백업 { at: 날짜, sig: 그때 내용의 지문, later: '나중에'를 누른 날짜 }
+const cleanBk = (v) => ({ at: isObj(v) && isYmd(v.at) ? v.at : '', sig: isObj(v) ? text(v.sig, 16) : '', later: isObj(v) && isYmd(v.later) ? v.later : '' });
 // 달이 바뀌면: 이번 달 값은 0부터, 지난달에 실적을 채운 게 확실하면 '충족'으로 넘겨요
 function rollUsage(usage, records, cur) {
   const prev = ymShift(cur, -1), out = {}, names = new Set([...Object.keys(usage), ...records.filter((r) => r.d.startsWith(prev)).map((r) => r.card)]);
@@ -880,7 +884,7 @@ const S = {
   cardKind: 'all', cardQ: '', cardTab: 'cards', recYm: ymOf(), asking: false,
   first: MINE0 === null, mine: MINE0 && (MINE0.length || Array.isArray(read(K.mine))) ? MINE0 : DEFAULT_MINE.slice(),
   settings: window.CPA.get(), ben: BEN, records: REC0, own: OWN0, usage: rollUsage(cleanUsage(read(K.usage)), REC0, ymOf()), month: ymOf(),
-  c: NOCALC(), cinfo: '', uDraft: null, rd: null, rerr: '', backup: '', backupIn: false, link: null, fromStore: null,
+  c: NOCALC(), cinfo: '', uDraft: null, rd: null, rerr: '', backup: '', backupIn: false, link: null, fromStore: null, bk: cleanBk(read(K.bk)), fb: '',
 };
 const save = {
   mine: () => { S.first = false; write(K.mine, S.mine); }, usage: () => { write(K.usage, S.usage); remind(); }, records: () => { write(K.records, S.records); remind(); },
@@ -1004,6 +1008,23 @@ function prodStats(p) {
   return { p, r, b, h, log, delta: h.length > 1 ? b.final - h[h.length - 2] : 0, low: Math.min(...h), high: Math.max(...h), hit: !!S.targets[p.id] && b.final <= S.targets[p.id] };
 }
 const monthSum = (ym) => S.records.filter((r) => r.d.startsWith(ym)).reduce((a, r) => ({ n: a.n + 1, pay: a.pay + r.pay, got: a.got + r.got }), { n: 0, pay: 0, got: 0 });
+// 백업 알림: 직접 넣은 것이 5개 넘게 쌓였는데 백업이 없거나, 30일이 지났고 그 뒤로 내용이 바뀌었을 때만
+const bkCount = () => S.records.length + S.own.length + Object.keys(S.ben).length;
+const dataSig = () => { const t = JSON.stringify([S.mine, S.ben, S.records, S.own, S.targets, S.hidden]); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + t.length.toString(36); };
+const ago = (d) => (d ? Math.abs(daysSince(d)) : Infinity); // 폰 시계를 뒤로 돌려도 영영 멈추지 않게
+function bkNeed() {
+  const n = bkCount(), b = S.bk; if (S.settings.bk === false || n < 5 || ago(b.later) < 30) return null;
+  if (!b.at) return { d: 0, n };
+  return ago(b.at) >= 30 && b.sig !== dataSig() ? { d: ago(b.at), n } : null;
+}
+const markBackup = () => { S.bk = { at: ymd(), sig: dataSig(), later: '' }; write(K.bk, S.bk); };
+const bkLine = () => (S.bk.at ? '마지막 백업: ' + dayText(S.bk.at) + (S.bk.sig === dataSig() ? ' · 그 뒤로 바뀐 내용이 없어요' : ' · 그 뒤로 바뀐 내용이 있어요') : '아직 백업하지 않았어요');
+// 의견 보내기: 사용자가 메일 앱에서 직접 보내요. 버전과 화면 크기만 덧붙이고 카드·기록은 넣지 않아요
+const MAILTO = 'allback100@naver.com';
+const canMail = () => !window.ReactNativeWebView || nativeCan('mail');
+const appCode = () => { const n = window.__CPA_NATIVE; return window.ReactNativeWebView && n && Number.isInteger(n.code) ? '폰 앱 ' + n.code : '웹'; };
+const fbText = () => S.fb.trim() + '\n\n---\n최저픽 ' + VERSION + ' (' + appCode() + ')\n' + deviceLine();
+const fbUrl = () => 'mailto:' + MAILTO + '?subject=' + encodeURIComponent('최저픽 의견') + '&body=' + encodeURIComponent(fbText().replace(/\n/g, '\r\n'));
 // 지금 챙길 것: 저장된 값으로 실제로 계산한 것만 보여줘요
 function tasks() {
   const out = [], perf = S.settings.perf !== false;
@@ -1018,6 +1039,8 @@ function tasks() {
     const near = daysLeft() <= 7 && S.mine.filter((n) => CARD[n].req).map((n) => [n, CARD[n].req - usageOf(n).spent]).filter((x) => x[1] > 0).sort((a, b) => a[1] - b[1])[0];
     if (near) out.push({ i: 'due', t: near[0] + ' 실적까지 ' + fmt(near[1]) + '원', b: daysLeft() ? +S.month.slice(5) + '월이 ' + daysLeft() + '일 남았어요' : '오늘이 ' + +S.month.slice(5) + '월 마지막 날이에요', a: 'cardinfo', g: near[0] });
   }
+  // 홈에는 3개까지만 보여서, 다른 알림에 계속 밀리지 않게 늦어도 세 번째에 둬요
+  const bk = bkNeed(); if (bk) out.splice(Math.min(out.length, 2), 0, { i: 'backup', t: bk.d ? '백업한 지 ' + bk.d + '일 됐어요' : '아직 백업하지 않았어요', b: '앱을 지우면 넣은 정보 ' + bk.n + '개가 사라져요.', a: 'gobackup', g: '' });
   for (const p of S.own) { const d = Math.max(...p.offers.map((o) => -daysSince(o.at))) * -1; if (d >= 7) out.push({ i: 'oldprice', t: josa(cut(p.name), '은', '는') + ' ' + d + '일 전 가격이에요', b: '다시 보고 고치면 가격 기록이 쌓여요.', a: 'product', g: p.id }); }
   return out.slice(0, 4);
 }
@@ -1436,15 +1459,18 @@ function viewSettings() {
     '<section class="sec"><h2 class="h2 pich">' + gp('themeauto', 'md') + '화면색</h2><div class="choice three" role="group" aria-label="화면색">' + opts([['system', '기기 설정'], ['light', '밝게'], ['dark', '어둡게']], 'theme') + '</div>' + (set.theme === 'system' ? '<span class="cap">지금은 기기 설정에 따라 ' + (dark ? '어둡게' : '밝게') + ' 보여요.</span>' : '') + '</section>' +
     '<section class="sec"><h2 class="h2 pich">' + gp('fontsize', 'md') + '글자 크기</h2><div class="choice four" role="group" aria-label="글자 크기">' + opts([['small', '작게'], ['normal', '보통'], ['large', '크게'], ['xlarge', '아주 크게']], 'size') + '</div>' + pig('쿠팡 89,000원, 5% 할인 카드로 내면 <b>84,550원</b>이에요. 글자와 단추, 그림이 함께 커지고 작아져요.') + '</section>' +
     '<section class="sec"><h2 class="h2">계산과 표시</h2><div class="panel list">' + sw('perf-h', 'perfon', '카드 실적 관리', '전월 실적과 월 할인 한도를 계산에 넣고 홈에 보여줘요.', set.perf !== false, 'perf') + sw('sample-h', 'sampleon', '예시 상품 보기', '써 보기용 상품 6개를 관심상품에 함께 보여줘요.', set.sample !== false, 'sample') +
-      sw('remind-h', nativeCan('remind') ? 'remindon' : 'remind', '월말 실적 알림', nativeCan('remind') ? '마감 5일 전과 매달 1일 오전 10시쯤 알려줘요.' : '폰에 설치한 앱(새 APK)에서 켤 수 있어요.', set.remind === true, 'remind', !nativeCan('remind')) + '</div></section>' +
+      sw('remind-h', nativeCan('remind') ? 'remindon' : 'remind', '월말 실적 알림', nativeCan('remind') ? '마감 5일 전과 매달 1일 오전 10시쯤 알려줘요.' : '폰에 설치한 앱(새 APK)에서 켤 수 있어요.', set.remind === true, 'remind', !nativeCan('remind')) + sw('bk-h', 'backup', '백업 알림', '백업한 지 오래되면 홈에서 알려줘요.', set.bk !== false, 'bk') + '</div></section>' +
     '<section class="sec"><h2 class="h2 pich">' + gp('faq', 'md') + '궁금한 점</h2><div class="panel list faq">' + faq('가격은 어디서 오나요?', '내가 넣은 상품은 직접 넣은 가격을 써요. ‘예시’가 붙은 상품의 가격과 그래프는 써 보기용으로 만든 값이에요. 결제창을 캡처해서 넣으면 금액을 자동으로 읽어요. 쇼핑몰이 가격을 직접 보내 주는 기능은 아직 없어요.') + faq('캡처한 사진은 어디로 가나요?', '사진은 이 기기 안에서만 읽어요. 서버로 보내지 않고, 다 읽으면 남기지 않아요. 글자를 잘못 읽을 수 있으니 잘라서 보여주는 금액을 한 번 확인해 주세요.') + faq('‘결제창에서 내는 돈’과 ‘실제로 드는 돈’이 왜 다른가요?', '즉시할인은 결제할 때 바로 빠지지만, 청구할인은 카드값이 나올 때 빠지고 적립은 나중에 포인트로 쌓여요. 그래서 두 금액을 나눠서 보여줘요.') + faq('카드 혜택은 왜 직접 넣나요?', '같은 카드사라도 카드 상품마다 혜택이 달라요. 틀린 할인율로 계산하지 않으려고, 알려 준 혜택으로만 계산해요. 카드사 앱에서 내 카드 혜택을 보고 넣어 주세요. 내 카드 → 카드 → 혜택 고치기에서 언제든 바꿀 수 있어요.') + faq('실적은 자동으로 채워지나요?', '계산 화면에서 결제를 기록하면 저절로 더해져요. 다른 곳에서 쓴 돈은 카드 화면에서 총액을 고쳐 넣으면 돼요. 카드사 앱의 실적이 가장 정확해요.') + '</div></section>' +
-    '<section class="sec"><h2 class="h2">백업</h2><span class="cap">폰을 바꾸거나 앱을 다시 설치할 때 쓰는 코드예요. 카드, 혜택, 결제 기록, 관심상품, 설정이 모두 들어 있어요.</span><div class="tiles low">' + tile('backup', '백업 코드 만들기', '지금 내용 담기', 'bkmake') + tile('restore', '코드로 되돌리기', '새 폰에 옮기기', 'bkin') + '</div>' +
+    '<section class="sec" id="backup"><h2 class="h2">백업</h2><span class="cap">폰을 바꾸거나 앱을 다시 설치할 때 쓰는 코드예요. 카드, 혜택, 결제 기록, 관심상품, 설정이 모두 들어 있어요.</span><b class="bkline">' + bkLine() + '</b><div class="tiles low">' + tile('backup', '백업 코드 만들기', '지금 내용 담기', 'bkmake') + tile('restore', '코드로 되돌리기', '새 폰에 옮기기', 'bkin') + '</div>' +
       (S.backup ? '<label class="cap" for="bkout">메모장이나 메신저에 보관하세요</label><textarea id="bkout" class="code" readonly rows="3">' + esc(S.backup) + '</textarea><button class="btn" data-act="bkcopy">' + gp('copied', 'xs') + '코드 복사</button>' : '') +
-      (S.backupIn ? '<label class="cap" for="bkinput">백업 코드를 붙여 넣으세요. 지금 저장된 정보는 코드 내용으로 바뀌어요.</label><textarea id="bkinput" class="code" rows="3" autocomplete="off"></textarea><button class="btn primary" data-act="bkapply">이 코드로 되돌리기</button>' : '') + '</section>' +
+      (S.backupIn ? '<label class="cap" for="bkinput">백업 코드를 붙여 넣으세요. 지금 저장된 정보는 코드 내용으로 바뀌어요.</label><textarea id="bkinput" class="code" rows="3" autocomplete="off"></textarea><button class="btn primary" data-act="bkapply">이 코드로 되돌리기</button>' : '') + (bkNeed() ? '<button class="btn ghost" data-act="bklater">30일 뒤에 다시 알려주기</button>' : '') + '</section>' +
+    '<section class="sec" id="feedback"><h2 class="h2 pich">' + gp('edit', 'md') + '의견 보내기</h2><label class="cap" for="fbtext">불편한 점이나 바라는 기능을 적어 주세요. 앱 버전과 화면 크기만 함께 적히고, 카드와 결제 기록은 들어가지 않아요.</label><textarea id="fbtext" class="memo" data-input="fb" rows="4" maxlength="500" placeholder="예: 관심상품 글자가 너무 작아요">' + esc(S.fb) + '</textarea>' +
+      (canMail() ? '<button class="btn primary" data-act="fbmail">메일로 보내기</button>' : '') + '<button class="btn' + (canMail() ? '' : ' primary') + '" data-act="fbcopy">' + gp('copied', 'xs') + '의견 글 복사</button><span class="cap">받는 곳: <b class="addr">' + MAILTO + '</b><br>메일 앱이 없으면 글을 복사해서 이 주소로 보내 주세요.</span></section>' +
     '<section class="sec"><h2 class="h2 pich">' + gp('privacy', 'md') + '저장된 정보</h2><span class="cap">모두 이 기기에만 저장되고 서버로 보내지 않아요. <a class="link start" style="padding:0" href="privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a></span>' + (S.asking ? '<div class="panel pad sec" role="alertdialog" aria-label="초기화 확인"><b>카드, 기록, 관심상품, 설정을 모두 지울까요?</b><div class="row wrap"><button class="btn grow" data-act="cancelreset">취소</button><button class="btn primary grow" data-act="doreset">모두 지우기</button></div></div>' : '<button class="btn wide" data-act="askreset">' + gp('wipe', 'xs') + '저장된 정보 모두 지우기</button>') + '</section>' +
     '<section class="sec"><h2 class="h2">앱 정보</h2>' + tip('offline', '한 번 열어 두면 인터넷이 없어도 쓸 수 있어요. 캡처 읽기는 처음 한 번만 도구를 받아요.') + '<div class="panel pad rules"><div class="row between"><span class="cap">버전</span><span class="mono">' + VERSION + '</span></div><div class="row between"><span class="cap">카드·페이</span><span>' + CARDS.length + '종</span></div><span class="cap mono" id="device">' + deviceLine() + '</span></div></section>');
 }
-const VERSION = '2.2.0';
+const fbEmpty = () => { toast('의견을 먼저 적어 주세요.'); const t = document.getElementById('fbtext'); if (t) t.focus(); };
+const VERSION = '2.3.0';
 function deviceLine() { return '화면 폭 ' + window.innerWidth + 'px · 글자 배율 ' + window.CPA.fs() + ' · 화면 밀도 ' + (window.devicePixelRatio || 1); }
 
 // ───────── 그리기 ─────────
@@ -1609,10 +1635,15 @@ const ACT = {
   remind: () => { setSetting({ remind: S.settings.remind !== true }); remind(true); toast(S.settings.remind && !S.mine.some((n) => CARD[n].req) ? '알림을 켰어요. 실적 조건이 있는 카드를 넣으면 알려줘요.' : S.settings.remind ? '월말 실적 알림을 켰어요.' : '월말 실적 알림을 껐어요.'); },
   set: (a) => { const [k, v] = a.split(':'); setSetting({ [k]: v }); },
   bkmake: () => { S.backup = makeBackup(); S.backupIn = false; render(); }, bkin: () => { S.backupIn = true; S.backup = ''; render(); },
-  bkcopy: () => { const t = document.getElementById('bkout'), fail = () => { if (t) { t.focus(); t.select(); } toast('코드를 길게 눌러 복사해 주세요.'); }; try { navigator.clipboard.writeText(S.backup).then(() => toast('백업 코드를 복사했어요.'), fail); } catch (e) { fail(); } },
-  bkapply: () => { const t = document.getElementById('bkinput'); if (applyBackup(t && t.value)) { S.backupIn = false; window.CPA.apply(S.settings); toast('백업 코드로 되돌렸어요.'); } else toast('백업 코드가 올바르지 않아요. 전체를 복사했는지 확인해 주세요.'); },
+  bkcopy: () => { const t = document.getElementById('bkout'), fail = () => { if (t) { t.focus(); t.select(); } toast('코드를 길게 눌러 복사해 주세요.'); }; try { navigator.clipboard.writeText(S.backup).then(() => { markBackup(); render(); toast('복사했어요. 메모장이나 메신저에 붙여 넣어 두세요.'); }, fail); } catch (e) { fail(); } },
+  bkapply: () => { const t = document.getElementById('bkinput'); if (applyBackup(t && t.value)) { S.backupIn = false; markBackup(); window.CPA.apply(S.settings); toast('백업 코드로 되돌렸어요.'); } else toast('백업 코드가 올바르지 않아요. 전체를 복사했는지 확인해 주세요.'); },
+  bk: () => { setSetting({ bk: S.settings.bk === false }); toast(S.settings.bk ? '백업 알림을 켰어요.' : '백업 알림을 껐어요.'); },
+  bklater: () => { S.bk = { ...S.bk, later: ymd() }; write(K.bk, S.bk); render(); toast('30일 뒤에 다시 알려줄게요.'); },
+  gobackup: () => { go('settings'); const e = document.getElementById('backup'); if (e) e.scrollIntoView({ block: 'start' }); },
+  fbmail: () => { if (!S.fb.trim()) return fbEmpty(); toast('메일 앱이 안 열리면 ‘의견 글 복사’를 눌러 주세요.'); location.href = fbUrl(); },
+  fbcopy: () => { if (!S.fb.trim()) return fbEmpty(); const fail = () => { const t = document.getElementById('fbtext'); if (t) { t.focus(); t.select(); } toast('글을 길게 눌러 복사해 주세요.'); }; try { navigator.clipboard.writeText(fbText()).then(() => toast('복사했어요. ' + MAILTO + '로 보내 주세요.'), fail); } catch (e) { fail(); } },
   askreset: () => { S.asking = true; render(); }, cancelreset: () => { S.asking = false; render(); },
-  doreset: () => { try { Object.values(K).concat(window.CPA.KEY).forEach((k) => localStorage.removeItem(k)); } catch (e) {} S.ben = {}; buildCards({}); const al = cleanAlerts(null); Object.assign(S, { mine: DEFAULT_MINE.slice(), first: true, usage: {}, records: [], own: [], targets: al.targets, hidden: [], cart: [], c: NOCALC(), rd: null, qk: null, uDraft: null, backup: '', backupIn: false, asking: false, pid: '1', q: '', cardTab: 'cards' }); S.settings = window.CPA.clean(null); window.CPA.apply(S.settings); remind(); toast('모두 지우고 처음 상태로 되돌렸어요.'); },
+  doreset: () => { try { Object.values(K).concat(window.CPA.KEY).forEach((k) => localStorage.removeItem(k)); } catch (e) {} S.ben = {}; buildCards({}); const al = cleanAlerts(null); Object.assign(S, { mine: DEFAULT_MINE.slice(), first: true, usage: {}, records: [], own: [], targets: al.targets, hidden: [], cart: [], c: NOCALC(), rd: null, qk: null, uDraft: null, backup: '', backupIn: false, asking: false, pid: '1', q: '', cardTab: 'cards', bk: cleanBk(null), fb: '' }); S.settings = window.CPA.clean(null); window.CPA.apply(S.settings); remind(); toast('모두 지우고 처음 상태로 되돌렸어요.'); },
 };
 document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; e.preventDefault(); const f = Object.prototype.hasOwnProperty.call(ACT, el.dataset.act) && ACT[el.dataset.act]; if (f) f(el.dataset.arg); });
 document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form=search]'); if (!f) return; e.preventDefault(); search(f.q.value); });
@@ -1626,6 +1657,7 @@ document.addEventListener('input', (e) => {
   if (t.id === 'q') { S.q = t.value; return; } if (!k) return;
   if (k === 'cbase' || k === 'ccoupon' || k === 'cship') { c[k.slice(1)] = moneyInput(t); refreshCalc(); }
   else if (k === 'cname') c.name = text(t.value);
+  else if (k === 'fb') S.fb = t.value.slice(0, 500);
   else if (k === 'uspent' || k === 'ugot') { const v = moneyInput(t); if (S.uDraft) S.uDraft[k.slice(1)] = v; }
   else if (k === 'qrate') { const v = t.value.replace(/[^0-9.]/g, '').slice(0, 5); if (t.value !== v) t.value = v; if (S.qk) { S.qk.rate = v; app.querySelectorAll('[data-act=qrate]').forEach((b) => b.setAttribute('aria-pressed', String(+v === +b.dataset.arg))); } }
   else if (k === 'cardq') { S.cardQ = t.value; document.getElementById('card-grid').innerHTML = cardGrid(); }
@@ -1656,6 +1688,9 @@ let tall = window.innerHeight;
 const typing = () => { const e = document.activeElement, on = !!e && e.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea'); if (!on || window.innerHeight > tall) tall = window.innerHeight; document.body.classList.toggle('typing', on && window.innerHeight < tall - 150); };
 window.addEventListener('resize', typing); document.addEventListener('focusin', typing); document.addEventListener('focusout', () => setTimeout(typing, 0));
 window.addEventListener('resize', () => { const d = document.getElementById('device'); if (d) d.textContent = deviceLine(); });
+// 백업 코드를 손으로 전부 골라 복사해도 백업한 것으로 쳐요
+document.addEventListener('copy', (e) => { const t = e.target; if (t && t.id === 'bkout' && t.selectionEnd - t.selectionStart === t.value.length) markBackup(); });
+window.__mailFail = () => toast('메일 앱을 열지 못했어요. ‘의견 글 복사’를 눌러 주세요.');
 window.__app = { S, go, render, search, readShot };
 // 폰 앱(APK)에서 '공유'한 캡처를 받아요. 사진이 커서 여러 조각으로 나눠 와요
 window.__shot = (part, end) => { if (typeof part === 'string') (window.__shotBuf = window.__shotBuf || []).push(part); if (end) { const u = (window.__shotBuf || []).join(''); window.__shotBuf = null; if (!dataShot(u)) { if (S.screen !== 'calc') openCalc(); S.c = { ...S.c, shot: { err: '공유한 사진을 열지 못했어요. 사진을 직접 골라 주세요.' } }; render(); window.scrollTo(0, 0); } } };

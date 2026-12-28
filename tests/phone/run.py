@@ -214,7 +214,9 @@ def main(apk):
         adb('root'); time.sleep(3); adb('wait-for-device'); y, m = int(sh('date +%Y')), int(sh('date +%m')); import calendar; last = calendar.monthrange(y, m)[1]
         # 안드로이드는 이런 알림을 10시부터 11시 사이에 다른 알람과 묶어서 울려요. 11시까지는 꼭 울려야 하니 시계를 10:59:30으로 옮기고 기다려요
         # (더 뒤로 옮기면, 켜진 지 얼마 안 된 가상 폰에서는 마감 계산이 음수가 돼서 안 울려요. 실제 폰에서는 생기지 않는 일이에요)
-        sh('settings put global auto_time 0'); sh(f'date {m:02d}{last - 5:02d}1059{y}.30'); print('시계:', sh('date').strip()); hit = ''
+        sh('settings put global auto_time 0'); d = last - 5
+        if int(sh('date +%d')) > d or (int(sh('date +%d')) == d and int(sh('date +%H')) >= 10): y, m, d = (y + (m == 12), m % 12 + 1, 1)  # 마감 5일 전이 지났으면 다음 알림인 다음 달 1일로
+        sh(f'date {m:02d}{d:02d}1059{y}.30'); print('시계:', sh('date').strip()); hit = ''
         for _ in range(60):
             hit = sh(f'dumpsys notification --noredact | grep -E "NotificationRecord.*{PKG}|android.title=|android.text=" | head -8')
             if PKG in hit: break
@@ -225,6 +227,10 @@ def main(apk):
         for l in ps.splitlines(): sh('kill -9 ' + l.split()[0])
         ok = wait(r'어떤 카드로', 30) or '어떤 카드로' in js("(document.querySelector('#app') || {}).innerText || ''"); step('웹 화면이 꺼져도 다시 뜸', at and ps and ok and was == pid(), '' if ok else texts())
     else: step('월말 알림 예약됨', False, '설정 단추를 못 찾음: ' + texts())
+    # 7-2) 의견 보내기: 문의 주소면 메일 앱으로 넘기고(메일 앱이 없으면 안내만), 다른 주소는 막고, 앱은 안 꺼짐
+    start(); wait(r'어떤 카드로', 60); was = pid(); sh('logcat -c'); js("location.href = 'mailto:someone@example.com?subject=x'; 1"); time.sleep(3); other = 'dat=mailto:' in sh('logcat -d -s ActivityTaskManager')
+    js("window.__mf = 0; window.__mailFail = () => { window.__mf = 1; }; location.href = 'mailto:allback100@naver.com?subject=test'; 1"); time.sleep(4); sent = 'dat=mailto:' in sh('logcat -d -s ActivityTaskManager'); snap('메일'); none = js('String(window.__mf)').strip().endswith('1')
+    step('의견 보내기가 메일 앱으로 넘어감(없으면 안내)', (sent or none) and not other and was and was == pid(), f'메일 앱 열림 {sent} · 안내 {none} · 다른 주소 열림 {other}'); sh('input keyevent 3')
     # 8) 구글 서비스가 업데이트로 다시 시작하는 상황
     google()
     log = adb('logcat', '-d', '-v', 'brief'); open(f'{OUT}/logcat.txt', 'w').write(log)
