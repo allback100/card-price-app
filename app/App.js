@@ -51,11 +51,13 @@ const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? v : null);
 function Cover({ open, onDone }) {
   const fade = useRef(new Animated.Value(1)).current;
   const [slow, setSlow] = useState(false);
+  // 그림을 읽은 직후에는 아직 화면에 안 그려졌을 수 있어서, 조금 뒤에 폰의 시작 화면을 걷어요(그림 없는 하늘색 화면이 잠깐 보이지 않게)
+  const drawn = () => setTimeout(letGo, 150);
   useEffect(() => { const a = setTimeout(letGo, 1500), b = setTimeout(() => setSlow(true), 4000); return () => { clearTimeout(a); clearTimeout(b); }; }, []);
   useEffect(() => { if (open) Animated.timing(fade, { toValue: 0, duration: 240, useNativeDriver: true }).start(onDone); }, [open]);
   return (
     <Animated.View pointerEvents={open ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, styles.cover, { opacity: fade }]}>
-      <Image source={require('./assets/splash.png')} style={styles.card} fadeDuration={0} onLoadEnd={letGo} accessible={false} />
+      <Image source={require('./assets/splash.png')} style={styles.card} fadeDuration={0} onLoadEnd={drawn} accessible={false} />
       {slow ? <Text style={[styles.msg, styles.slow]}>불러오는 중이에요</Text> : null}
     </Animated.View>
   );
@@ -166,6 +168,7 @@ export default function App() {
           key={turn}
           ref={web}
           source={{ uri: URL }}
+          originWhitelist={['*']} // 모든 주소를 아래 onShouldStartLoadWithRequest가 정해요. 빼면 웹뷰가 http가 아닌 주소를 묻지 않고 다른 앱으로 넘겨요
           style={[styles.root, { backgroundColor: bg }, failed && { display: 'none' }]}
           containerStyle={failed ? { display: 'none' } : { marginBottom: keys }}
           injectedJavaScriptBeforeContentLoaded={BRIDGE}
