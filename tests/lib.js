@@ -1,6 +1,14 @@
 // 공통: 페이지 열기(외부 요청 차단), 오류 수집
 const { chromium } = require('playwright');
 const URL = process.env.APP_URL || 'http://127.0.0.1:8765/index.html';
+// 실제 글꼴로 검사하기(글자 폭까지 진짜와 같게): FONTS=폴더. 그 폴더에서 npm i @fontsource/jua @fontsource/gothic-a1
+const fs = require('fs'), path = require('path');
+async function fonts(page) {
+  const dir = (n) => path.join(process.env.FONTS, 'node_modules/@fontsource', n), head = { 'access-control-allow-origin': '*' };
+  const css = [['jua', ['400']], ['gothic-a1', ['500', '700', '800']]].map(([n, ws]) => ws.map((w) => fs.readFileSync(path.join(dir(n), w + '.css'), 'utf8').replace(/url\(\.\/files\/([^)]+)\)/g, 'url(https://fonts.gstatic.com/' + n + '/$1)')).join('')).join('');
+  await page.route(/fonts\.googleapis\.com/, (r) => r.fulfill({ contentType: 'text/css', headers: head, body: css }));
+  await page.route(/fonts\.gstatic\.com/, (r) => { const m = r.request().url().match(/com\/([^/]+)\/(.+)$/); return r.fulfill({ headers: head, body: fs.readFileSync(path.join(dir(m[1]), 'files', m[2])) }); });
+}
 async function open(b, { width = 390, height = 844, theme = 'light', size = 'normal', init = '', colorScheme } = {}) {
   const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme });
   await ctx.addInitScript(([t, s, extra]) => { try { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); localStorage.setItem('card-price-app-v1:settings', JSON.stringify({ theme: t, size: s })); } } catch (e) {} if (extra) (0, eval)(extra); }, [theme, size, init]);
@@ -8,7 +16,8 @@ async function open(b, { width = 390, height = 844, theme = 'light', size = 'nor
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) errs.push('console: ' + m.text()); });
   await page.route('**/*', (r) => (r.request().url().startsWith('http://127.0.0.1') ? r.continue() : r.abort()));
-  await page.goto(URL); await page.waitForTimeout(120);
+  if (process.env.FONTS) await fonts(page);
+  await page.goto(URL); await page.waitForTimeout(120); if (process.env.FONTS) await page.evaluate(() => document.fonts.ready);
   return { ctx, page, errs };
 }
 // 검사용 데이터: 내가 넣은 상품·기록·직접 만든 카드까지 채운 상태

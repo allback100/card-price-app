@@ -25,6 +25,7 @@ python3 -m http.server 8765 --bind 127.0.0.1    # 저장소 맨 위 폴더에서
 | t11_native.js | 폰 앱의 알림 예약 규칙(예전 예약 지우기, 울리기 직전 알림 남기기, 권한) | 1초 |
 | t12_backup_feedback.js | 백업 알림이 나오고 사라지는 때, 의견 메일의 내용(카드 정보가 안 들어가는지), 예전 앱에서의 모습 | 10초 |
 | t13_upgrade.js [커밋] | 예전 버전(기본: 지금 배포된 main)에서 저장한 정보가 새 버전에 그대로인지, 되돌려도 남는지 | 5초 |
+| t14_buttons.js | 단추 통일: 모든 화면의 단추가 모양·높이·글꼴·색의 뜻을 지키는지 | 5초 |
 | check_secrets.py | 비밀번호·키가 지금 파일과 지난 기록에 없는지 | 10초 |
 | phone/run.py | 가상 안드로이드 폰에 APK를 설치해 켜기, 켤 때 하얀 빈 화면이 없는지(밝은 폰·어두운 폰), 제스처 막대 자리 색, 덮어 설치, 권한, 공유(켜진 앱·꺼진 앱·파일 앱에서·못 여는 사진), 글자판, 사진 고르기, 뒤로가기, 월말 알림이 실제로 울리는지, 웹 화면이 꺼졌을 때, 구글 서비스가 다시 시작할 때 (GitHub Actions의 '가상 폰 검사') | 20분 |
 | phone/pick.py, phone/remind.py, phone/start.py, phone/paint.py, phone/gms.py, phone/cdp.js | 가상 폰 안 웹 화면에 직접 물어보는 진단용('가상 폰 검사'를 손으로 실행할 때 script에 pick.py, remind.py, start.py(켜는 시간), paint.py(그리는 시간), gms.py(구글 서비스가 다시 시작할 때 앱이 같이 꺼지는지)) | 5분 |
@@ -32,3 +33,5 @@ python3 -m http.server 8765 --bind 127.0.0.1    # 저장소 맨 위 폴더에서
 실행: `node tests/t1_unit.js` (각 파일 같은 방식)
 
 `shots/`의 견본은 쇼핑몰 화면을 흉내 내 만든 가짜 화면이에요. 실제 쇼핑몰 캡처가 아니에요.
+
+실제 글꼴로 검사하기: 빈 폴더에서 `npm i @fontsource/jua @fontsource/gothic-a1` 뒤 `FONTS=그 폴더 node tests/t5_matrix.js light`.

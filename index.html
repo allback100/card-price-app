@@ -64,22 +64,23 @@
 :root{
   --bg:#FFFFFF; --surface:#FFFFFF; --soft:#F2F6FC; --sunken:#E9EFF8; --line:#E1E8F3; --line-strong:#B9C7DE;
   --ink:#16233F; --on-ink:#FFFFFF; --text:#16233F; --text2:#35445F; --sub:#4C5A75; --mute:#566480;
-  --pt:#0A60DE; --pt-glow:#0A60DE73; --on-pt:#FFFFFF; --pt-ink:#0A54C4; --pt-line:#A9C7F5; --pt-bg:#E6EFFD;
+  --pt:#0A60DE; --on-pt:#FFFFFF; --pt-ink:#0A54C4; --pt-line:#A9C7F5; --pt-bg:#E6EFFD;
   --save:var(--pt-ink); --save-bg:var(--pt-bg); --up:#C22B2B; --up-bg:#FDEBEB;
   --t-y:#FFE391; --t-sky:#C0DFFD; --t-cream:#FEEFD7; --t-pink:#FEDAE6; --t-lime:#E5FBCF; --t-lav:#E6DBFD; --t-peach:#FEE6D6;
   --drop:#8C5F0026; --veil:#FFFFFF99; --tile:#EAF2FD; --track:#DFE8F5; --on-tab:#FFFFFF;
   --shadow:0 .625rem 1.5rem -.625rem rgba(32,60,120,.2);
   --sans:'Gothic A1','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif; --fun:'Jua',var(--sans);
+  --btn-r:1.75rem; --btn-h:max(3rem,44px); --btn-big:max(3.5rem,44px); --danger:#C22B2B; --on-danger:#FFFFFF;
   --fs:1; color-scheme:light;
 }
 :root[data-theme=dark]{
   --bg:#0E1626; --surface:#18243A; --soft:#18243A; --sunken:#111B2D; --line:#263552; --line-strong:#4A5E88;
   --ink:#EAF1FC; --on-ink:#0E1626; --text:#EAF1FC; --text2:#CBD7EA; --sub:#B4C1D8; --mute:#9DACC7;
-  --pt:#2C6BE6; --pt-glow:#2C6BE68C; --pt-ink:#8AB8FF; --pt-line:#3F6BB5; --pt-bg:#1C3157;
+  --pt:#2C6BE6; --pt-ink:#8AB8FF; --pt-line:#3F6BB5; --pt-bg:#1C3157;
   --up:#FF9D9D; --up-bg:#3A2230;
   --t-y:#4A3A16; --t-sky:#1F3A5F; --t-cream:#443822; --t-pink:#4C2A3C; --t-lime:#2B4022; --t-lav:#362F58; --t-peach:#4D3324;
   --drop:#00000040; --veil:#0000003D; --tile:#DCE8F8; --track:#2C3D5E; --on-tab:#2F4470;
-  --shadow:0 .625rem 1.5rem -.625rem rgba(0,0,0,.55);
+  --shadow:0 .625rem 1.5rem -.625rem rgba(0,0,0,.55); --danger:#FF9D9D; --on-danger:#0E1626;
   color-scheme:dark;
 }
 :root[data-size=small]{--fs:.9} :root[data-size=large]{--fs:1.15} :root[data-size=xlarge]{--fs:1.3}
@@ -121,6 +122,15 @@ main:focus{outline:none}
 .cap b{color:var(--text);font-weight:700}
 .eyebrow{font-size:.8125rem;font-weight:800;color:var(--pt-ink)}
 
+/* 버튼 기준(한 곳). tests/t14_buttons.js가 모든 화면에서 지켜지는지 봐요
+   모양: 모서리 --btn-r 하나, 그림만 있는 단추는 동그라미 / 높이: 보통 --btn-h, 큰 것 --btn-big, 거르기 칩 2.75rem / 글꼴: --fun 하나
+   색의 뜻: 꽉 찬 파랑(primary) = 지금 할 일, 테두리(btn) = 다른 할 일, 회색 글자(ghost) = 나중에·취소, 연파랑 = 고른 것, 빨강(danger) = 지우기 */
+.btn,.link,.chip,.duo button,.seg button,.choice button,.stores button{font-family:var(--fun);font-weight:700;font-size:1rem;line-height:1.25}
+.btn,.duo button,.choice button,.stores button,.chip{border-radius:var(--btn-r)}
+.btn,.link,.chip,.duo button,.seg button,.choice button,.stores button,.icon-btn,.send,.tile,.task{transition:transform .12s,filter .12s}
+:is(.btn,.link,.chip,.duo button,.seg button,.choice button,.stores button,.icon-btn,.send,.tile,.task):active{transform:scale(.97);filter:brightness(.95)}
+:is(.chip,.choice button,.stores button,.cands .btn)[aria-pressed=true],.band :is(.choice,.stores) button[aria-pressed=true]{background:var(--pt-bg);border-color:var(--pt-ink);color:var(--pt-ink)}
+
 /* 픽이와 말풍선 */
 .say{display:flex;align-items:flex-start;gap:.625rem}
 .say>.gp{width:3.25rem;height:3.25rem;margin-top:-.125rem}
@@ -141,55 +151,52 @@ main:focus{outline:none}
 .hello p{margin:.1875rem 0 0;font-family:var(--sans);font-size:.9375rem;color:var(--text2);text-wrap:balance}
 .search.ask{border-radius:999px;border-color:transparent;padding-left:1.25rem;min-height:3.75rem;box-shadow:0 .375rem 1rem -.25rem var(--drop)}
 .send{width:max(2.875rem,44px);height:max(2.875rem,44px);flex-shrink:0;border:0;border-radius:50%;background:var(--pt);color:var(--on-pt);display:grid;place-items:center}
-.send:active{filter:brightness(.93)}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.625rem}
-.duo button{border:0;border-radius:1.375rem;background:var(--surface);color:var(--pt-ink);min-height:max(3.5rem,44px);padding:.375rem .75rem .375rem .5rem;display:flex;align-items:center;gap:.5rem;text-align:left;font-family:var(--fun);font-weight:700;font-size:min(1rem,4.4vw);line-height:1.25;box-shadow:0 .1875rem 0 var(--drop)}
+.duo button{border:0;background:var(--surface);color:var(--pt-ink);min-height:var(--btn-big);padding:.375rem .75rem .375rem .5rem;display:flex;align-items:center;gap:.5rem;text-align:left;font-size:min(1rem,4.4vw);box-shadow:0 .1875rem 0 var(--drop)}
 .duo .gp,.duo .spot{width:2.5rem;height:2.5rem}
 .spot{flex-shrink:0;border-radius:50%;background:var(--pt-bg);color:var(--pt-ink);display:grid;place-items:center}
 
 /* 그림 메뉴판: 받은 그림이 그대로 큰 단추가 돼요 */
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
 .tile{border:0;text-align:left;border-radius:1.75rem;padding:1rem 1rem 0 1.0625rem;display:flex;flex-direction:column;overflow:hidden;min-height:10.5rem;color:var(--text);background:var(--tone)}
-.tile:active{filter:brightness(.96)}
 .tile b{font-family:var(--fun);font-weight:700;font-size:min(1.25rem,5.6vw);line-height:1.25}
 .tile .st{font-size:.875rem;font-weight:700;color:var(--text2);line-height:1.35;margin-top:.1875rem}
 .tile .pic{width:7.5rem;max-width:92%;height:auto;aspect-ratio:1;margin:auto -.625rem -.4375rem auto;flex-shrink:0}
 .tiles.low .tile{min-height:9rem}
 .tiles.low .pic{width:6rem}
 
-/* 버튼 기준(한 곳): 일반 2.75rem, 칩 2.75rem, 큰 버튼 3.625rem, 아이콘 버튼 2.75rem */
-.icon-btn{width:2.75rem;height:2.75rem;flex-shrink:0;display:grid;place-items:center;border:0;background:transparent;border-radius:.875rem;color:var(--text);position:relative;text-decoration:none}
-.icon-btn:active{background:var(--veil)}
+.icon-btn{width:2.75rem;height:2.75rem;flex-shrink:0;display:grid;place-items:center;border:0;background:transparent;border-radius:50%;color:var(--text);position:relative;text-decoration:none}
 .ico{width:1.375rem;height:1.375rem;display:block;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ico.sm{width:1.125rem;height:1.125rem}
-.btn{min-height:2.875rem;white-space:nowrap;padding:.5rem 1.125rem;border-radius:1.25rem;border:1.5px solid var(--pt-line);background:var(--surface);font-weight:700;font-size:.9375rem;display:inline-flex;align-items:center;justify-content:center;gap:.4375rem;text-decoration:none;color:var(--pt-ink)}
-.btn:active{background:var(--pt-bg)}
+.btn{min-height:var(--btn-h);white-space:nowrap;padding:.5rem 1.125rem;border:1.5px solid var(--pt-line);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:.4375rem;text-decoration:none;color:var(--pt-ink)}
+/* 금액은 숫자 글꼴로: 둥근 글꼴에서는 쉼표가 마침표처럼 보여요 */
+:is(.btn,.chip) .mono{font-family:var(--sans)}
 .btn.primary{background:var(--pt);border-color:transparent;color:var(--on-pt)}
-.btn.primary:active{filter:brightness(.93)}
-.btn.big{min-height:3.75rem;font-family:var(--fun);font-size:1.1875rem;border-radius:1.5rem;width:100%;white-space:normal;text-align:center}
-.btn.big.primary{box-shadow:0 .5rem 1rem -.5rem var(--pt-glow)}
-.btn.big .gp{width:3rem;height:3rem;margin:-.25rem 0}
+.btn.big{min-height:var(--btn-big);font-size:1.1875rem;width:100%;white-space:normal;text-align:center}
+.btn .gp{width:1.875rem;height:1.875rem;margin:-.25rem 0}
+.btn.big .gp{width:2.5rem;height:2.5rem}
 .btn.wide{white-space:normal;width:100%}
-.btn.ghost{border-color:transparent;background:transparent;color:var(--sub);padding:.5rem}
-.btn.sq{width:max(3.25rem,44px);height:max(3.25rem,44px);padding:0;flex-shrink:0}
-.link{border:0;background:none;padding:0 .25rem;min-height:2.75rem;min-width:2.75rem;justify-content:center;display:inline-flex;align-items:center;gap:.375rem;font-size:.9375rem;font-weight:700;color:var(--pt-ink);text-decoration:none}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--sub);padding:.5rem .75rem;white-space:normal}
+.btn.danger{color:var(--danger);border-color:var(--danger)} .btn.ghost.danger{border-color:transparent}
+.btn.primary.danger{background:var(--danger);border-color:transparent;color:var(--on-danger)}
+.btn.sq{width:var(--btn-h);height:var(--btn-h);padding:0;flex-shrink:0;border-radius:50%}
+.link{border:0;background:none;padding:0 .25rem;min-height:2.75rem;min-width:2.75rem;justify-content:center;display:inline-flex;align-items:center;gap:.375rem;color:var(--pt-ink);text-decoration:none}
 .link.start{align-self:flex-start;padding:0 .125rem;justify-content:flex-start;text-align:left}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem}
-.chip{min-height:2.75rem;padding:.375rem .9375rem;border-radius:999px;border:1.5px solid var(--line-strong);background:var(--surface);font-size:.875rem;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:.375rem;color:var(--text2)}
+.chip{min-height:2.75rem;padding:.375rem .9375rem;border:1.5px solid var(--line-strong);background:var(--surface);font-size:.9375rem;white-space:nowrap;display:inline-flex;align-items:center;gap:.375rem;color:var(--text2)}
 a.chip{text-decoration:none}
-.chip[aria-pressed=true]{background:var(--pt-bg);border-color:var(--pt-ink);color:var(--pt-ink)}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.25rem;padding:.25rem;background:var(--sunken);border-radius:1.375rem}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.25rem;padding:.25rem;background:var(--sunken);border-radius:calc(var(--btn-r) + .25rem)}
 .band .seg{background:var(--veil)}
-.seg button{min-width:0;overflow-wrap:anywhere;min-height:2.75rem;border:0;border-radius:1.125rem;background:transparent;font-size:.9375rem;font-weight:700;color:var(--mute);padding:.25rem .5rem;line-height:1.25}
+.seg button{min-width:0;overflow-wrap:anywhere;min-height:2.75rem;border:0;border-radius:var(--btn-r);background:transparent;color:var(--mute);padding:.25rem .5rem}
 .band .seg button{color:var(--text2)}
-.seg button[aria-pressed=true],.band .seg button[aria-pressed=true]{background:var(--on-tab);color:var(--text);box-shadow:0 1px 3px rgba(32,70,140,.18)}
+.seg button[aria-pressed=true],.band .seg button[aria-pressed=true]{background:var(--on-tab);color:var(--pt-ink);box-shadow:0 1px 3px rgba(32,70,140,.18)}
 .choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr));gap:.5rem}
 .choice.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .choice.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.choice button,.stores button{min-height:max(2.875rem,44px);border-radius:1.125rem;border:1.5px solid var(--line-strong);background:var(--surface);font-weight:700;font-size:.9375rem;color:var(--text2);line-height:1.3;padding:.5rem .375rem}
-.choice button[aria-pressed=true],.stores button[aria-pressed=true]{background:var(--pt);border-color:var(--pt);color:var(--on-pt)}
+.choice button,.stores button{min-height:var(--btn-h);border:1.5px solid var(--line-strong);background:var(--surface);color:var(--text2);padding:.5rem .375rem}
+.band :is(.choice,.stores) button{border-color:transparent}
 .stores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4375rem}
-.stores button{border-color:transparent;font-size:min(.9375rem,4.2vw);padding:.25rem;overflow-wrap:anywhere}
+.stores button{font-size:min(1rem,4.2vw);padding:.25rem;overflow-wrap:anywhere}
 .cta2{display:flex;flex-wrap:wrap;gap:.5rem}
 .cta2>.btn{padding-inline:.75rem;white-space:normal}.cta2>:first-child{flex:1 1 auto}.cta2>:last-child{flex:1.6 1 auto}
 .switch{flex-shrink:0;width:3.25rem;height:2rem;border-radius:1rem;border:0;background:var(--line-strong);position:relative;padding:0}
@@ -204,7 +211,7 @@ a.chip{text-decoration:none}
 .row{display:flex;align-items:center;gap:.75rem;min-width:0}
 .row.wrap,.wrap{flex-wrap:wrap}
 .row.wrap{gap:.5rem .75rem}
-.row.wrap>.btn.grow{flex:1 1 9rem;white-space:normal}
+.row.wrap>.btn.grow{flex:1 1 9rem;white-space:normal;align-self:stretch}
 .grow{flex:1;min-width:0}
 .between{justify-content:space-between}
 .list{display:flex;flex-direction:column}
@@ -278,7 +285,6 @@ input[type=range]{width:100%;accent-color:var(--pt);height:2.75rem;margin:0}
 .rec{display:flex;align-items:center;gap:.75rem;padding:.875rem 0;flex-wrap:wrap}
 .rec.panel{padding:.875rem 1rem}
 .rec .grow{min-width:8rem}
-.rec .btn{padding:.25rem .875rem;font-size:.875rem}
 
 /* 큰 카드 */
 .plate{--c0:#2F3848;--c1:#4F5B6E;--cs:#2F3848A6;aspect-ratio:1.586;border-radius:1.0625rem;padding:7.5% 8% 7%;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden;isolation:isolate;container-type:inline-size;
@@ -337,7 +343,6 @@ input[type=range]{width:100%;accent-color:var(--pt);height:2.75rem;margin:0}
 .gp.xs{width:1.875rem;height:1.875rem;margin:-.25rem 0}
 .tip{font-size:.9375rem;line-height:1.5;padding:.25rem 0}
 .hint .tip{clear:both;margin-top:.75rem;border-top:1px solid var(--track);padding-top:.75rem}
-.shot-btn .gp{width:2.5rem;height:2.5rem}
 .hint-pic{float:right;width:7rem;height:7rem;margin:-.375rem -.5rem .25rem .5rem}
 .empty{text-align:center;padding:1.75rem 1rem;display:flex;flex-direction:column;align-items:center;gap:.625rem;color:var(--sub)}
 .empty b{font-family:var(--fun);color:var(--text);font-size:1.25rem;font-weight:700;line-height:1.35}
@@ -416,7 +421,7 @@ input[type=range]{width:100%;accent-color:var(--pt);height:2.75rem;margin:0}
 .month .icon-btn:disabled{opacity:.35;cursor:default}
 .rules{display:flex;flex-direction:column;gap:.375rem;font-size:.9375rem}
 .rule{display:flex;flex-direction:column;gap:.75rem}
-.rule>.btn{align-self:flex-end;min-height:44px}
+.rule>.btn{align-self:flex-end}
 .swatches{display:flex;flex-wrap:wrap;gap:.625rem}
 .swatches button{width:max(2.75rem,44px);height:max(2.75rem,44px);border-radius:50%;border:3px solid var(--bg);background:linear-gradient(135deg,var(--c1),var(--c0));box-shadow:0 0 0 1px var(--line-strong)}
 .swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--pt)}
@@ -455,8 +460,8 @@ input[type=range]{width:100%;accent-color:var(--pt);height:2.75rem;margin:0}
 .shot-sum .cap{flex:1 1 9rem}
 .shot-sum{border-top:1px solid var(--line);padding-top:.5rem}
 .shot .cands{display:flex;flex-wrap:wrap;gap:.5rem}
-.shot .cands .btn{white-space:normal;text-align:left;font-weight:500;color:var(--text)}
-.shot .cands .btn[aria-pressed=true]{border-color:var(--pt-ink);background:var(--pt-bg)}
+.shot .cands .btn{white-space:normal;text-align:left;border-color:var(--line-strong);color:var(--text2)}
+.shot .cands .btn[aria-pressed=true]{border-color:var(--pt-ink);color:var(--pt-ink)}
 
 /* 아래 메뉴, 아래 붙는 단추, 짧은 안내 */
 .tabbar{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);padding:.3125rem .5rem calc(env(safe-area-inset-bottom,0px) + .3125rem)}
@@ -470,7 +475,7 @@ input[type=range]{width:100%;accent-color:var(--pt);height:2.75rem;margin:0}
 @keyframes up{from{opacity:0;transform:translate(-50%,.5rem)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* 글자를 작게 해도 손가락으로 누르는 영역은 44px 아래로 줄이지 않음 */
-#app :is(.chip:not(.plate .chip),.seg button,.choice button,.btn,.icon-btn,select,.brand-link,a.row,.link,.task,input[type=range]){min-height:44px}
+#app :is(.chip:not(.plate .chip),.seg button,.icon-btn,select,.brand-link,a.row,.link,.task,input[type=range]){min-height:44px}
 #app :is(.icon-btn,.btn,.link){min-width:44px}
 </style>
 </head>
@@ -1311,17 +1316,17 @@ function viewProduct() {
   return main(band('sky', topbar(p.own ? '' : '<button class="icon-btn heart" aria-label="관심상품" aria-pressed="' + inList + '" data-act="heart" data-arg="' + p.id + '">' + ic('heart') + '</button>'), esc(p.name),
       '<span class="mono bigp" style="display:block">' + fmt(b.final) + '<span>원</span></span>' + SNAME[b.s] + (b.best ? ' · ' + esc(b.best.card) : '') + (p.own ? ' · ' + dayText(b.at) + ' 가격' : ''), thumb(p, 'lg')) +
     (S.fromStore ? (() => { const lo = r.find((o) => o.s === S.fromStore); return pig('붙여넣은 <b>' + STORES[S.fromStore] + '</b> 링크 · ' + (!lo ? '이 상품의 ' + STORES[S.fromStore] + ' 가격은 없어요.' : lo.s === b.s ? '여기가 내 카드로 가장 싸요.' : '내 카드로 ' + fmt(lo.final) + '원인데, <b>' + SNAME[b.s] + '에서 ' + fmt(lo.final - b.final) + '원 더 싸요.</b>')); })() : '') +
-    '<section class="sec" aria-label="가장 싼 조합"><h2 class="h2 pich">' + gp('bestcombo', 'md') + '가장 싼 조합</h2><div class="cta2"><button class="btn" data-act="goal" data-arg="' + p.id + '">' + gp('goaledit', 'xs') + (tgt ? '목표가 ' + fmt(tgt) : '목표가 정하기') + '</button><a class="btn primary" href="' + esc(buyUrl(b, p)) + '" target="_blank" rel="noopener">' + gp('gostore', 'xs') + SNAME[b.s] + '에서 보기 ↗</a></div>' +
+    '<section class="sec" aria-label="가장 싼 조합"><h2 class="h2 pich">' + gp('bestcombo', 'md') + '가장 싼 조합</h2><div class="cta2"><button class="btn" data-act="goal" data-arg="' + p.id + '">' + gp('goaledit', 'xs') + (tgt ? '<span>목표가 <span class="mono">' + fmt(tgt) + '</span></span>' : '목표가 정하기') + '</button><a class="btn primary" href="' + esc(buyUrl(b, p)) + '" target="_blank" rel="noopener">' + gp('gostore', 'xs') + SNAME[b.s] + '에서 보기 ↗</a></div>' +
       '<div class="panel pad">' + (b.best ? kindRow(b.best) : '') + receipt(b, true) + (saveAmt > 0 ? '<div class="cap" style="text-align:right;margin-top:.25rem">그냥 살 때보다 <b>' + fmt(saveAmt) + '원</b> 이득</div>' : '') + '</div>' +
       '<button class="btn wide" data-act="tocalc" data-arg="' + b.s + '">' + ic('calc', 'sm') + '이 가격으로 카드 비교 · 결제 기록</button>' +
       (pp && !pp.same ? '<div class="banner"><b>' + esc(pp.card) + '</b>' + ro(pp.card).slice(pp.card.length) + ' 내면 ' + (pp.extra ? fmt(pp.extra) + '원 덜 아끼지만, ' : '') + '이번 달 실적이 채워져요.</div>' : '') +
       '<div class="row cap">' + gp('iteminfo', 'sm') + '<span class="grow">' + (p.own ? '내가 넣은 가격' : '예시 데이터') + ' · ' + p.offers.length + '곳 비교' + (p.own || b.url ? '' : ' · 예시 상품이라 ' + SNAME[b.s] + ' 검색 결과로 이동해요.') + '</span></div></section>' +
     '<section class="sec" id="rank-sec"><div class="sec-head"><h2 class="h2 pich">' + gp('rank', 'md') + '쇼핑몰 순위</h2><span class="cap">누르면 계산 내역이 보여요</span></div><div class="chips">' + chip('coupon', '쿠폰') + chip('card', '카드할인') + chip('point', '적립') + '</div><div class="rank list hair">' +
       r.map((o, i) => '<div><button class="rank-row" data-act="open" data-arg="' + o.s + '" aria-expanded="' + (S.open === o.s) + '"><span class="rank-no">' + (i + 1) + '</span><span class="grow"><span class="store">' + SNAME[o.s] + '</span><span class="via-line">' + (o.best ? dot(o.best.card) + esc(o.best.card) + ' −' + fmt(o.best.amt) : '카드 혜택 없음') + (o.coupon ? ' · 쿠폰 −' + fmt(o.coupon) : '') + '</span></span><span class="pr"><b class="mono">' + fmt(o.final) + '</b>' + (o.final < o.base ? '<s class="mono">' + fmt(o.base) + '</s>' : '') + '</span><span class="chev">' + ic('right', 'sm') + '</span></button>' +
-        (S.open === o.s ? '<div class="rank-detail">' + receipt(o) + '<div class="row wrap">' + (p.own ? '<button class="btn grow" data-act="editprice" data-arg="' + o.s + '">' + gp('editprice', 'xs') + '가격 고치기</button><button class="btn grow" data-act="delprice" data-arg="' + o.s + '">이 가격 지우기</button>' : '') + '<a class="btn grow" href="' + esc(buyUrl(o, p)) + '" target="_blank" rel="noopener">보러 가기 ↗</a></div></div>' : '') + '</div>').join('') + '</div>' +
+        (S.open === o.s ? '<div class="rank-detail">' + receipt(o) + '<div class="row wrap">' + (p.own ? '<button class="btn grow" data-act="editprice" data-arg="' + o.s + '">' + gp('editprice', 'xs') + '가격 고치기</button><button class="btn danger grow" data-act="delprice" data-arg="' + o.s + '">이 가격 지우기</button>' : '') + '<a class="btn grow" href="' + esc(buyUrl(o, p)) + '" target="_blank" rel="noopener">보러 가기 ↗</a></div></div>' : '') + '</div>').join('') + '</div>' +
       (p.own && p.offers.length < Object.keys(SSHORT).length ? '<button class="btn wide" data-act="addprice">' + ic('plus', 'sm') + '다른 쇼핑몰 가격 넣기</button>' : '') + '</section>' +
     '<section class="sec" id="log-sec"><div class="sec-head"><h2 class="h2 pich">' + gp(st.delta > 0 ? 'priceup' : 'drop', 'md') + '<span>가격 기록' + (p.own ? '' : ' ' + EX) + '</span></h2><span class="cap">최저 ' + fmt(st.low) + '원</span></div>' + (p.own ? '' : segs('period', S.period, [[30, '1개월'], [90, '3개월'], [180, '6개월'], [365, '1년']], '기간')) + '<div class="panel pad" id="chart-wrap">' + chart(p, st.log) + '</div></section>' +
-    (p.own ? '<button class="btn ghost" data-act="delprod" data-arg="' + p.id + '">' + ic('trash', 'sm') + '이 상품 지우기</button>' : ''));
+    (p.own ? '<button class="btn ghost danger" data-act="delprod" data-arg="' + p.id + '">' + ic('trash', 'sm') + '이 상품 지우기</button>' : ''));
 }
 function viewResults() {
   if (S.hits.length) return main(band('sky', topbar(), '‘' + esc(S.q) + '’ 찾은 상품', S.hits.length + '개가 있어요', art('find')) + '<div class="list hair">' + S.hits.map((id) => prod(id)).filter(Boolean).map((p) => prodRow(prodStats(p))).join('') + '</div>');
@@ -1342,7 +1347,7 @@ function viewGoal() {
       '<div class="chips">' + quick.map(([l, x]) => '<button class="chip" data-act="setdraft" data-arg="' + x + '" aria-pressed="' + (x === v) + '">' + l + '</button>').join('') + '</div></section>' +
     '<div class="banner">' + (p.own ? (st.h.length > 1 ? '지금까지 넣은 가격 중 최저는 <b>' + fmt(st.low) + '원</b>이에요.' : '가격을 다시 넣을 때 목표가에 닿았는지 확인해 드려요.') : days ? '예시 기록에서 이 가격 이하였던 날이 1년 중 <b>' + days + '일</b>이에요.' : '예시 기록에서는 1년 동안 없던 가격이에요.') + '</div>' +
     '<p class="cap" style="margin:0">목표가에 닿으면 홈에서 픽이가 알려 줘요. 앱을 닫아도 오는 푸시 알림은 실시간 가격을 연결한 뒤에 만들 수 있어요.</p>' +
-    (S.targets[p.id] ? '<button class="btn ghost" data-act="cleargoal">목표가 지우기</button>' : '')) + '<div class="cta-bar"><button class="btn primary big" data-act="savegoal">목표가 ' + fmt(v) + '원 저장</button></div>';
+    (S.targets[p.id] ? '<button class="btn ghost danger" data-act="cleargoal">목표가 지우기</button>' : '')) + '<div class="cta-bar"><button class="btn primary big" data-act="savegoal"><span>목표가 <span class="mono">' + fmt(v) + '원</span> 저장</span></button></div>';
 }
 
 // ───────── 화면: 관심상품 ─────────
@@ -1381,7 +1386,7 @@ function viewCards() {
   const ym = S.recYm, sum = monthSum(ym), list = S.records.filter((r) => r.d.startsWith(ym)).slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0)), [y, mo] = ym.split('-');
   return main(band('peach', brandRow(), '카드로 아낀 돈', '<span class="mono bigp" style="display:block;margin:.125rem 0 .25rem">' + fmt(sum.got) + '<span>원</span></span>' + sum.n + '번 결제 · ' + fmt(sum.pay) + '원', art('record'), tabs) +
     '<div class="month"><button class="icon-btn" data-act="recym" data-arg="-1" aria-label="이전 달">' + ic('left') + '</button>' + gp('monthrec', 'sm') + '<span>' + y + '년 ' + +mo + '월</span><button class="icon-btn" data-act="recym" data-arg="1" aria-label="다음 달"' + (ym >= S.month ? ' disabled' : '') + '>' + ic('right') + '</button></div>' +
-    (list.length ? '<div class="list hair">' + list.map((r) => '<div class="recrow"><div class="row">' + mcard(r.card, 'xs') + '<span class="grow"><span class="nm">' + esc(r.name || SNAME[r.s] + ' 결제') + '</span><span class="via-line">' + dayText(r.d) + ' · ' + SNAME[r.s] + ' · ' + esc(r.card) + '</span></span><span class="pr"><b class="mono">' + fmt(r.pay) + '</b>' + (r.got ? '<span class="tag save">−' + fmt(r.got) + '</span>' : '') + '</span></div><div class="row between"><button class="chip" data-act="reccnt" data-arg="' + esc(r.id) + '" aria-pressed="' + r.cnt + '">' + (r.cnt ? ic('check', 'sm') : '') + '실적에 포함</button><button class="btn ghost" data-act="delrec" data-arg="' + esc(r.id) + '" aria-label="' + esc(r.name || SNAME[r.s]) + ' 기록 지우기">지우기</button></div></div>').join('') + '</div><span class="cap">할인받은 결제를 실적에서 빼는 카드가 많아요. 그런 결제는 ‘실적에 포함’을 꺼 주세요.</span>'
+    (list.length ? '<div class="list hair">' + list.map((r) => '<div class="recrow"><div class="row">' + mcard(r.card, 'xs') + '<span class="grow"><span class="nm">' + esc(r.name || SNAME[r.s] + ' 결제') + '</span><span class="via-line">' + dayText(r.d) + ' · ' + SNAME[r.s] + ' · ' + esc(r.card) + '</span></span><span class="pr"><b class="mono">' + fmt(r.pay) + '</b>' + (r.got ? '<span class="tag save">−' + fmt(r.got) + '</span>' : '') + '</span></div><div class="row between"><button class="chip" data-act="reccnt" data-arg="' + esc(r.id) + '" aria-pressed="' + r.cnt + '">' + (r.cnt ? ic('check', 'sm') : '') + '실적에 포함</button><button class="btn ghost danger" data-act="delrec" data-arg="' + esc(r.id) + '" aria-label="' + esc(r.name || SNAME[r.s]) + ' 기록 지우기">지우기</button></div></div>').join('') + '</div><span class="cap">할인받은 결제를 실적에서 빼는 카드가 많아요. 그런 결제는 ‘실적에 포함’을 꺼 주세요.</span>'
       : '<div class="empty panel">' + pic('paid') + '<b>이 달에는 기록이 없어요</b><span>계산 화면에서 ‘이 카드로 결제했어요’를 누르면 실적과 남은 한도가 저절로 바뀌어요.</span><button class="btn primary" data-act="newcalc">계산하러 가기</button></div>')) + tabbar('cards');
 }
 function cardGrid() {
@@ -1403,7 +1408,7 @@ function viewCardInfo() {
     '<section class="sec"><h2 class="h2">혜택 ' + cardTag(c) + '</h2><div class="panel pad rules">' + (c.r.length ? c.r.map((r) => '<span>' + esc(ruleText(r)) + '</span>').join('') : '<span class="cap">아직 넣은 혜택이 없어요.</span>') + '<span class="cap">' + (c.req ? '전월 실적 ' + won(c.req) + ' 이상' : c.edited ? '실적 조건 없음' : '카드사 앱에서 내 카드 혜택을 보고 알려 주세요.') + (c.mcap ? ' · 월 할인 한도 ' + won(c.mcap) : '') + '</span></div>' + (c.demo ? '<span class="cap">써 보기용으로 지어낸 카드예요. 내 카드를 고르면 저절로 사라져요.</span><button class="btn wide" data-act="go" data-arg="pick">' + gp('nocard', 'sm') + '내 카드 고르기</button>' : c.edited ? '<button class="btn wide" data-act="editcard" data-arg="' + esc(n) + '">' + gp('edit', 'sm') + '혜택 고치기</button>' : '<button class="btn primary big" data-act="quick" data-arg="' + esc(n) + '">' + gp('bettercard') + '혜택 알려 주기</button>') + '</section>' +
     (off ? '<div class="banner">카드 실적 관리가 꺼져 있어서 실적과 한도를 계산에 쓰지 않아요. 설정에서 켤 수 있어요.</div>' : (c.req ? '<section class="sec"><h2 class="h2">지난달 실적을 채웠나요?</h2>' + segs('ulast', d.last, [['yes', '채웠어요'], ['no', '못 채웠어요'], ['unknown', '몰라요']], '지난달 실적') + (d.last === 'yes' ? tip('lastyes', '이번 달 이 카드 할인을 받을 수 있어요.') : d.last === 'no' ? tip('lastno', '이번 달 계산에서 이 카드 할인을 빼요.') : tip('lastreq', '모르면 할인은 계산하고 ‘확인 필요’로 표시해요.')) + '</section>' : '') +
       '<section class="sec"><h2 class="h2">이번 달 (' + +S.month.slice(5) + '월)</h2><div class="two">' + field('uspent', 'uspent', '사용한 금액', nf(d.spent)) + (c.mcap ? field('ugot', 'ugot', '받은 할인', nf(d.got)) : '') + '</div><span class="cap">카드사 앱에서 본 금액을 넣어요. 결제를 기록하면 여기에 저절로 더해지고, 다음 달 1일에 0부터 다시 시작해요.</span></section>') +
-    '<div class="row wrap">' + (S.mine.includes(n) ? '<button class="btn ghost" data-act="rmcard" data-arg="' + esc(n) + '">' + gp('cardout', 'sm') + '내 카드에서 빼기</button>' : '<button class="btn" data-act="addcard" data-arg="' + esc(n) + '">내 카드에 넣기</button>') + '</div>') + (off ? '' : '<div class="cta-bar"><button class="btn primary big" data-act="usave">저장</button></div>');
+    '<div class="row wrap">' + (S.mine.includes(n) ? '<button class="btn ghost danger" data-act="rmcard" data-arg="' + esc(n) + '">' + gp('cardout', 'sm') + '내 카드에서 빼기</button>' : '<button class="btn" data-act="addcard" data-arg="' + esc(n) + '">내 카드에 넣기</button>') + '</div>') + (off ? '' : '<div class="cta-bar"><button class="btn primary big" data-act="usave">저장</button></div>');
 }
 // ───────── 화면: 픽이가 카드 혜택을 물어봐요(쇼핑몰 → 몇 % → 저장) ─────────
 const QK = (n) => ({ n, s: [], rate: '', type: 'bill', err: '' });
@@ -1427,10 +1432,10 @@ function viewRules() {
     '<section class="sec"><h2 class="h2">카드 조건</h2><div class="two">' + field('rreq', 'rreq', '전월 실적', nf(d.req), { ph: '없음', i: 'lastreq' }) + field('rmcap', 'rmcap', '월 할인 한도', nf(d.mcap), { ph: '없음', i: 'limit' }) + '</div></section>' +
     '<section class="sec"><h2 class="h2">쇼핑몰 혜택</h2>' + d.r.map((r, i) => '<div class="panel pad rule" role="group" aria-label="혜택 ' + (i + 1) + '"><div class="two"><label class="fld"><span class="fl">어디서</span><select data-rule="store" data-i="' + i + '">' + opt([['all', '모든 곳'], ...Object.entries(STORES), ['etc', '그 밖의 곳']], r.store) + '</select></label><label class="fld"><span class="fl">어떻게</span><select data-rule="type" data-i="' + i + '">' + opt(Object.entries(KIND), r.type) + '</select></label></div>' +
         '<div class="two">' + field('rv' + i, 'rval:' + i, '혜택', r.val, { mode: 'decimal', unit: '' }) + '<div class="fld"><span class="fl">단위</span>' + segs('runit', i + ':' + r.unit, [[i + ':%', '%'], [i + ':원', '원']], '단위') + '</div></div>' +
-        '<div class="two">' + field('rc' + i, 'rcap:' + i, '한 번에 최대', nf(r.cap), { ph: '없음', i: 'maxcap' }) + field('rm' + i, 'rmin:' + i, '최소 결제', nf(r.min), { ph: '없음', i: 'minpay' }) + '</div><button class="btn ghost" data-act="rdel" data-arg="' + i + '" aria-label="혜택 ' + (i + 1) + ' 지우기">' + ic('trash', 'sm') + '이 혜택 지우기</button></div>').join('') +
+        '<div class="two">' + field('rc' + i, 'rcap:' + i, '한 번에 최대', nf(r.cap), { ph: '없음', i: 'maxcap' }) + field('rm' + i, 'rmin:' + i, '최소 결제', nf(r.min), { ph: '없음', i: 'minpay' }) + '</div><button class="btn ghost danger" data-act="rdel" data-arg="' + i + '" aria-label="혜택 ' + (i + 1) + ' 지우기">' + ic('trash', 'sm') + '이 혜택 지우기</button></div>').join('') +
       (d.r.length < 12 ? '<button class="btn" data-act="radd">' + ic('plus', 'sm') + '혜택 추가</button>' : '') + '</section>' +
     (S.rerr ? '<div class="banner err row" role="alert">' + gp('needname') + '<span class="grow">' + esc(S.rerr) + '</span></div>' : '') +
-    (!d.isNew && S.ben[d.n] ? '<button class="btn ghost" data-act="rreset">' + (d.custom ? '이 카드 지우기' : '넣은 혜택 모두 지우기') + '</button>' : '')) + '<div class="cta-bar"><button class="btn primary big" data-act="rsave">저장</button></div>';
+    (!d.isNew && S.ben[d.n] ? '<button class="btn ghost danger" data-act="rreset">' + (d.custom ? '이 카드 지우기' : '넣은 혜택 모두 지우기') + '</button>' : '')) + '<div class="cta-bar"><button class="btn primary big" data-act="rsave">저장</button></div>';
 }
 
 // ───────── 백업 코드 ─────────
@@ -1466,11 +1471,11 @@ function viewSettings() {
       (S.backupIn ? '<label class="cap" for="bkinput">백업 코드를 붙여 넣으세요. 지금 저장된 정보는 코드 내용으로 바뀌어요.</label><textarea id="bkinput" class="code" rows="3" autocomplete="off"></textarea><button class="btn primary" data-act="bkapply">이 코드로 되돌리기</button>' : '') + (bkNeed() ? '<button class="btn ghost" data-act="bklater">30일 뒤에 다시 알려주기</button>' : '') + '</section>' +
     '<section class="sec" id="feedback"><h2 class="h2 pich">' + gp('edit', 'md') + '의견 보내기</h2><label class="cap" for="fbtext">불편한 점이나 바라는 기능을 적어 주세요. 앱 버전과 화면 크기만 함께 적히고, 카드와 결제 기록은 들어가지 않아요.</label><textarea id="fbtext" class="memo" data-input="fb" rows="4" maxlength="500" placeholder="예: 관심상품 글자가 너무 작아요">' + esc(S.fb) + '</textarea>' +
       (canMail() ? '<button class="btn primary" data-act="fbmail">메일로 보내기</button>' : '') + '<button class="btn' + (canMail() ? '' : ' primary') + '" data-act="fbcopy">' + gp('copied', 'xs') + '의견 글 복사</button><span class="cap">받는 곳: <b class="addr">' + MAILTO + '</b><br>메일 앱이 없으면 글을 복사해서 이 주소로 보내 주세요.</span></section>' +
-    '<section class="sec"><h2 class="h2 pich">' + gp('privacy', 'md') + '저장된 정보</h2><span class="cap">모두 이 기기에만 저장되고 서버로 보내지 않아요. <a class="link start" style="padding:0" href="privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a></span>' + (S.asking ? '<div class="panel pad sec" role="alertdialog" aria-label="초기화 확인"><b>카드, 기록, 관심상품, 설정을 모두 지울까요?</b><div class="row wrap"><button class="btn grow" data-act="cancelreset">취소</button><button class="btn primary grow" data-act="doreset">모두 지우기</button></div></div>' : '<button class="btn wide" data-act="askreset">' + gp('wipe', 'xs') + '저장된 정보 모두 지우기</button>') + '</section>' +
+    '<section class="sec"><h2 class="h2 pich">' + gp('privacy', 'md') + '저장된 정보</h2><span class="cap">모두 이 기기에만 저장되고 서버로 보내지 않아요. <a class="link start" style="padding:0" href="privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a></span>' + (S.asking ? '<div class="panel pad sec" role="alertdialog" aria-label="초기화 확인"><b>카드, 기록, 관심상품, 설정을 모두 지울까요?</b><div class="row wrap"><button class="btn grow" data-act="cancelreset">취소</button><button class="btn primary danger grow" data-act="doreset">모두 지우기</button></div></div>' : '<button class="btn danger wide" data-act="askreset">' + gp('wipe', 'xs') + '저장된 정보 모두 지우기</button>') + '</section>' +
     '<section class="sec"><h2 class="h2">앱 정보</h2>' + tip('offline', '한 번 열어 두면 인터넷이 없어도 쓸 수 있어요. 캡처 읽기는 처음 한 번만 도구를 받아요.') + '<div class="panel pad rules"><div class="row between"><span class="cap">버전</span><span class="mono">' + VERSION + '</span></div><div class="row between"><span class="cap">카드·페이</span><span>' + CARDS.length + '종</span></div><span class="cap mono" id="device">' + deviceLine() + '</span></div></section>');
 }
 const fbEmpty = () => { toast('의견을 먼저 적어 주세요.'); const t = document.getElementById('fbtext'); if (t) t.focus(); };
-const VERSION = '2.3.0';
+const VERSION = '2.3.1';
 function deviceLine() { return '화면 폭 ' + window.innerWidth + 'px · 글자 배율 ' + window.CPA.fs() + ' · 화면 밀도 ' + (window.devicePixelRatio || 1); }
 
 // ───────── 그리기 ─────────
