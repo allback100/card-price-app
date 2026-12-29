@@ -228,8 +228,8 @@ def main(apk):
         ok = wait(r'어떤 카드로', 30) or '어떤 카드로' in js("(document.querySelector('#app') || {}).innerText || ''"); step('웹 화면이 꺼져도 다시 뜸', at and ps and ok and was == pid(), '' if ok else texts())
     else: step('월말 알림 예약됨', False, '설정 단추를 못 찾음: ' + texts())
     # 7-2) 의견 보내기: 문의 주소면 메일 앱으로 넘기고(메일 앱이 없으면 안내만), 다른 주소는 막고, 앱은 안 꺼짐
-    start(); wait(r'어떤 카드로', 60); was = pid(); sh('logcat -c'); js("location.href = 'mailto:someone@example.com?subject=x'; 1"); time.sleep(3); other = 'dat=mailto:' in sh('logcat -d -s ActivityTaskManager')
-    js("window.__mf = 0; window.__mailFail = () => { window.__mf = 1; }; location.href = 'mailto:allback100@naver.com?subject=test'; 1"); time.sleep(4); sent = 'dat=mailto:' in sh('logcat -d -s ActivityTaskManager'); snap('메일'); none = js('String(window.__mf)').strip().endswith('1')
+    start(); wait(r'어떤 카드로', 60); was = pid(); mails = lambda: sh('logcat -d -s ActivityTaskManager').count('dat=mailto:'); m0 = mails(); js("location.href = 'mailto:someone@example.com?subject=x'; 1"); time.sleep(3); m1 = mails(); other = m1 > m0  # 폰 기록은 지우지 않아요(맨 끝의 멈춤·오류 검사와 원인 찾기에 써요)
+    js("window.__mf = 0; window.__mailFail = () => { window.__mf = 1; }; location.href = 'mailto:allback100@naver.com?subject=test'; 1"); time.sleep(4); sent = mails() > m1; snap('메일'); none = js('String(window.__mf)').strip().endswith('1')
     step('의견 보내기가 메일 앱으로 넘어감(없으면 안내)', (sent or none) and not other and was and was == pid(), f'메일 앱 열림 {sent} · 안내 {none} · 다른 주소 열림 {other}'); sh('input keyevent 3')
     # 8) 구글 서비스가 업데이트로 다시 시작하는 상황
     google()
