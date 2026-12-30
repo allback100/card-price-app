@@ -94,6 +94,7 @@ a{color:inherit}
 :focus-visible{outline:2px solid var(--pt-ink);outline-offset:2px;border-radius:.5rem}
 .num{font-variant-numeric:tabular-nums}
 .mono{font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.02em;font-weight:700}
+.nb{white-space:nowrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .fun{font-family:var(--fun);font-weight:700}
 
@@ -151,7 +152,7 @@ main:focus{outline:none}
 .hello p{margin:.1875rem 0 0;font-family:var(--sans);font-size:.9375rem;color:var(--text2);text-wrap:balance}
 .search.ask{border-radius:999px;border-color:transparent;padding-left:1.25rem;min-height:3.75rem;box-shadow:0 .375rem 1rem -.25rem var(--drop)}
 .send{width:max(2.875rem,44px);height:max(2.875rem,44px);flex-shrink:0;border:0;border-radius:50%;background:var(--pt);color:var(--on-pt);display:grid;place-items:center}
-.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.625rem}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));gap:.625rem}
 .duo button{border:0;background:var(--surface);color:var(--pt-ink);min-height:var(--btn-big);padding:.375rem .75rem .375rem .5rem;display:flex;align-items:center;gap:.5rem;text-align:left;font-size:min(1rem,4.4vw);box-shadow:0 .1875rem 0 var(--drop)}
 .duo .gp,.duo .spot{width:2.5rem;height:2.5rem}
 .spot{flex-shrink:0;border-radius:50%;background:var(--pt-bg);color:var(--pt-ink);display:grid;place-items:center}
@@ -170,7 +171,7 @@ main:focus{outline:none}
 .ico.sm{width:1.125rem;height:1.125rem}
 .btn{min-height:var(--btn-h);white-space:nowrap;padding:.5rem 1.125rem;border:1.5px solid var(--pt-line);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:.4375rem;text-decoration:none;color:var(--pt-ink)}
 /* 금액은 숫자 글꼴로: 둥근 글꼴에서는 쉼표가 마침표처럼 보여요 */
-:is(.btn,.chip) .mono{font-family:var(--sans)}
+:is(.btn,.chip) .mono{font-family:var(--sans);white-space:nowrap}
 .btn.primary{background:var(--pt);border-color:transparent;color:var(--on-pt)}
 .btn.big{min-height:var(--btn-big);font-size:1.1875rem;width:100%;white-space:normal;text-align:center}
 .btn .gp{width:1.875rem;height:1.875rem;margin:-.25rem 0}
@@ -267,8 +268,8 @@ input[type=range]{width:100%;accent-color:var(--pt);height:2.75rem;margin:0}
 .win{margin:0;font-family:var(--fun);font-weight:700;font-size:min(1.625rem,7vw);line-height:1.25;max-width:100%;overflow-wrap:anywhere}
 .gold{color:var(--text);font-weight:700;font-size:1rem}
 .bigp{font-weight:800;font-size:min(2.875rem,12.6vw);line-height:1.1;letter-spacing:-.045em;color:var(--pt-ink)}
-.bigp span{font-size:.45em;margin-left:.125rem;letter-spacing:0}
-.bd .bigp{font-size:min(2.25rem,9.6vw);margin-top:.375rem}
+.bigp span{font-size:max(.45em,.75rem);margin-left:.125rem;letter-spacing:0}
+.bigp{white-space:nowrap} .bd .bigp{font-size:min(2.25rem,9.6vw);margin-top:.375rem}
 .kind{display:flex;align-items:center;gap:.75rem;padding-bottom:.75rem;margin-bottom:.5rem;border-bottom:1px solid var(--track)}
 .kind b{display:block;font-size:1rem}
 
@@ -474,6 +475,23 @@ input[type=range]{width:100%;accent-color:var(--pt);height:2.75rem;margin:0}
 .toast-btn{pointer-events:auto;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.25em;min-height:44px;min-width:44px;margin:-.5rem 0;flex-shrink:0}
 @keyframes up{from{opacity:0;transform:translate(-50%,.5rem)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* 플립 바깥 화면처럼 아주 좁을 때(폭 319 이하): 여백을 줄이고, 한 줄로 버티던 글자를 줄바꿈하고, 안 들어가면 아래 줄로 내려요 */
+@media (max-width:319px){
+  .screen{padding-inline:.75rem} .band{margin-inline:-.75rem;padding-inline:.75rem} .pad{padding-inline:.75rem}
+  .icon-btn{width:44px;height:44px} .top{gap:0}
+  .btn{white-space:normal;padding-inline:.625rem;min-width:0;max-width:100%;overflow-wrap:anywhere} .btn .gp{flex-shrink:1;min-width:1.25rem}
+  .say{gap:.375rem} .say>.gp{width:2.25rem;height:2.25rem} .hello>.gp{width:3rem;min-width:0;height:auto} .bubble,.hello .bubble{padding:.625rem .75rem;overflow-wrap:anywhere} .bubble .btn{width:100%}
+  .duo button{padding-inline:.375rem .5rem}
+  .row,.kind,.rank-row,.wcard{flex-wrap:wrap} .row>*,.kind>*,.rank-row>*{min-width:0} .kind>span{flex:1 1 5rem}
+  .rank-row>.grow{flex:1 1 5rem} .rank-row>.pr{margin-left:auto}
+  .sort{flex:1 1 100%;flex-wrap:nowrap} .sort select{flex:1 1 0;width:0;padding-inline:.375rem}
+  .faq details{padding-inline:.75rem} .faq summary>*,.cap,.nm{min-width:0;overflow-wrap:anywhere}
+  .rline{gap:.5rem;flex-wrap:wrap} .rline .mono{margin-left:auto} .rtotal .mono{font-size:min(1.4375rem,8.4vw)} .sec-head>*{min-width:0} .row>.cap{flex:1 1 7rem} .month{gap:0}
+  .duo button{font-size:1rem} .hello h1{font-size:1.125rem} .tile{padding:.875rem .75rem 0} .tile b{font-size:1.0625rem} .tile .st{font-size:.8125rem;overflow-wrap:anywhere}
+  .stores,.choice.four{grid-template-columns:repeat(auto-fit,minmax(min(100%,4.25rem),1fr))} .stores button{font-size:.9375rem}
+  .bd{flex-wrap:wrap} .bd .grow{flex:1 1 7.5rem} .bd .art{max-width:32%} .bd>:is(.thumb,.tw){display:none}
+  .hint-pic{width:4.5rem;height:4.5rem} .shot .row>.gp{width:2.25rem;height:2.25rem} .stepper{gap:.25rem} .stepper .val b{font-size:min(1.75rem,8vw);white-space:nowrap}
+}
 /* 글자를 작게 해도 손가락으로 누르는 영역은 44px 아래로 줄이지 않음 */
 #app :is(.chip:not(.plate .chip),.seg button,.icon-btn,select,.brand-link,a.row,.link,.task,input[type=range]){min-height:44px}
 #app :is(.icon-btn,.btn,.link){min-width:44px}
@@ -1261,7 +1279,7 @@ const canShare = () => { try { return nativeCan('share') || window.matchMedia('(
 // 키보드가 화면을 가려도 답이 보이게, 가격 칸 바로 아래에 한 줄로 보여줘요
 function calcMini() {
   const c = S.c, x = c.base && S.mine.length ? cardOptions({ s: c.s, base: c.base, coupon: c.coupon, ship: c.ship }, S.mine)[0] : null;
-  return !x ? '' : x.amt ? mcard(x.card, 'xs') + '<span class="grow"><b>' + esc(x.card) + '</b> −' + fmt(x.amt) + '원</span><b class="mono save-t">' + fmt(x.final) + '원</b>' : '<span class="grow">할인되는 내 카드가 없어요</span><b class="mono">' + fmt(x.final) + '원</b>';
+  return !x ? '' : x.amt ? mcard(x.card, 'xs') + '<span class="grow"><b>' + esc(x.card) + '</b> <span class="nb">−' + fmt(x.amt) + '원</span></span><b class="mono save-t">' + fmt(x.final) + '원</b>' : '<span class="grow">할인되는 내 카드가 없어요</span><b class="mono">' + fmt(x.final) + '원</b>';
 }
 // 결제창 캡처: 단추 → 읽는 중 → 읽은 결과(잘라낸 사진과 다른 금액 후보)
 function shotPanel() {
@@ -1271,7 +1289,7 @@ function shotPanel() {
   if (s.err) return '<div class="banner err row wrap">' + gp('unread', 'md') + '<span class="shot-say">' + s.err + '</span><button class="btn" data-act="shot">다른 사진 고르기</button></div>';
   const r = s.res, c = S.c, base = r.base - r.coupon + r.ship, now = c.base - c.coupon + c.ship;
   const picks = [{ v: base, label: r.cardOff ? '카드 할인 빼기 전' : r.page ? '가장 크게 적힌 가격' : '결제 금액' }, ...(r.cardOff ? [{ v: r.total, label: '캡처에 적힌 금액' }] : []), ...r.cands].filter((x, i, a) => a.findIndex((y) => y.v === x.v) === i).slice(0, 5);
-  return '<div class="panel pad shot"><div class="row wrap">' + gp(r.sure ? 'sure' : 'unsure', 'md') + '<b class="grow">' + fmt(r.total) + (r.made ? '원으로 계산했어요' : '원을 읽었어요') + '</b><button class="link" data-act="shot">다른 사진</button></div>' +
+  return '<div class="panel pad shot"><div class="row wrap">' + gp(r.sure ? 'sure' : 'unsure', 'md') + '<b class="grow">' + '<span class="nb">' + fmt(r.total) + (r.made ? '원으로</span> 계산했어요' : '원을</span> 읽었어요') + '</b><button class="link" data-act="shot">다른 사진</button></div>' +
     '<img class="shot-img" src="' + s.img + '" alt="캡처에서 ' + (r.made ? '상품 금액을' : fmt(r.total) + '원을') + ' 읽은 부분">' +
     '<span class="cap">' + (r.sure ? '<span class="tag save">확인됨</span> 캡처 안의 두 곳에서 같은 금액이 나왔어요.' : '<span class="tag up">확인 필요</span> ' + (r.made ? '결제 금액 줄을 읽지 못해서, 위의 상품 금액에 배송비와 할인을 더하고 뺀 값이에요.' : '위 사진의 금액과 같은지 봐 주세요.')) + (r.page ? ' 상품 화면이라 쿠폰은 빠져 있어요. 결제창을 캡처하면 더 정확해요.' : '') + '</span>' +
     (r.cardOff ? '<div class="banner">카드 할인 <b>' + fmt(r.cardOff) + '원</b>이 이미 빠져 있어요. 다른 카드와 바르게 비교하려고 빼기 전 금액 <b>' + fmt(base) + '원</b>으로 계산해요.</div>' : '') +
@@ -1475,7 +1493,7 @@ function viewSettings() {
     '<section class="sec"><h2 class="h2">앱 정보</h2>' + tip('offline', '한 번 열어 두면 인터넷이 없어도 쓸 수 있어요. 캡처 읽기는 처음 한 번만 도구를 받아요.') + '<div class="panel pad rules"><div class="row between"><span class="cap">버전</span><span class="mono">' + VERSION + '</span></div><div class="row between"><span class="cap">카드·페이</span><span>' + CARDS.length + '종</span></div><span class="cap mono" id="device">' + deviceLine() + '</span></div></section>');
 }
 const fbEmpty = () => { toast('의견을 먼저 적어 주세요.'); const t = document.getElementById('fbtext'); if (t) t.focus(); };
-const VERSION = '2.3.1';
+const VERSION = '2.3.2';
 function deviceLine() { return '화면 폭 ' + window.innerWidth + 'px · 글자 배율 ' + window.CPA.fs() + ' · 화면 밀도 ' + (window.devicePixelRatio || 1); }
 
 // ───────── 그리기 ─────────
