@@ -38,4 +38,4 @@ const SCREENS = [['home'], ['home', { records: MANY, bk: { at: '2026-01-02', sig
 async function show(page, sc, extra) {
   await page.evaluate(([sc, extra, seed]) => { (0, eval)(seed); const A = window.__app; Object.assign(A.S, { backup: '', backupIn: false, asking: false, link: null, fromStore: null, open: null, draft: 0, hover: null, rerr: '', bk: { at: '', sig: '', later: '' }, fb: '', detail: false, recOpen: '' }, structuredClone(extra || {})); A.S.screen = sc; A.render(); }, [sc, extra, SEED]);
 }
-module.exports = { BEN, chromium, URL, open, SCREENS, show, SEED };
+module.exports = { fonts, BEN, chromium, URL, open, SCREENS, show, SEED };

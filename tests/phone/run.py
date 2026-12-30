@@ -1,6 +1,6 @@
 """가상 안드로이드 폰에서 앱을 눌러 보는 검사. 사용: python3 run.py <apk>
 화면 글자는 uiautomator로 읽고, 단계마다 화면 사진을 phone-out/에 남긴다."""
-import collections, glob, os, re, struct, subprocess, sys, time, zlib, xml.etree.ElementTree as ET
+import collections, glob, json, os, re, struct, subprocess, sys, time, zlib, xml.etree.ElementTree as ET
 
 PKG = 'io.github.allback100.cardprice'
 OUT = 'phone-out'; os.makedirs(OUT, exist_ok=True)
@@ -231,6 +231,14 @@ def main(apk):
     start(); wait(r'어떤 카드로', 60); was = pid(); mails = lambda: sh('logcat -d -s ActivityTaskManager').count('dat=mailto:'); m0 = mails(); js("location.href = 'mailto:someone@example.com?subject=x'; 1"); time.sleep(3); m1 = mails(); other = m1 > m0  # 폰 기록은 지우지 않아요(맨 끝의 멈춤·오류 검사와 원인 찾기에 써요)
     js("window.__mf = 0; window.__mailFail = () => { window.__mf = 1; }; location.href = 'mailto:allback100@naver.com?subject=test'; 1"); time.sleep(4); sent = mails() > m1; snap('메일'); none = js('String(window.__mf)').strip().endswith('1')
     step('의견 보내기가 메일 앱으로 넘어감(없으면 안내)', (sent or none) and not other and was and was == pid(), f'메일 앱 열림 {sent} · 안내 {none} · 다른 주소 열림 {other}'); sh('input keyevent 3')
+    # 7-3) 목표선 끌기: 손가락으로 그래프의 파란 선을 내리면 목표가가 내려가고, 화면은 같이 밀리지 않음
+    start(); wait(r'어떤 카드로', 60)
+    js("(() => { const A = window.__app; A.S.pid = '1'; A.S.draft = 0; A.go('goal'); return 1; })()"); time.sleep(1.5); top = box(web(nodes()))
+    g = json.loads(js("(() => { const r = document.getElementById('gline').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2, devicePixelRatio, scrollY, +document.getElementById('goal-v').textContent.replace(/,/g, '')]); })()") or '[]')
+    if g:
+        x, y = int(top[0] + g[0] * g[2]), int(top[1] + g[1] * g[2]); sh(f'input swipe {x} {y} {x} {y + int(40 * g[2])} 700'); time.sleep(1); snap('목표선')
+        h = json.loads(js("JSON.stringify([scrollY, window.__app.S.draft, +document.getElementById('goal-v').textContent.replace(/,/g, '')])")); step('목표선을 손가락으로 끌어 내림', h[1] and h[1] < g[4] and h[1] == h[2] and h[0] == g[3], f'{g[4]:,} → {h[1]:,}원 · 화면 밀림 {g[3]} → {h[0]}')
+    else: step('목표선을 손가락으로 끌어 내림', False, '목표가 화면을 못 엶')
     # 8) 구글 서비스가 업데이트로 다시 시작하는 상황
     google()
     log = adb('logcat', '-d', '-v', 'brief'); open(f'{OUT}/logcat.txt', 'w').write(log)
