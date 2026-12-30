@@ -169,7 +169,7 @@ def main(apk):
     # 2-2) 열 수 없는 사진을 받아도 꺼지지 않고 안내가 나와야 해요
     was = pid(); share_image(ids['never.png'], grant=False); ok = wait(r'공유한 사진을 열지 못했어요', 40); step('못 여는 사진이면 안내하고 안 꺼짐', ok and was and was == pid(), f'{was} → {pid()}' if ok else texts())
     # 3) 글 공유
-    sh(f"am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '쿠팡 89,000' -n {PKG}/.MainActivity"); ok = wait(r'가장 이득인 카드', 40); step('글 공유 (쿠팡 89,000)', ok, '' if ok else texts())
+    sh(f"am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '쿠팡 89,000' -n {PKG}/.MainActivity"); ok = wait(r'84,550원', 40); step('글 공유 (쿠팡 89,000)', ok, '' if ok else texts())
     # 3-1) 파일 앱에서 사진을 길게 눌러 공유 → 최저픽 고르기(사람이 하는 그대로)
     c = pngs[-1]; sh(f'am force-stop {PKG}'); sh('mkdir -p /sdcard/Download'); adb('push', os.path.join(SHOTS, c), '/sdcard/Download/' + c); sh(f'content call --uri content://media --method scan_file --arg /storage/emulated/0/Download/{c}')
     sh('am start -W -a android.intent.action.VIEW_DOWNLOADS'); f = wait(re.escape(c), 40)
