@@ -29,7 +29,7 @@ const { chromium, open } = require('./lib');
   t('망가진 값에도 멀쩡함', await S(() => [null, 5, [], { at: 'x', sig: {}, later: 7 }, { at: '<b>' }].every((v) => { const c = cleanBk(v); return c.at === '' && c.later === ''; })));
   t('예전 백업 코드(백업 알림 설정이 없는)도 읽고, 알림은 켜짐', await S(() => applyBackup('CPK1.' + toB64(JSON.stringify({ mine: ['신한카드'], settings: { theme: 'light' } }))) && window.__app.S.settings.bk === true));
   // 의견 보내기
-  await S(() => { window.__app.go('settings'); }); await act('fbcopy').click(); t('빈 의견은 안 보냄', /먼저 적어/.test(await toast()) && await S(() => document.activeElement.id === 'fbtext'));
+  await S(() => { window.__app.go('settings'); }); await p.locator('#app [data-act=sopen][data-arg=fb]').click(); await act('fbcopy').click(); t('빈 의견은 안 보냄', /먼저 적어/.test(await toast()) && await S(() => document.activeElement.id === 'fbtext'));
   await p.fill('#fbtext', '글자가 작아요 & 100%\n둘째 줄 <b>'); await act('set').first().click(); t('다시 그려도 쓴 글 유지', await p.inputValue('#fbtext') === '글자가 작아요 & 100%\n둘째 줄 <b>');
   const u = new URL(await S(() => fbUrl())); const body = u.searchParams.get('body');
   t('받는 사람·제목·내용', u.pathname === 'allback100@naver.com' && u.searchParams.get('subject') === '최저픽 의견' && body.startsWith('글자가 작아요 & 100%\r\n둘째 줄 <b>') && body.includes('최저픽 2.') && body.includes('(웹)'), body);

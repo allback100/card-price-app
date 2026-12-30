@@ -19,6 +19,7 @@ const { chromium, open, SCREENS, show } = require('./lib');
       const before = errs.length;
       try {
         const loc = page.locator('#app [data-act], #app a[href]:not([data-act]), #app select, #app input[type=range]').nth(i);
+        await loc.evaluate((e) => { const d = e.closest('details:not([open])'); if (d && !e.closest('summary')) d.open = true; }); // 접힌 칸 안의 단추는 펼친 뒤에 눌러요
         if (info.tag === 'SELECT') await loc.selectOption({ index: 1 }, { timeout: 2000 });
         else if (info.tag === 'INPUT') await loc.fill('300000', { timeout: 2000 }).catch(() => loc.evaluate((e) => { e.value = e.min; e.dispatchEvent(new Event('input', { bubbles: true })); }));
         else await loc.click({ timeout: 2000 });
