@@ -32,7 +32,7 @@
 | 스토어 파일(AAB) | Actions → '스토어 파일(AAB) 만들기'. 서명 키를 넣은 뒤 만든 것만 올릴 수 있음 |
 | 아이콘 512×512 | `icon-512.png` |
 | 배너 1024×500 | `design/store/feature-1024x500.png` |
-| 휴대전화 화면 사진 8장 | `design/store/screen-1.jpg` ~ `screen-8.jpg` (2.4.0 디자인) |
+| 휴대전화 화면 사진 8장 | `design/store/screen-1.jpg` ~ `screen-8.jpg` (2.5.1 디자인) |
 | 개인정보처리방침 | https://allback100.github.io/card-price-app/privacy.html (문의 이메일 넣음) |
 
 ## 2. 사용자가 할 일 순서
