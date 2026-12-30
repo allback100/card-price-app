@@ -1,0 +1,27 @@
+성공 예전 APK와 서명이 같음 ['fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c'] / ['fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c']
+성공 예전 앱 위에 덮어 설치  versionName=0.7.0 firstInstallTime=2026-12-30 10:03:27 → versionName=1.2.0 firstInstallTime=2026-12-30 10:03:27 
+성공 앱이 켜지고 홈이 보임 
+실패 켤 때 돼지 화면이 보이고 빈 화면이 없음 (어두운 폰) 카드×4 바탕×177
+실패 제스처 막대 자리가 아래 메뉴와 이어짐 (어두운 폰) 위 #9C9DA3 #DBE0EB · 아래 #0F0F18 #0E0E18
+성공 켤 때 돼지 화면이 보이고 빈 화면이 없음 (밝은 폰) 카드×11 앱×4
+성공 제스처 막대 자리가 아래 메뉴와 이어짐 (밝은 폰) 위 #FFE391 #FFE391 · 아래 #FFFFFF #FFFFFF
+성공 카메라·사진 권한을 요구하지 않음 ACCESS_NETWORK_STATE, INTERNET, POST_NOTIFICATIONS, READ_APP_BADGE, RECEIVE_BOOT_COMPLETED, VIBRATE, WAKE_LOCK
+성공 구글 계정으로 자동 백업하지 않음 
+성공 켜진 앱으로 캡처 공유 372,200원을 읽었어요
+성공 꺼진 앱으로 캡처 공유 598,280원을 읽었어요
+성공 다시 열 때 예전 사진을 또 읽지 않음 
+성공 못 여는 사진이면 안내하고 안 꺼짐 7730 → 7730
+성공 글 공유 (쿠팡 89,000) 
+성공 파일 앱에서 공유 → 최저픽 598,280원을 읽었어요
+성공 글자판이 입력 칸을 가리지 않음 글자판 True · 웹 화면 아래 끝 1552 → 1090 · 입력 칸 696~824
+성공 앱 안에서 사진 고르기 
+성공 뒤로가기로 앱 닫힘 
+성공 메뉴 없는 화면은 아래까지 바탕색 위 #E6DBFD #E6DBFD · 아래 #FFFFFF #FFFFFF
+성공 월말 알림 예약됨  RTC_WAKEUP #44: Alarm{9e13949 type 0 origWhen 1798797600000 whenElapsed 172651364 io.github.allback100.cardprice} tag=*walarm*:expo.modules.notifications.NOTIFICATION_EVENT type=RTC_WAKEUP origWhen=2
+성공 월말 알림이 실제로 뜸  NotificationRecord(0x07feadfe: pkg=io.github.allback100.cardprice user=UserHandle{0} id=0 tag=234924be-787c-4180-be01-b55b3552f75a importance=3 key=0|io.github.allback100.cardprice|0|234924be-787c-4180-be01-b55b3552f75a|10192: Notification(channel=perf shortc
+성공 웹 화면이 꺼져도 다시 뜸 
+성공 의견 보내기가 메일 앱으로 넘어감(없으면 안내) 메일 앱 열림 True · 안내 False · 다른 주소 열림 False
+성공 목표선을 손가락으로 끌어 내림 285,000 → 250,000원 · 화면 밀림 0 → 0
+성공 우리 앱 부품은 구글 서비스에 물려 있지 않음 (옛 웹 엔진이 물려 있어 앱은 꺼짐) 6번 중 6번 같이 꺼짐 · 웹 엔진 113 · 우리 앱의 글꼴 요청 0번 · 쥐고 있는 연결 {'com.google.android.gms/.fonts.provider.FontsProvider': 1}
+성공 멈춤·오류 기록 없음 
+versionName=1.2.0

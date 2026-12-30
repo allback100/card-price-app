@@ -1,0 +1,43 @@
+               total        used        free      shared  buff/cache   available
+Mem:           15700        6320        1088          48        8675        9379
+Swap:           3071           0        3071
+[    9.230194] piix4_smbus 0000:00:01.3: SMBus base address uninitialized - upgrade BIOS or use force_addr=0xaddr
+[    9.358631] ppdev: user-space parallel port driver
+[    9.430196] loop0: detected capacity change from 0 to 151640
+[    9.432625] loop1: detected capacity change from 0 to 66584
+[    9.457963] intel_powerclamp: No package C-state available
+[   10.397428] EXT4-fs (nvme0n1p13): Supports (experimental) DIO atomic writes awu_min: 4096, awu_max: 4096
+[   10.421320] EXT4-fs (nvme0n1p13): mounted filesystem 107d57eb-2f54-4918-a454-757d733af39b r/w with ordered data mode. Quota mode: none.
+[   10.708736] audit: type=1400 audit(1798624672.615:2): apparmor="STATUS" operation="profile_load" profile="unconfined" name="1password" pid=829 comm="apparmor_parser"
+[   10.708742] audit: type=1400 audit(1798624672.615:3): apparmor="STATUS" operation="profile_load" profile="unconfined" name=4D6F6E676F444220436F6D70617373 pid=831 comm="apparmor_parser"
+[   10.708744] audit: type=1400 audit(1798624672.615:4): apparmor="STATUS" operation="profile_load" profile="unconfined" name="Discord" pid=830 comm="apparmor_parser"
+[   10.708844] audit: type=1400 audit(1798624672.616:5): apparmor="STATUS" operation="profile_load" profile="unconfined" name="QtWebEngineProcess" pid=832 comm="apparmor_parser"
+[   10.710793] audit: type=1400 audit(1798624672.617:6): apparmor="STATUS" operation="profile_load" profile="unconfined" name="balena-etcher" pid=837 comm="apparmor_parser"
+[   10.747268] audit: type=1400 audit(1798624672.654:7): apparmor="STATUS" operation="profile_load" profile="unconfined" name="babeld" pid=836 comm="apparmor_parser"
+[   10.747351] audit: type=1400 audit(1798624672.654:8): apparmor="STATUS" operation="profile_load" profile="unconfined" name="bfdd" pid=838 comm="apparmor_parser"
+[   10.747646] audit: type=1400 audit(1798624672.654:9): apparmor="STATUS" operation="profile_load" profile="unconfined" name="alsamixer" pid=835 comm="apparmor_parser"
+[   10.749018] audit: type=1400 audit(1798624672.656:10): apparmor="STATUS" operation="profile_load" profile="unconfined" name="brave" pid=840 comm="apparmor_parser"
+[   10.749131] audit: type=1400 audit(1798624672.656:11): apparmor="STATUS" operation="profile_load" profile="unconfined" name="buildah" pid=841 comm="apparmor_parser"
+[   11.765716] 8021q: 802.1Q VLAN Support v1.8
+[   11.835435] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[   11.835622] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[   11.835713] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+[   11.836602] faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+[   11.836608] cfg80211: failed to load regulatory.db
+[   12.492358] systemd-fstab-generator[1064]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   12.769693] EXT4-fs (dm-0): resizing filesystem from 19370235 to 39031035 blocks
+[   13.060098] EXT4-fs (dm-0): resized filesystem to 39031035
+[   13.069382] ephemeral0: Can't lookup blockdev
+[   13.110011] systemd-fstab-generator[1158]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   13.523564] ephemeral0: Can't lookup blockdev
+[   13.831614] loop2: detected capacity change from 0 to 8
+[   14.142507] nvme nvme0: using unchecked data buffer
+[   14.590303] NET: Registered PF_QIPCRTR protocol family
+[   18.612505] systemd-fstab-generator[1808]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   18.839133] zram: Added device: zram0
+[   18.852411] zram0: detected capacity change from 0 to 6291456
+[   18.856752] Adding 3145724k swap on /dev/zram0.  Priority:-1 extents:1 across:3145724k SS
+[   22.227850] kauditd_printk_skb: 180 callbacks suppressed
+[   22.227854] audit: type=1400 audit(1798624685.428:192): apparmor="STATUS" operation="profile_load" profile="unconfined" name="docker-default" pid=1904 comm="apparmor_parser"
+[   22.472014] Initializing XFRM netlink socket
+[   22.517682] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
