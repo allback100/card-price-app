@@ -10,7 +10,7 @@ const { chromium, open } = require('./lib');
   await home(); t('처음에는 백업 알림 없음', await act('gobackup').count() === 0);
   await S(() => { window.__app.S.ben = cleanBenefits({ '삼성카드': { r: [] } }); buildCards(window.__app.S.ben); save.ben(); });
   await fill(3); await home(); t('4개까지는 조용함', await act('gobackup').count() === 0);
-  await fill(4); await home(); t('5개부터 알려줌', await act('gobackup').count() === 1 && /아직 백업하지 않았어요/.test(await T()) && /5개가 사라져요/.test(await T()));
+  await fill(4); await home(); t('5개부터 알려줌', await act('gobackup').count() === 1 && /아직 백업하지 않았어요/.test(await T()) && /5개가 사라져요/.test(await act('gobackup').getAttribute('aria-label')));
   t('다른 알림이 많아도 홈에 보임', await S(() => { const s = window.__app.S, o = [s.own, s.targets]; s.own = cleanOwn([1, 2, 3, 4].map((i) => ({ id: 'uz' + i, name: '상품' + i, offers: [{ s: 'coupang', base: 1000 }] }))); s.targets = { ...s.targets, uz1: 9999, uz2: 9999, uz3: 9999, uz4: 9999 }; window.__app.render(); const r = !!document.querySelector('.task[data-act=gobackup]') && document.querySelectorAll('.task').length === 3; [s.own, s.targets] = o; window.__app.render(); return r; }));
   await act('gobackup').click(); await p.waitForTimeout(150); t('누르면 백업 칸이 바로 보임', await S(() => { const r = document.getElementById('backup').getBoundingClientRect(); return window.__app.S.screen === 'settings' && r.top > -5 && r.top < innerHeight / 2; }));
   // 만들기만 하면 백업이 아님, 복사해야 백업

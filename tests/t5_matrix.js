@@ -22,13 +22,13 @@ const PHONE = [0.9, 1, 1.15];
           const r = el.getBoundingClientRect(); if (!r.width && !r.height) return;
           const d = el.localName + '.' + String(el.className.baseVal ?? el.className).split(' ')[0] + ' "' + (el.textContent || '').trim().slice(0, 12) + '"';
           if (r.right > app.right + 1 || r.left < app.left - 1) out.push(['화면 밖으로 나감', d, Math.round(r.left) + '~' + Math.round(r.right)]);
-          if (el.matches('a,button,select,input:not(.search input):not(.money input),textarea')) {
+          if (!el.classList.contains('sr') && el.matches('a,button,select,input:not(.search input):not(.money input),textarea')) {
             let h = r.height, w = r.width; if (el.classList.contains('switch')) { h += 12; w += 8; }
             if (h < 32 || w < 32) out.push(['터치영역 32px 미만', d, Math.round(w) + 'x' + Math.round(h)]);
           }
           if (!el.classList.contains('sr') && el.children.length === 0 && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && cs.display !== 'inline' && el.localName !== 'textarea' && !['cname', 'rname', 'cq', 'q'].includes(el.id) && !el.classList.contains('switch')) out.push(['글자가 칸을 넘침', d, el.scrollWidth + '>' + el.clientWidth]);
           // 아이콘+글자처럼 안에 다른 조각이 있는 단추·칸도, 내용이 테두리 밖으로 삐져나오는지 봐요(일부러 살짝 내민 큰 그림은 빼고)
-          if (el.children.length && el.matches('a,button,.tag,.bd,.tile,.task,.say,.bubble,.asked,.duo,.result,.panel,.hair,.banner,.kind,.row,.seg,.item')) { let lo = 1e9, hi = -1e9; for (const n of el.childNodes) { if (n.nodeType === 1 && n.matches('.art,.mcard')) continue; const g = document.createRange(); g.selectNode(n); const c = g.getBoundingClientRect(); if (c.width) { lo = Math.min(lo, c.left); hi = Math.max(hi, c.right); } } if (lo < r.left - 1.5 || hi > r.right + 1.5) out.push(['내용이 단추·칸 밖으로 나옴', d, Math.round(lo - r.left) + ',' + Math.round(hi - r.right)]); }
+          if (el.children.length && el.matches('a,button,.tag,.bd,.tile,.ntile,.strip,.ring,.sums,.pick,.way,.recbtn,.task,.say,.bubble,.asked,.duo,.result,.panel,.hair,.banner,.kind,.row,.seg,.item')) { let lo = 1e9, hi = -1e9; for (const n of el.childNodes) { if (n.nodeType === 1 && n.matches('.art,.mcard,.ntile .pic')) continue; const g = document.createRange(); g.selectNode(n); const c = g.getBoundingClientRect(); if (c.width) { lo = Math.min(lo, c.left); hi = Math.max(hi, c.right); } } if (lo < r.left - 1.5 || hi > r.right + 1.5) out.push(['내용이 단추·칸 밖으로 나옴', d, Math.round(lo - r.left) + ',' + Math.round(hi - r.right)]); }
         });
         return out;
       });
