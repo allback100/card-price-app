@@ -20,7 +20,8 @@ const WORDS = ['에어팟', 'airpods', '냉장고', '  ', '<script>alert(1)</scr
         else { await page.evaluate(() => window.scrollBy(0, 400)); acts++; }
       } catch (e) { /* 덮인 요소 등은 건너뛰기 */ }
       if (page.url().indexOf('127.0.0.1') < 0) { await page.goto('http://127.0.0.1:8765/index.html'); }
-      const st = await page.evaluate(() => { const t = document.getElementById('app') ? document.getElementById('app').innerText : ''; return { empty: t.length < 20, nan: /NaN|undefined|\[object|Infinity/.test(t), neg: /−\s?-|(^|\s)-\d{1,3}(,\d{3})+원/.test(t), alerted: !!window.__alerted, injected: !!document.querySelector('#app img[src="x"], #app script, #toast img, #toast script'), size: document.body.innerHTML.length }; }).catch(() => ({}));
+      const st = await page.evaluate(() => { if (location.href === 'about:blank') return {}; const t = document.getElementById('app') ? document.getElementById('app').innerText : ''; // 뒤로 가기로 앱 밖에 나간 순간은 앱 화면이 아니에요
+        return { empty: t.length < 20, nan: /NaN|undefined|\[object|Infinity/.test(t), neg: /−\s?-|(^|\s)-\d{1,3}(,\d{3})+원/.test(t), alerted: !!window.__alerted, injected: !!document.querySelector('#app img[src="x"], #app script, #toast img, #toast script'), size: document.body.innerHTML.length }; }).catch(() => ({}));
       if (st.empty) issues.add('빈 화면'); if (st.nan) issues.add('NaN/undefined 표시'); if (st.neg) issues.add('음수 가격'); if (st.alerted || st.injected) issues.add('악성 문자열이 실행됨');
     }
     const finalState = await page.evaluate(() => { const S = window.__app.S; return { screen: S.screen, mine: S.mine.length, own: S.own.length, rec: S.records.length, stack: S.stack.length }; }).catch(() => null);

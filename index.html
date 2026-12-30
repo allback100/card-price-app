@@ -628,15 +628,23 @@ function parseShare(q) {
   return { ...link, name };
 }
 const ALIAS = [[/쿠팡/, 'coupang'], [/네이버(쇼핑)?(?!페이)/, 'naver'], [/11번가/, '11st'], [/[gG지]마켓/, 'gmarket'], [/옥션/, 'auction'], [/ssg(\.com)?|쓱/i, 'ssg'], [/롯데(on|온)/i, 'lotteon']];
+// 숫자 바로 뒤에 붙으면 가격이 아니라 용량·수량·규격
+const UNIT = /^\s?(?:(?:ml|l|g|kg|mg|mm|cm|m|p|w|v|k|hz|mah|gb|tb|mb|ea|rpm)(?![a-z])|(?:매|개|정|장|입|롤|캡슐|포|인치|병|캔|팩|개입|매입|형|년|년형|리터|그램|미리|와트)(?:짜리)?(?![가-힣]))/i;
 // "쿠팡 89,000" "모니터 39만 5천원"처럼 적으면 바로 계산으로 보내요
 function parseQuick(q) {
   let t = ' ' + q + ' ', store = null;
   for (const [re, s] of ALIAS) if (re.test(t)) { store = s; t = t.replace(re, ' '); break; }
   let price = 0, sure = false, m;
-  if ((m = t.match(/(^|[^\d.,])(\d{1,4}(?:\.\d)?)\s*만(?:\s*(\d)\s*천)?\s*원?/))) { price = Math.round(+m[2] * 10000) + (m[3] ? +m[3] * 1000 : 0); sure = true; }
-  else if ((m = t.match(/(^|[^\d,])(\d{1,3}(?:,\d{3})+|\d{3,9})(?![\d,])\s*(원)?/))) { price = +m[2].replace(/,/g, ''); sure = !!m[3] || m[2].includes(','); if (!sure && price < 1000 && !store) price = 0; }
+  if ((m = t.match(/(^|[^\d.,])(\d{1,4}(?:\.\d)?)\s*만(?!\s*(?:화소|mah)|(?:\s*\d\s*천)?\s*원?\s*(?:할인|쿠폰|적립|캐시백))(?:\s*(\d)\s*천)?\s*원?/i))) { price = Math.round(+m[2] * 10000) + (m[3] ? +m[3] * 1000 : 0); sure = true; }
+  else {
+    // 숫자가 여럿이면 '원'이 붙은 것, 쉼표가 있는 것, 가장 큰 것 차례로 가격으로 봐요. '3,000원 할인'이나 20250101, 2025-01-01 같은 날짜는 다른 숫자가 없을 때만
+    const re = /(^|[^\d,])(\d{1,3}(?:,\d{3})+|\d{3,9})(?![\d,])(\s*원)?/g, all = [], weak = []; let x;
+    while ((x = re.exec(t))) { const after = t.slice(re.lastIndex); if (x[3] || (!UNIT.test(after) && !/^\s*만/.test(after))) (/^\s*(할인|쿠폰|적립|캐시백)/.test(after) || (!x[3] && (/^20\d{6}$/.test(x[2]) || /^\s?[-./]\s?\d/.test(after))) ? weak : all).push(x); }
+    m = all.find((y) => y[3]) || all.find((y) => y[2].includes(',')) || all.sort((a, b) => b[2] - a[2])[0] || weak[0];
+    if (m) { price = +m[2].replace(/,/g, ''); sure = !!m[3] || m[2].includes(','); if (!sure && price < 1000 && !store) price = 0; }
+  }
   if (!price || price > 100000000) return null;
-  const name = text(t.replace(m[0], ' '));
+  const name = text(t.slice(0, m.index) + m[1] + ' ' + t.slice(m.index + m[0].length));
   if (!(sure || store || !name || price >= 10000)) return null;
   return { store, price, name };
 }
@@ -859,6 +867,7 @@ function unhalf() {
 if (read(K.half)) { half = true; try { unhalf(); window.CPA.apply(window.CPA.load()); } catch (e) {} } // 지난번에 바꾸다 멈췄어요
 const write = (k, v, quiet) => { try { if (half) unhalf(); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { if (!quiet) lost(); } };
 const LAST = ['yes', 'no', 'unknown'];
+const MAXREC = 10000, MAXBEN = 200; // 결제 기록과 카드 혜택을 이만큼까지 저장해요. 꽉 차면 조용히 버리지 않고 알려요
 
 function cleanRule(x) {
   if (!isObj(x) || !Object.prototype.hasOwnProperty.call(SNAME, x.store) || !Object.prototype.hasOwnProperty.call(KIND, x.type)) return null;
@@ -869,7 +878,7 @@ function cleanRule(x) {
 // 내가 고친 혜택과 직접 만든 카드 { 카드이름: { custom, color, req, mcap, r } }
 function cleanBenefits(v) {
   const o = {}, base = new Set(CARDS.map((c) => c.n)), demo = new Set(DEMO.map((c) => c.n));
-  if (isObj(v)) for (const key of Object.keys(v).slice(0, 60)) {
+  if (isObj(v)) for (const key of Object.keys(v).slice(0, MAXBEN)) {
     const n = text(key, 20), x = v[key]; if (!n || !isObj(x) || demo.has(n)) continue;
     o[n] = { custom: !base.has(n), color: Number.isInteger(x.color) && COLORS[x.color] ? x.color : 0, req: money(x.req), mcap: money(x.mcap), r: (Array.isArray(x.r) ? x.r : []).map(cleanRule).filter(Boolean).slice(0, 12) };
   }
@@ -886,7 +895,7 @@ const real = (m) => (m.some((n) => !CARD[n].demo) ? m.filter((n) => !CARD[n].dem
 const cleanMine = (v) => (Array.isArray(v) ? real(Array.from(new Set(v.filter((x) => typeof x === 'string' && CARD[x])))) : null);
 // 골랐지만 아직 혜택을 알려 주지 않은 카드
 const unknown = () => S.mine.filter((n) => !CARD[n].demo && !CARD[n].edited);
-const adj = (v) => (Number.isFinite(+v) ? Math.max(-100000000, Math.min(100000000, Math.round(+v))) : 0);
+const adj = (v) => (Number.isFinite(+v) ? Math.max(-1e10, Math.min(1e10, Math.round(+v))) : 0); // 한 달 결제 합계를 고친 차이라 한 번 결제보다 클 수 있어요
 function cleanUsage(v) {
   const o = {};
   if (isObj(v)) for (const n of Object.keys(v)) {
@@ -896,15 +905,15 @@ function cleanUsage(v) {
   return o;
 }
 function cleanRecords(v) {
-  return (Array.isArray(v) ? v : []).filter((x) => isObj(x) && isYmd(x.d) && typeof x.card === 'string' && x.card).slice(-2000)
-    .map((x) => ({ id: text(x.id, 24) || newId('r'), d: x.d, card: text(x.card, 20), s: SNAME[x.s] && x.s !== 'all' ? x.s : 'etc', name: text(x.name), pay: money(x.pay), got: money(x.got, 10000000), cnt: x.cnt !== false }));
+  return (Array.isArray(v) ? v : []).filter((x) => isObj(x) && isYmd(x.d) && typeof x.card === 'string' && x.card).slice(-MAXREC)
+    .map((x) => ({ id: text(x.id, 24) || newId('r'), d: x.d, card: text(x.card, 20), s: SNAME[x.s] && x.s !== 'all' ? x.s : 'etc', name: text(x.name), pay: money(x.pay, 200000000), got: money(x.got), cnt: x.cnt !== false }));
 }
 function cleanOwn(v) {
   const seen = new Set();
   return (Array.isArray(v) ? v : []).filter((x) => isObj(x) && text(x.name)).slice(0, 200).map((x) => {
     const id = typeof x.id === 'string' && /^u[a-z0-9]{1,24}$/.test(x.id) && !seen.has(x.id) ? x.id : newId('u'); seen.add(id);
     const st = new Set(), offers = (Array.isArray(x.offers) ? x.offers : []).filter((o) => isObj(o) && SSHORT[o.s] && money(o.base) && !st.has(o.s) && st.add(o.s))
-      .map((o) => ({ s: o.s, base: money(o.base), coupon: money(o.coupon), ship: money(o.ship, 10000000), at: isYmd(o.at) ? o.at : ymd(), url: typeof o.url === 'string' && /^https?:\/\//i.test(o.url) ? o.url.slice(0, 500) : '' }));
+      .map((o) => ({ s: o.s, base: money(o.base), coupon: money(o.coupon), ship: money(o.ship), at: isYmd(o.at) ? o.at : ymd(), url: typeof o.url === 'string' && /^https?:\/\//i.test(o.url) ? o.url.slice(0, 500) : '' }));
     return { id, own: true, name: text(x.name), cat: '내가 넣은 상품', icon: 'bag', keys: [], target: 0, offers, log: (Array.isArray(x.log) ? x.log : []).filter((l) => isObj(l) && isYmd(l.d) && money(l.v)).slice(-400).map((l) => ({ d: l.d, v: money(l.v) })) };
   }).filter((x) => x.offers.length);
 }
@@ -916,8 +925,8 @@ function cleanAlerts(v, own = []) {
   const hidden = isObj(v) && Array.isArray(v.hidden) ? SAMPLES.map((p) => p.id).filter((id) => v.hidden.map(String).includes(id)) : [];
   return { targets, hidden };
 }
-// 마지막 백업 { at: 날짜, sig: 그때 내용의 지문, later: '나중에'를 누른 날짜 }
-const cleanBk = (v) => ({ at: isObj(v) && isYmd(v.at) ? v.at : '', sig: isObj(v) ? text(v.sig, 16) : '', later: isObj(v) && isYmd(v.later) ? v.later : '' });
+// 마지막 백업 { at: 날짜, sig: 그때 내용의 지문, all: 실적과 설정까지 넣은 지문, later: '나중에'를 누른 날짜 }
+const cleanBk = (v) => ({ at: isObj(v) && isYmd(v.at) ? v.at : '', sig: isObj(v) ? text(v.sig, 16) : '', all: isObj(v) ? text(v.all, 16) : '', later: isObj(v) && isYmd(v.later) ? v.later : '' });
 // 달이 바뀌면: 이번 달 값은 0부터, 지난달에 실적을 채운 게 확실하면 '충족'으로 넘겨요
 function rollUsage(usage, records, cur) {
   const prev = ymShift(cur, -1), out = {}, names = new Set([...Object.keys(usage), ...records.filter((r) => r.d.startsWith(prev)).map((r) => r.card)]);
@@ -933,7 +942,7 @@ function rollUsage(usage, records, cur) {
 
 const BEN = cleanBenefits(read(K.benefits)); buildCards(BEN);
 const REC0 = cleanRecords(read(K.records)), OWN0 = cleanOwn(read(K.own)), AL0 = cleanAlerts(read(K.alerts), OWN0), MINE0 = cleanMine(read(K.mine));
-const NOCALC = () => ({ s: 'coupang', base: 0, coupon: 0, ship: 0, name: '', pid: null, url: '', more: false, pick: null, link: false, shot: null, edit: false, said: false }); // said: 홈에서 ‘쿠팡 89,000’처럼 말로 물어봤어요
+const NOCALC = () => ({ s: 'coupang', base: 0, coupon: 0, ship: 0, name: '', pid: null, url: '', more: false, pick: null, link: false, shot: null, edit: false, said: false, demo: false }); // said: 홈에서 ‘쿠팡 89,000’처럼 말로 물어봤어요
 const ALL_ON = { coupon: true, card: true, point: true };
 const S = {
   screen: 'home', stack: [], pid: '1', q: '', notFound: '', hits: [], t: { ...ALL_ON }, period: 90, open: null, hover: null,
@@ -1078,15 +1087,16 @@ function prodStats(p) {
 const monthSum = (ym) => S.records.filter((r) => r.d.startsWith(ym)).reduce((a, r) => ({ n: a.n + 1, pay: a.pay + r.pay, got: a.got + r.got }), { n: 0, pay: 0, got: 0 });
 // 백업 알림: 직접 넣은 것이 5개 넘게 쌓였는데 백업이 없거나, 30일이 지났고 그 뒤로 내용이 바뀌었을 때만
 const bkCount = () => S.records.length + S.own.length + Object.keys(S.ben).length;
-const dataSig = () => { const t = JSON.stringify([S.mine, S.ben, S.records, S.own, S.targets, S.hidden]); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + t.length.toString(36); };
+// sig: 직접 넣은 것(백업 알림용), all: 달마다 저절로 바뀌는 실적과 설정까지(마지막 백업 표시용)
+const dataSig = (all) => { const t = JSON.stringify([S.mine, S.ben, S.records, S.own, S.targets, S.hidden, ...(all ? [S.usage, S.settings] : [])]); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + t.length.toString(36); };
 const ago = (d) => (d ? Math.abs(daysSince(d)) : Infinity); // 폰 시계를 뒤로 돌려도 영영 멈추지 않게
 function bkNeed() {
   const n = bkCount(), b = S.bk; if (S.settings.bk === false || n < 5 || ago(b.later) < 30) return null;
   if (!b.at) return { d: 0, n };
   return ago(b.at) >= 30 && b.sig !== dataSig() ? { d: ago(b.at), n } : null;
 }
-const markBackup = () => { S.bk = { at: ymd(), sig: dataSig(), later: '' }; write(K.bk, S.bk, true); };
-const bkLine = () => (S.bk.at ? '마지막 백업: ' + dayText(S.bk.at) + (S.bk.sig === dataSig() ? ' · 그 뒤로 바뀐 내용이 없어요' : ' · 그 뒤로 바뀐 내용이 있어요') : '아직 백업하지 않았어요');
+const markBackup = () => { S.bk = { at: ymd(), sig: dataSig(), all: dataSig(true), later: '' }; write(K.bk, S.bk, true); };
+const bkLine = () => (S.bk.at ? '마지막 백업: ' + dayText(S.bk.at) + (S.bk.sig !== dataSig() || (S.bk.all && S.bk.all !== dataSig(true)) ? ' · 그 뒤로 바뀐 내용이 있어요' : S.bk.all ? ' · 그 뒤로 바뀐 내용이 없어요' : '') : '아직 백업하지 않았어요');
 // 의견 보내기: 사용자가 메일 앱에서 직접 보내요. 버전과 화면 크기만 덧붙이고 카드·기록은 넣지 않아요
 const MAILTO = 'allback100@naver.com';
 const canMail = () => !window.ReactNativeWebView || nativeCan('mail');
@@ -1326,7 +1336,7 @@ function calcOut() {
   const talk = !cur ? '<div class="empty" style="padding:0">' + pic('nodisc') + '</div>' + pig(SNAME[c.s] + '에서 할인되는 내 카드가 없어요. 실적을 채울 카드를 아래에서 골라 보세요.') : cur.amt ? '<div class="bubble me">왜요?</div>' + pig(won2(whyText(cur, opts, c.s)) + (cur.check ? '<br>지난달 실적을 채웠는지만 확인해 주세요. <button class="link" data-act="cardinfo" data-arg="' + esc(cur.card) + '">확인하기</button>' : '')) : '';
   const list = '<section class="panel cmp"><h2 class="h2 pich">' + gp('compare') + '내 카드끼리 비교</h2><div class="opts">' + opts.map((x) => '<button class="opt" data-act="cpick" data-arg="' + esc(x.card) + '" aria-pressed="' + (!!cur && x.card === cur.card) + '">' + mcard(x.card, 'xs') + '<span class="grow"><span class="nm">' + esc(x.card) + (CARD[x.card].edited ? '' : ' ' + cardTag(CARD[x.card])) + '</span><span class="via-line">' + (x.amt ? ruleVal(x.rule) + ' ' + KIND[x.rule.type] + (x.check ? ' · 실적 확인 필요' : '') + (x.capped ? ' · 남은 한도만큼' : '') : x.why) + '</span></span><b class="mono ' + (x.amt ? 'save-t' : 'cap') + '">' + (x.amt ? '−' + fmt(x.amt) + '원' : '0원') + '</b>' + (x.amt ? '<span class="bar' + (x === top ? '' : ' soft') + '"><i style="width:' + Math.max(3, Math.round((x.amt / top.amt) * 100)) + '%"></i></span>' : '') + '</button>').join('') + '</div><span class="cap note">한 번 결제에 카드 한 장을 쓰는 것으로 계산해요.</span></section>';
   const det = cur ? '<details class="panel fold" id="calc-detail"' + (S.detail ? ' open' : '') + '><summary>' + gp('detail') + '<span class="grow"><b>계산 내역 보기</b><span class="cap">' + (cur.amt ? ruleVal(cur.rule) + ' ' + KIND[cur.rule.type] + ' · ' + KIND_SAY[cur.rule.type] : '할인 없이 계산했어요') + '</span></span><span class="chev">' + ic('right', 'sm') + '</span></summary><div class="in">' + (cur.amt ? kindRow(cur) : '') + receipt({ ...o, best: cur.amt ? cur : null, final: cur.final }, true) + '</div></details>' : '';
-  return box + (cur ? list : '') + det + '<div class="chat">' + talk + perf + more + '</div>' + (cur ? '' : list) +
+  return (c.coupon > c.base ? '<div class="banner">쿠폰이 상품 가격보다 커요. 금액을 확인해 주세요.</div>' : '') + (c.demo ? '<div class="banner">써 보기용 <b>예시 가격</b>이에요. 결제를 기록하려면 위에 실제 가격을 넣어 주세요.</div>' : '') + box + (cur ? list : '') + det + '<div class="chat">' + talk + perf + more + '</div>' + (cur ? '' : list) +
     '<button class="btn wide" data-act="saveprice">' + ic('heart', 'sm') + (p ? esc(SNAME[c.s]) + ' 가격 저장' : '관심상품에 저장') + '</button>';
 }
 const PC = (() => { try { return window.matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } })();
@@ -1484,7 +1494,7 @@ function viewCart() {
   const save1 = r ? r.plain - r.total : 0, by = r ? [...new Set(r.rows.map((x) => x.card))].sort((a, b) => !a - !b) : [];
   return main(band('cream', topbar(), '카드 나눠 쓰기', '한 카드에 몰리지 않게 할인 한도를 나눠요', art('split')) + (!all.length ? emptyWish() :
     '<section class="sec"><div class="sec-head"><h2 class="h2 pich">' + gp('addcart', 'sm') + '살 상품</h2><span class="cap">' + sel.length + '개 선택 · 최대 8개</span></div><div class="picks">' + all.map((p) => { const on = S.cart.includes(p.id); return '<button class="pickp" role="checkbox" aria-checked="' + on + '" data-act="cartpick" data-arg="' + p.id + '" aria-label="' + esc(p.name) + ' ' + fmt(ranking(p, S.mine)[0].final) + '원">' + exThumb(p) + '<span class="pn1">' + esc(brief(p.name)) + '</span>' + (on ? '<i class="ck">' + ic('check', 'sm') + '</i>' : '') + '</button>'; }).join('') + '<button class="pickp add" data-act="newcalc" aria-label="다른 상품 넣기">' + ic('plus') + '<span class="pn1">상품 넣기</span></button></div></section>' +
-    (r ? '<section class="result t-cream" aria-label="계산 결과">' + (save1 > 0 ? '<span class="win">카드 없이 살 때보다</span><div class="mono bigp">' + fmt(save1) + '<span>원 아껴요</span></div><b>모두 <span class="mono nb">' + fmt(r.total) + '원</span>에 살 수 있어요</b>' : '<span class="win">모두 합쳐서</span><div class="mono bigp">' + fmt(r.total) + '<span>원</span></div><b>할인되는 내 카드가 없어요</b>') + (r.rows.some((x) => x.check) ? CHECK : '') + '<span class="cap">' + (r.gain > 0 ? '따로 고를 때보다 ' + fmt(r.gain) + '원 더 아껴요' : save1 > 0 ? '한도가 겹치지 않아 각자 가장 싼 조합이에요' : '') + '</span></section>' +
+    (r ? '<section class="result t-cream" aria-label="계산 결과">' + (save1 > 0 ? '<span class="win">카드 없이 살 때보다</span><div class="mono bigp">' + fmt(save1) + '<span>원 아껴요</span></div><b>모두 <span class="mono nb">' + fmt(r.total) + '원</span>에 살 수 있어요</b>' : '<span class="win">모두 합쳐서</span><div class="mono bigp">' + fmt(r.total) + '<span>원</span></div><b>할인되는 내 카드가 없어요</b>') + (r.rows.some((x) => x.check) ? CHECK : '') + '<span class="cap">' + (r.gain > 0 ? '따로 고를 때보다 ' + fmt(r.gain) + '원 더 아껴요' : save1 > 0 ? '내 카드로 살 수 있는 가장 싼 조합이에요' : '') + '</span></section>' +
       by.map((c) => { const rows = r.rows.filter((x) => x.card === c); return '<section class="panel pad pay1"><div class="row wrap">' + (c ? mcard(c) : gp('nodisc')) + '<span class="grow"><b class="cname">' + (c ? esc(c) : '아무 카드나') + '</b><span class="cap">' + (c ? '이 카드로 결제' : '할인되는 카드가 없어요') + '</span>' + (rows.some((x) => x.check) ? '<button class="link" data-act="cardinfo" data-arg="' + esc(c) + '">지난달 실적 확인하기</button>' : '') + '</span>' + (c ? '<b class="mono save-t">−' + fmt(rows.reduce((a, x) => a + x.amt, 0)) + '원</b>' : '') + '</div>' + rows.map((x) => '<div class="row wrap buy1">' + thumb(x.p, 'sm') + '<span class="grow"><b>' + esc(x.p.name) + '</b><span class="cap">' + SNAME[x.s] + '</span></span><b class="mono">' + fmt(x.final) + '원</b></div>').join('') + '</section>'; }).join('')
       : '<div class="empty panel">' + pic('spread') + '<b>두 개 이상 골라 주세요</b><span>고르면 바로 카드를 나눠 줄게요.</span></div>')));
 }
@@ -1513,7 +1523,7 @@ function viewCards() {
   const ym = S.recYm, sum = monthSum(ym), list = S.records.filter((r) => r.d.startsWith(ym)).slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0)), [y, mo] = ym.split('-');
   const more = ym === S.month ? sum.got - monthSum(ymShift(ym, -1)).got : 0, had = monthSum(ymShift(ym, -1)).n, days = [...new Set(list.map((r) => r.d))];
   const rec = (r) => { const on = S.recOpen === r.id, nm = esc(r.name || SNAME[r.s] + ' 결제'); return '<div class="recrow"><button class="recbtn" data-act="recopen" data-arg="' + esc(r.id) + '" aria-expanded="' + on + '">' + mcard(r.card, 'xs') + '<span class="grow"><span class="nm">' + nm + '</span><span class="via-line">' + SNAME[r.s] + ' · <span class="nb">' + fmt(r.pay) + '원</span>' + (r.cnt ? '' : ' · 실적 제외') + '</span></span><b class="mono ' + (r.got ? 'save-t' : 'cap') + '">' + (r.got ? '−' + fmt(r.got) : '0') + '</b><span class="chev">' + ic('right', 'sm') + '</span></button>' +
-      (on ? '<div class="recmore"><span class="cap">' + esc(ro(r.card)) + ' 결제했어요. 할인받은 결제를 실적에서 빼는 카드가 많아요. 그런 결제는 ‘실적에 포함’을 꺼 주세요.</span><div class="row between"><button class="chip" data-act="reccnt" data-arg="' + esc(r.id) + '" aria-pressed="' + r.cnt + '">' + (r.cnt ? ic('check', 'sm') : '') + '실적에 포함</button><button class="btn ghost danger" data-act="delrec" data-arg="' + esc(r.id) + '" aria-label="' + nm + ' 기록 지우기">지우기</button></div></div>' : '') + '</div>'; };
+      (on ? '<div class="recmore"><span class="cap">' + esc(ro(r.card)) + ' 결제했어요. 할인받은 결제를 실적에서 빼는 카드가 많아요. 그런 결제는 ‘실적에 포함’을 꺼 주세요.</span><div class="row wrap between"><button class="chip" data-act="reccnt" data-arg="' + esc(r.id) + '" aria-pressed="' + r.cnt + '">' + (r.cnt ? ic('check', 'sm') : '') + '실적에 포함</button><button class="btn ghost danger" data-act="delrec" data-arg="' + esc(r.id) + '" aria-label="' + nm + ' 기록 지우기">지우기</button></div></div>' : '') + '</div>'; };
   return main(band('peach', brandRow(), '카드로 아낀 돈', '<span class="mono bigp" style="display:block;margin:.125rem 0 .25rem">' + fmt(sum.got) + '<span>원</span></span>' + (had && more > 0 ? '지난달보다 <span class="nb">' + fmt(more) + '원</span> 더 아꼈어요' : sum.n + '번 결제 · ' + fmt(sum.pay) + '원'), art('record'), tabs) +
     '<section class="panel pad"><div class="month"><button class="icon-btn" data-act="recym" data-arg="-1" aria-label="이전 달">' + ic('left') + '</button>' + gp('monthrec', 'sm') + '<span>' + y + '년 ' + +mo + '월</span><button class="icon-btn" data-act="recym" data-arg="1" aria-label="다음 달"' + (ym >= S.month ? ' disabled' : '') + '>' + ic('right') + '</button></div>' + monthBars(ym) + '</section>' +
     (list.length ? days.map((d) => '<section class="dayrec"><h2 class="cap">' + dayText(d) + '</h2><div class="list hair">' + list.filter((r) => r.d === d).map(rec).join('') + '</div></section>').join('')
@@ -1633,15 +1643,16 @@ function viewSettings() {
       row('offline', '앱 정보', '', 'sopen', 'info', is('info'), '<span class="cap">한 번 열어 두면 인터넷이 없어도 쓸 수 있어요. 캡처 읽기는 처음 한 번만 도구를 받아요.</span><span class="cap">카드·페이 ' + CARDS.length + '종</span><span class="cap mono" id="device">' + deviceLine() + '</span>', '<span class="mono">' + VERSION + '</span>'), 'feedback'));
 }
 const fbEmpty = () => { toast('의견을 먼저 적어 주세요.'); const t = document.getElementById('fbtext'); if (t) t.focus(); };
-const VERSION = '2.5.2';
+const VERSION = '2.5.3';
 function deviceLine() { return '화면 폭 ' + window.innerWidth + 'px · 글자 배율 ' + window.CPA.fs() + ' · 화면 밀도 ' + (window.devicePixelRatio || 1); }
 
 // ───────── 그리기 ─────────
 const app = document.getElementById('app');
 const VIEWS = { home: viewHome, calc: viewCalc, product: viewProduct, results: viewResults, goal: viewGoal, wish: viewWish, cart: viewCart, cards: viewCards, pick: viewPick, cardinfo: viewCardInfo, quick: viewQuick, rules: viewRules, settings: viewSettings };
 const keyOf = (el) => (el && el !== document.body && app.contains(el) ? (el.id ? '#' + CSS.escape(el.id) : el.dataset.act ? '[data-act="' + el.dataset.act + '"]' + (el.dataset.arg !== undefined ? '[data-arg="' + CSS.escape(el.dataset.arg) + '"]' : '') : '') : '');
+const rollMonth = () => { if (ymOf() === S.month) return false; S.month = ymOf(); S.recYm = S.month; S.usage = rollUsage(S.usage, S.records, S.month); S.uDraft = null; save.usage(); return true; };
 function render() {
-  if (ymOf() !== S.month) { S.month = ymOf(); S.recYm = S.month; S.usage = rollUsage(S.usage, S.records, S.month); S.uDraft = null; save.usage(); }
+  rollMonth();
   const k = keyOf(document.activeElement);
   app.innerHTML = (VIEWS[S.screen] || viewHome)();
   if (k) { const el = app.querySelector(k); if (el) el.focus({ preventScroll: true }); }
@@ -1655,7 +1666,7 @@ function paint() {
   const m = JSON.stringify({ type: 'paint', top, bottom: c(app.querySelector('.tabbar') ? '--surface' : '--bg') });
   if (m !== painted) { painted = m; try { window.ReactNativeWebView.postMessage(m); } catch (e) {} }
 }
-const refreshCalc = () => { const o = document.getElementById('calc-out'); if (o) { o.innerHTML = calcOut(); const m = document.getElementById('calc-mini'); if (m) m.innerHTML = calcMini(); } };
+const refreshCalc = () => { rollMonth(); const o = document.getElementById('calc-out'); if (o) { o.innerHTML = calcOut(); const m = document.getElementById('calc-mini'); if (m) m.innerHTML = calcMini(); } };
 
 // ───────── 검색: 상품 이름 · 링크 · 공유한 글 · "쿠팡 89,000" ─────────
 function openProduct(id) { S.pid = String(id); S.open = null; S.pdet = false; S.ropt = false; S.period = 90; go('product'); }
@@ -1691,7 +1702,7 @@ async function readShot(file) {
   try {
     const out = await Promise.race([shotRead(file, tick), stuck]); if (!alive()) return;
     const r = out.res; if (!r.total) throw shotErr('금액을 찾지 못했어요. 결제 금액이 보이게 캡처했는지 확인해 주세요.');
-    S.c = { ...S.c, base: r.base, coupon: r.coupon, ship: r.ship, s: r.store || S.c.s, pick: null, edit: false, shot: { res: r, img: out.img } };
+    S.c = { ...S.c, demo: false, base: r.base, coupon: r.coupon, ship: r.ship, s: r.store || S.c.s, pick: null, edit: false, shot: { res: r, img: out.img } };
   } catch (e) { if (!alive()) return; S.c = { ...S.c, shot: { err: e.say || '사진을 읽지 못했어요. 다시 시도해 주세요.' } }; if (!e.say) ocrDrop(); }
   finally { clearInterval(watch); }
   render(); window.scrollTo(0, 0);
@@ -1730,10 +1741,12 @@ const ACT = {
   shotedit: () => { S.c.edit = true; render(); const b = app.querySelector('.stores [aria-pressed=true]'); if (b) b.focus({ preventScroll: true }); },
   shotpick: (a) => { const r = S.c.shot && S.c.shot.res, v = +a; if (!r || !(v > 0)) return; const same = v === r.base - r.coupon + r.ship; Object.assign(S.c, { base: same ? r.base : v, coupon: same ? r.coupon : 0, ship: same ? r.ship : 0, pick: null }); render(); },
   cmore: (a) => { S.c.more = true; render(); const i = document.getElementById(a || 'ccoupon'); if (i) i.focus(); },
-  cadd: (a) => { const v = +a, i = document.getElementById('cbase'); S.c.base = v ? digits(S.c.base + v) : 0; if (i) { i.value = nf(S.c.base); if (!v) i.focus(); } refreshCalc(); },
+  cadd: (a) => { const v = +a, i = document.getElementById('cbase'); S.c.base = v ? digits(S.c.base + v) : 0; S.c.demo = false; if (i) { i.value = nf(S.c.base); if (!v) i.focus(); } refreshCalc(); },
   toans: () => { if (document.activeElement) document.activeElement.blur(); const e = document.getElementById('calc-out'); if (e) e.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); }, cpick: (a) => { S.c.pick = a; render(); },
   paid: (a) => {
     if (CARD[a] && CARD[a].demo) { go('pick'); return toast('예시 카드는 기록하지 않아요. 가진 카드를 골라 주세요.'); }
+    if (S.c.demo) { toast('예시 가격은 기록하지 않아요. 실제 가격을 넣어 주세요.'); const i = document.getElementById('cbase'); if (i) { i.focus(); i.select(); } return; }
+    if (S.records.length >= MAXREC) return toast('결제 기록은 ' + fmt(MAXREC) + '건까지 넣을 수 있어요. 먼저 백업한 뒤 오래된 기록을 지워 주세요.');
     const c = S.c, x = cardOptions({ s: c.s, base: c.base, coupon: c.coupon, ship: c.ship }, S.mine).find((y) => y.card === a); if (!x || !c.base) return;
     const p = c.pid && prod(c.pid), rec = { id: newId('r'), d: ymd(), card: a, s: c.s, name: p ? p.name : c.name, pay: x.payNow, got: x.amt, cnt: true };
     S.records.push(rec); save.records(); const was = S.c; S.c = NOCALC(); S.cardTab = 'records'; S.recYm = S.month; go('cards', { tab: true });
@@ -1751,7 +1764,7 @@ const ACT = {
   },
   addprice: () => { const p = prod(S.pid), s = Object.keys(SSHORT).find((k) => !p.offers.some((o) => o.s === k)); openCalc({ pid: p.id, s }, {}); },
   editprice: (a) => { const o = prod(S.pid).offers.find((x) => x.s === a); openCalc({ pid: S.pid, s: a, base: o.base, coupon: o.coupon, ship: o.ship, url: o.url }, {}); },
-  tocalc: (a) => { const p = prod(S.pid), o = p.offers.find((x) => x.s === a); openCalc({ pid: p.own ? p.id : null, name: p.own ? '' : p.name, s: a, base: o.base, coupon: o.coupon, ship: o.ship, url: o.url || '' }, {}); },
+  tocalc: (a) => { const p = prod(S.pid), o = p.offers.find((x) => x.s === a); openCalc({ pid: p.own ? p.id : null, name: p.own ? '' : p.name, demo: !p.own, s: a, base: o.base, coupon: o.coupon, ship: o.ship, url: o.url || '' }, {}); },
   delprice: (a) => { const p = prod(S.pid), old = snap(p.offers); if (p.offers.length < 2) return ACT.delprod(p.id); p.offers = p.offers.filter((o) => o.s !== a); pushLog(p); save.own(); S.open = null; render(); toast(SNAME[a] + ' 가격을 지웠어요.', () => { p.offers = old; pushLog(p); save.own(); }); },
   delprod: (a) => { const i = S.own.findIndex((p) => p.id === a); if (i < 0) return; const p = S.own[i], t = S.targets[a]; S.own.splice(i, 1); delete S.targets[a]; S.cart = S.cart.filter((x) => x !== a); save.own(); save.alerts(); S.pid = '1'; go('wish', { tab: true }); toast(josa(p.name, '을', '를') + ' 지웠어요.', () => { S.own.splice(i, 0, p); if (t) S.targets[a] = t; save.own(); save.alerts(); }); },
   heart: (a) => { const on = S.hidden.includes(a); S.hidden = on ? S.hidden.filter((x) => x !== a) : [...S.hidden, a]; save.alerts(); render(); toast(on ? '관심상품에 넣었어요.' : '관심상품에서 뺐어요.'); },
@@ -1781,8 +1794,9 @@ const ACT = {
   rsave: () => {
     const d = S.rd, n = d.isNew ? text(d.name, 20) : d.n, bad = (m, i) => { S.rerr = m; if (i >= 0) S.ropen = i; render(); const e = app.querySelector('.err'); if (e) e.scrollIntoView({ block: 'center' }); };
     if (!n) return bad('카드 이름을 넣어 주세요.');
+    if (d.isNew && Object.keys(S.ben).filter((k) => S.ben[k].custom).length >= MAXBEN - CARDS.length) return bad('직접 만든 카드는 ' + (MAXBEN - CARDS.length) + '장까지 넣을 수 있어요. 안 쓰는 카드를 지워 주세요.');
     if (d.isNew && CARD[n]) return bad('같은 이름의 카드가 이미 있어요. 다른 이름을 넣어 주세요.');
-    const r = []; for (let i = 0; i < d.r.length; i++) { const x = d.r[i], v = parseFloat(String(x.val).replace(/,/g, '')); if (!(v > 0)) return bad(i + 1 + '번째 혜택의 숫자를 넣거나 그 혜택을 지워 주세요.', i); if (x.unit === '%' && v > 50) return bad('할인율은 50%까지 넣을 수 있어요. 금액이라면 단위를 ‘원’으로 바꿔 주세요.', i); r.push(cleanRule({ store: x.store, type: x.type, rate: x.unit === '%' ? v : 0, amt: x.unit === '%' ? 0 : v, cap: x.cap, min: x.min })); }
+    const r = []; for (let i = 0; i < d.r.length; i++) { const x = d.r[i], v = +String(x.val).replace(/,/g, ''); if (!(v > 0)) return bad(i + 1 + '번째 혜택의 숫자를 넣거나 그 혜택을 지워 주세요.', i); if (x.unit === '%' && v > 50) return bad('할인율은 50%까지 넣을 수 있어요. 금액이라면 단위를 ‘원’으로 바꿔 주세요.', i); r.push(cleanRule({ store: x.store, type: x.type, rate: x.unit === '%' ? v : 0, amt: x.unit === '%' ? 0 : v, cap: x.cap, min: x.min })); }
     if (r.some((x) => !x)) return bad('혜택 숫자를 다시 확인해 주세요.');
     S.ben = { ...S.ben, [n]: { custom: d.custom, color: d.color, req: d.req, mcap: d.mcap, r } }; buildCards(S.ben); save.ben(); if (!S.mine.includes(n)) setMine([...S.mine, n]);
     S.rd = null; S.rerr = ''; S.uDraft = null; const q = S.qk && S.qk.n === n && S.stack.length && S.stack[S.stack.length - 1].screen === 'quick'; if (q) { S.stack.pop(); nav(() => history.back()); qkNext(); } else navBack(); toast(n + ' 혜택을 저장했어요.');
@@ -1796,7 +1810,7 @@ const ACT = {
   qdetail: () => { const q = S.qk, st = q.s.length ? q.s : ['all']; S.rerr = ''; openRules(q.n); S.rd.r = st.map((s) => ({ ...NEWRULE(), store: s, type: q.type, val: String(q.rate) })); S.ropen = S.rd.r.length === 1 ? 0 : -1; render(); },
   qnone: () => qkSave([], '할인 없는 카드로 저장했어요.'),
   qskip: () => qkNext(),
-  qsave: () => { const q = S.qk, v = parseFloat(q.rate), bad = (m) => { q.err = m; render(); const e = app.querySelector('.err'); if (e) e.scrollIntoView({ block: 'center' }); };
+  qsave: () => { const q = S.qk, v = +q.rate, bad = (m) => { q.err = m; render(); const e = app.querySelector('.err'); if (e) e.scrollIntoView({ block: 'center' }); };
     if (!q.s.length) return bad('할인되는 곳을 하나 이상 눌러 주세요.'); if (!(v > 0)) return bad('몇 % 할인되는지 골라 주세요.'); if (v > 50) return bad('할인율은 50%까지 넣을 수 있어요.');
     qkSave(q.s.map((s) => cleanRule({ store: s, type: q.type, rate: v, amt: 0, cap: 0, min: 0 })).filter(Boolean), q.n + ' 혜택을 저장했어요.'); },
   // 설정
@@ -1816,7 +1830,7 @@ const ACT = {
   askreset: () => { S.asking = !S.asking; render(); }, cancelreset: () => { S.asking = false; render(); },
   doreset: () => { try { Object.values(K).concat(window.CPA.KEY).forEach((k) => localStorage.removeItem(k)); } catch (e) {} S.ben = {}; buildCards({}); const al = cleanAlerts(null); Object.assign(S, { mine: DEFAULT_MINE.slice(), first: true, usage: {}, records: [], own: [], targets: al.targets, hidden: [], cart: [], c: NOCALC(), rd: null, qk: null, uDraft: null, backup: '', backupIn: false, asking: false, pid: '1', q: '', cardTab: 'cards', bk: cleanBk(null), fb: '', start: false, sopen: '' }); S.settings = window.CPA.clean(null); window.CPA.apply(S.settings); remind(); toast('모두 지우고 처음 상태로 되돌렸어요.'); },
 };
-document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; e.preventDefault(); const f = Object.prototype.hasOwnProperty.call(ACT, el.dataset.act) && ACT[el.dataset.act]; if (f) f(el.dataset.arg); });
+document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; e.preventDefault(); const f = Object.prototype.hasOwnProperty.call(ACT, el.dataset.act) && ACT[el.dataset.act]; if (f) { if (rollMonth() && el.dataset.act === 'usave') { render(); toast('달이 바뀌어서 저장하지 않았어요. 이번 달 금액으로 다시 넣어 주세요.', null, 6000); } else f(el.dataset.arg); } }); // 화면을 켠 채 달이 바뀌었으면 새 달 한도로 계산해요
 document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); if (f.dataset.form === 'nf') ACT.nfgo(); else search(f.q.value); });
 // 금액 칸: 쉼표를 넣어 주고 커서 자리를 지켜요
 function moneyInput(t) {
@@ -1826,7 +1840,7 @@ function moneyInput(t) {
 document.addEventListener('input', (e) => {
   const t = e.target, k = t.dataset.input, c = S.c;
   if (t.id === 'q') { S.q = t.value; return; } if (!k) return;
-  if (k === 'cbase' || k === 'ccoupon' || k === 'cship') { c[k.slice(1)] = moneyInput(t); refreshCalc(); }
+  if (k === 'cbase' || k === 'ccoupon' || k === 'cship') { c[k.slice(1)] = moneyInput(t); if (k === 'cbase') c.demo = false; refreshCalc(); }
   else if (k === 'nfb') S.nf.base = moneyInput(t);
   else if (k === 'cname') c.name = text(t.value);
   else if (k === 'fb') S.fb = t.value.slice(0, 500);
