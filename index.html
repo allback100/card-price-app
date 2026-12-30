@@ -34,7 +34,7 @@
     return o;
   }
   function load() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return clean(null); } }
-  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch (e) { return false; } }
   var mq = null; try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch (e) {}
   var cur = load();
   function resolved(s) { return s.theme === 'system' ? (mq && mq.matches ? 'dark' : 'light') : s.theme; }
@@ -844,10 +844,20 @@ async function shotRead(file, tick) {
 }
 
 // ───────── 저장과 검증 ─────────
-const K = { mine: 'card-price-app-v1:mine', usage: 'card-price-app-v1:usage', alerts: 'card-price-app-v1:alerts', own: 'card-price-app-v1:own', records: 'card-price-app-v1:records', benefits: 'card-price-app-v1:benefits', bk: 'card-price-app-v1:backup', start: 'card-price-app-v1:start' };
+const K = { mine: 'card-price-app-v1:mine', usage: 'card-price-app-v1:usage', alerts: 'card-price-app-v1:alerts', own: 'card-price-app-v1:own', records: 'card-price-app-v1:records', benefits: 'card-price-app-v1:benefits', bk: 'card-price-app-v1:backup', start: 'card-price-app-v1:start', half: 'card-price-app-v1:half' };
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-let saveFail = false;
-const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); saveFail = false; } catch (e) { saveFail = true; } };
+let saveFail = false, lostTimer = null;
+// 저장에 실패하면, 방금 누른 동작이 '저장했어요'라고 말한 뒤에 사실대로 고쳐 말해요(되돌리기 단추는 그대로)
+const lost = () => { saveFail = true; clearTimeout(lostTimer); lostTimer = setTimeout(() => toast('저장 공간이 막혀서 저장하지 못했어요. 방금 바꾼 내용은 앱을 닫으면 사라져요.', undoFn, 6000), 0); };
+// 백업 코드로 바꾸기 직전의 저장값(K.half). 바꾸다 멈추면(half) 원래 값으로 돌려놔요. 줄어드는 것부터 써서 자리가 모자라지 않아요
+let half = false;
+function unhalf() {
+  const old = read(K.half), get = (k) => localStorage.getItem(k) || '';
+  if (isObj(old)) Object.entries(old).sort(([a, x], [b, y]) => (x || '').length - get(a).length - (y || '').length + get(b).length).forEach(([k, x]) => (x === null ? localStorage.removeItem(k) : localStorage.setItem(k, x)));
+  localStorage.removeItem(K.half); half = false;
+}
+if (read(K.half)) { half = true; try { unhalf(); window.CPA.apply(window.CPA.load()); } catch (e) {} } // 지난번에 바꾸다 멈췄어요
+const write = (k, v, quiet) => { try { if (half) unhalf(); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { if (!quiet) lost(); } };
 const LAST = ['yes', 'no', 'unknown'];
 
 function cleanRule(x) {
@@ -1019,24 +1029,31 @@ function splitPlan(ps, mine) {
     const opts = all.filter((a, i) => !all.some((b, j) => j !== i && b.card === a.card && b.sum <= a.sum && b.sum - b.full <= a.sum - a.full && (b.sum < a.sum || b.full > a.full || j < i)));
     const solo = (x) => x.sum - Math.min(x.full, x.card ? cap[x.card] : 0);
     opts.sort((a, b) => solo(a) - solo(b) || a.sum - b.sum);
-    return { p, opts, low: solo(opts[0]) };
+    return { p, opts };
   });
-  const order = items.map((_, i) => i).sort((a, b) => items[b].low - items[a].low), rest = []; let acc = 0;
-  for (let k = order.length - 1; k >= 0; k--) { acc += items[order[k]].low; rest[k] = acc; }
-  const cost = (sel) => { const used = {}; let sum = 0; const rows = sel.map((x, i) => { const left = x.card ? cap[x.card] - (used[x.card] || 0) : 0, amt = Math.min(x.full, left); if (x.card) used[x.card] = (used[x.card] || 0) + amt; sum += x.sum - amt; return { p: items[i].p, s: x.s, card: amt ? x.card : null, amt, final: x.sum - amt }; }); return { sum, rows }; };
-  const naive = cost(items.map((it) => it.opts[0]));
-  let best = items.map((it) => it.opts[0]), bestSum = naive.sum, nodes = 0; const sel = [], used = {};
-  (function dfs(k, sum) {
-    if (nodes++ > 250000 || sum + (rest[k] || 0) >= bestSum) return;
-    if (k === order.length) { bestSum = sum; best = sel.slice(); return; }
-    for (const x of items[order[k]].opts) {
-      const u = x.card ? used[x.card] || 0 : 0, amt = x.card ? Math.min(x.full, cap[x.card] - u) : 0;
-      if (x.card && amt <= 0) continue;
-      sel[order[k]] = x; if (x.card) used[x.card] = u + amt;
-      dfs(k + 1, sum + x.sum - amt);
-      if (x.card) used[x.card] = u;
+  const cost = (sel) => { const used = {}; let sum = 0; const rows = sel.map((x, i) => { const left = x.card ? cap[x.card] - (used[x.card] || 0) : 0, amt = Math.min(x.full, left); if (x.card) used[x.card] = (used[x.card] || 0) + amt; sum += x.sum - amt; return { p: items[i].p, s: x.s, card: amt ? x.card : null, amt, check: !!amt && cond && !!CARD[x.card].req && usageOf(x.card).last === 'unknown', final: x.sum - amt }; }); return { sum, rows }; };
+  // 상품 묶음(최대 8개라 256가지)마다 가장 싼 조합 at[묶음]을, 한도가 있는 카드를 한 장씩 더해 가며 고쳐요. 다 따져서 항상 가장 싼 값이에요
+  // shortcut: 묶음 수가 상품마다 두 배씩 늘어요. 8개보다 많이 고르게 하려면 방법을 바꿔야 해요
+  const N = 1 << items.length, net = (x) => x.sum - x.full, at = [{ sum: 0 }], low = (m) => 31 - Math.clz32(m & -m);
+  for (let m = 1; m < N; m++) {
+    const i = low(m), x = items[i].opts.filter((o) => !o.card || cap[o.card] === Infinity).reduce((a, b) => (net(b) < net(a) ? b : a)), prev = at[m & (m - 1)];
+    at[m] = { sum: prev.sum + net(x), i, x, prev };
+  }
+  for (const n of Object.keys(cap)) {
+    if (cap[n] === Infinity || !items.some((it) => it.opts.some((o) => o.card === n))) continue;
+    // ways[묶음]: 이 카드로 그 묶음을 모두 살 때 남겨 둘 만한 방법들(더 비싸면서 덜 아끼는 것은 버려요)
+    // slack[i]: 할인이 이보다 적으면 앞 상품들을 다 더해도 한도에 안 닿아서, 가장 싼 방법 하나만 남기면 돼요
+    const ways = [[{ sum: 0, full: 0 }]], pay = [], slack = []; let left = cap[n]; items.forEach((it, i) => { slack[i] = left; left -= Math.max(0, ...it.opts.filter((o) => o.card === n).map((o) => o.full)); });
+    for (let m = 1; m < N; m++) {
+      const i = low(m), all = []; let floor = Infinity; ways[m] = [];
+      for (const prev of ways[m & (m - 1)]) for (const x of items[i].opts) if (x.card === n) all.push({ sum: prev.sum + x.sum, full: Math.min(cap[n], prev.full + x.full), i, x, prev });
+      for (const w of all.sort((a, b) => a.sum - b.sum || b.full - a.full)) if (net(w) < floor) { floor = net(w); const top = ways[m][ways[m].length - 1]; if (top && top.full <= slack[i] && w.full <= slack[i]) ways[m].pop(); ways[m].push(w); if (w.full === cap[n]) break; }
+      pay[m] = ways[m][ways[m].length - 1];
     }
-  })(0, 0);
+    for (let m = N - 1; m; m--) { for (let k = m; k; k = (k - 1) & m) { const w = pay[k], sum = w ? at[m ^ k].sum + net(w) : Infinity; if (sum < at[m].sum) at[m] = { sum, w, prev: at[m ^ k] }; } }
+  }
+  const naive = cost(items.map((it) => it.opts[0])); let best = items.map((it) => it.opts[0]);
+  if (at[N - 1].sum < naive.sum) for (let a = at[N - 1]; a.prev; a = a.prev) { if (a.x) best[a.i] = a.x; for (let w = a.w; w && w.prev; w = w.prev) best[w.i] = w.x; }
   const r = cost(best);
   return { rows: r.rows, total: r.sum, naive: naive.sum, gain: naive.sum - r.sum, plain: ps.reduce((a, p) => a + plainLow(p), 0) };
 }
@@ -1068,7 +1085,7 @@ function bkNeed() {
   if (!b.at) return { d: 0, n };
   return ago(b.at) >= 30 && b.sig !== dataSig() ? { d: ago(b.at), n } : null;
 }
-const markBackup = () => { S.bk = { at: ymd(), sig: dataSig(), later: '' }; write(K.bk, S.bk); };
+const markBackup = () => { S.bk = { at: ymd(), sig: dataSig(), later: '' }; write(K.bk, S.bk, true); };
 const bkLine = () => (S.bk.at ? '마지막 백업: ' + dayText(S.bk.at) + (S.bk.sig === dataSig() ? ' · 그 뒤로 바뀐 내용이 없어요' : ' · 그 뒤로 바뀐 내용이 있어요') : '아직 백업하지 않았어요');
 // 의견 보내기: 사용자가 메일 앱에서 직접 보내요. 버전과 화면 크기만 덧붙이고 카드·기록은 넣지 않아요
 const MAILTO = 'allback100@naver.com';
@@ -1152,10 +1169,10 @@ const ic = (n, cls = '') => '<svg class="ico ' + cls + '" viewBox="0 0 24 24" ar
 
 // ───────── 안내 문구(화면을 다시 그리지 않아서 입력하던 칸이 풀리지 않아요) ─────────
 let toastTimer = null, undoFn = null;
-function toast(msg, undo) {
+function toast(msg, undo, ms = undo ? 6000 : 2800) {
   const el = document.getElementById('toast'); undoFn = undo || null;
   el.innerHTML = '<div class="toast"><span class="grow">' + esc(msg) + '</span>' + (undo ? '<button class="toast-btn" data-act="undo">되돌리기</button>' : '') + '</div>';
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.innerHTML = ''; undoFn = null; }, undo ? 6000 : 2800);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.innerHTML = ''; undoFn = null; }, ms);
 }
 
 // ───────── 화면 이동: S.stack 길이와 브라우저 기록 깊이(cp)를 항상 같게 맞춰요 ─────────
@@ -1293,6 +1310,7 @@ function whyText(cur, opts, s) {
 }
 const KIND_SAY = { instant: '결제창에서 바로 빠져요', bill: '카드값이 나올 때 빠져요', point: '나중에 포인트로 쌓여요' };
 const kindRow = (x) => '<div class="kind">' + gp(CARD[x.card].k === 'pay' ? 'pay' : { instant: 'instant', bill: 'bill', point: 'wallet' }[x.rule.type]) + '<span><b>' + ruleVal(x.rule) + ' ' + KIND[x.rule.type] + '</b><span class="cap">' + KIND_SAY[x.rule.type] + '</span></span></div>';
+const CHECK = '<span class="cap"><span class="tag up">확인 필요</span> 지난달 실적을 채웠을 때 금액이에요</span>';
 function calcOut() {
   const c = S.c, p = c.pid && prod(c.pid);
   if (!S.mine.length) return '<div class="empty panel">' + pic('nocard') + '<b>내 카드가 없어요</b><span>가진 카드를 고르면 어떤 카드가 이득인지 계산해요.</span><button class="btn primary" data-act="go" data-arg="pick">카드 고르기</button></div>';
@@ -1300,7 +1318,7 @@ function calcOut() {
   if (!c.base) return '<div class="hint panel pad">' + pic('calc', 'hint-pic') + '<b>이렇게 써요</b><ol><li>결제창 캡처를 넣거나, 쇼핑몰을 고르고 가격을 직접 넣어요.</li><li>픽이가 고른 카드와 이유를 확인해요.</li><li>그 카드로 결제했으면 기록을 남겨요. 실적과 남은 할인 한도가 저절로 바뀌어요.</li></ol>' + (PC ? tip('shotpaste', 'PC에서는 캡처한 뒤 <b>Ctrl+V</b>로 붙여 넣어도 돼요.') : canShare() ? tip('shotshare', '캡처한 뒤 <b>공유 → 최저픽</b>을 눌러도 돼요.') : '') + '</div>';
   const o = { s: c.s, base: c.base, coupon: c.coupon, ship: c.ship }, opts = cardOptions(o, S.mine), top = opts[0], cur = opts.find((x) => x.card === c.pick) || (top.amt ? top : null), pp = perfPick(opts), best = cur && cur.card === top.card && cur.amt, tail = cur ? ro(cur.card).slice(cur.card.length) : '';
   if (!S.first) startEnd(); // 첫 계산까지 했어요
-  const box = cur ? '<section class="result t-cream" aria-label="계산 결과"><h2 class="win"><span class="pickname">' + esc(cur.card) + '</span>' + tail + (best ? ' 내세요!' : ' 내면') + '</h2><div class="showcard" aria-hidden="true">' + plate(cur.card) + '</div>' + (cur.amt ? '<div class="mono bigp">' + fmt(cur.amt) + '<span>' + (cur.rule.type === 'point' ? '원 쌓여요' : '원 아껴요') + '</span></div>' : '<div class="gold">' + esc(cur.why || '할인 없음') + '</div>') +
+  const box = cur ? '<section class="result t-cream" aria-label="계산 결과"><h2 class="win"><span class="pickname">' + esc(cur.card) + '</span>' + tail + (best ? ' 내세요!' : ' 내면') + '</h2><div class="showcard" aria-hidden="true">' + plate(cur.card) + '</div>' + (cur.amt ? '<div class="mono bigp">' + fmt(cur.amt) + '<span>' + (cur.rule.type === 'point' ? '원 쌓여요' : '원 아껴요') + '</span></div>' + (cur.check ? CHECK : '') : '<div class="gold">' + esc(cur.why || '할인 없음') + '</div>') +
       '<div class="sums"><div><span>실제로 드는 돈</span><b class="mono">' + fmt(cur.final) + '원</b></div>' + (cur.later ? '<div class="sub"><span>결제창에서 내는 돈</span><span class="mono">' + fmt(cur.payNow) + '원</span></div>' : '') + '</div>' +
       '<button class="btn primary big" data-act="paid" data-arg="' + esc(cur.card) + '">' + gp('paid') + '이 카드로 결제했어요</button></section>' : '';
   const perf = pp && (!cur || pp.card !== cur.card) ? pig('<b>' + esc(pp.card) + '</b>' + ro(pp.card).slice(pp.card.length) + ' 내면 ' + (pp.extra ? fmt(pp.extra) + '원 덜 아끼지만, ' : '') + '이번 달 실적이 채워져요.<br><button class="btn" data-act="cpick" data-arg="' + esc(pp.card) + '">이 카드로 보기</button>') : pp ? tip('perfdone', '이 결제로 <b>' + esc(pp.card) + '</b> 이번 달 실적도 채워져요.') : '';
@@ -1317,7 +1335,7 @@ const canShare = () => { try { return nativeCan('share') || window.matchMedia('(
 // 글자판이 떠 있어도 답이 보이게, 한 줄 답이 화면 아래에 붙어 있다가 결과까지 내려가면 그 자리에 놓여요
 function calcMini() {
   const c = S.c, x = c.base && S.mine.length && unknown().length < S.mine.length ? cardOptions({ s: c.s, base: c.base, coupon: c.coupon, ship: c.ship }, S.mine)[0] : null;
-  return !x ? '' : '<button class="ansbar" data-act="toans">' + (x.amt ? mcard(x.card, 'xs') + '<span class="grow"><b>' + esc(x.card) + ro(x.card).slice(x.card.length) + ' 내세요</b><span class="cap">누르면 비교가 보여요</span></span><span class="mono save-t">' + (x.rule.type === 'point' ? '+' : '−') + fmt(x.amt) + '원</span>' : '<span class="grow"><b>할인되는 내 카드가 없어요</b><span class="cap">누르면 비교가 보여요</span></span><span class="mono">' + fmt(x.final) + '원</span>') + '</button>';
+  return !x ? '' : '<button class="ansbar" data-act="toans">' + (x.amt ? mcard(x.card, 'xs') + '<span class="grow"><b>' + esc(x.card) + ro(x.card).slice(x.card.length) + ' 내세요</b><span class="cap">' + (x.check ? '지난달 실적 확인 필요' : '누르면 비교가 보여요') + '</span></span><span class="mono save-t">' + (x.rule.type === 'point' ? '+' : '−') + fmt(x.amt) + '원</span>' : '<span class="grow"><b>할인되는 내 카드가 없어요</b><span class="cap">누르면 비교가 보여요</span></span><span class="mono">' + fmt(x.final) + '원</span>') + '</button>';
 }
 // 결제창 캡처: 단추 → 읽는 중 → 읽은 결과(잘라낸 사진과 다른 금액 후보)
 function shotPanel() {
@@ -1466,8 +1484,8 @@ function viewCart() {
   const save1 = r ? r.plain - r.total : 0, by = r ? [...new Set(r.rows.map((x) => x.card))].sort((a, b) => !a - !b) : [];
   return main(band('cream', topbar(), '카드 나눠 쓰기', '한 카드에 몰리지 않게 할인 한도를 나눠요', art('split')) + (!all.length ? emptyWish() :
     '<section class="sec"><div class="sec-head"><h2 class="h2 pich">' + gp('addcart', 'sm') + '살 상품</h2><span class="cap">' + sel.length + '개 선택 · 최대 8개</span></div><div class="picks">' + all.map((p) => { const on = S.cart.includes(p.id); return '<button class="pickp" role="checkbox" aria-checked="' + on + '" data-act="cartpick" data-arg="' + p.id + '" aria-label="' + esc(p.name) + ' ' + fmt(ranking(p, S.mine)[0].final) + '원">' + exThumb(p) + '<span class="pn1">' + esc(brief(p.name)) + '</span>' + (on ? '<i class="ck">' + ic('check', 'sm') + '</i>' : '') + '</button>'; }).join('') + '<button class="pickp add" data-act="newcalc" aria-label="다른 상품 넣기">' + ic('plus') + '<span class="pn1">상품 넣기</span></button></div></section>' +
-    (r ? '<section class="result t-cream" aria-label="계산 결과">' + (save1 > 0 ? '<span class="win">카드 없이 살 때보다</span><div class="mono bigp">' + fmt(save1) + '<span>원 아껴요</span></div><b>모두 <span class="mono nb">' + fmt(r.total) + '원</span>에 살 수 있어요</b>' : '<span class="win">모두 합쳐서</span><div class="mono bigp">' + fmt(r.total) + '<span>원</span></div><b>할인되는 내 카드가 없어요</b>') + '<span class="cap">' + (r.gain > 0 ? '따로 고를 때보다 ' + fmt(r.gain) + '원 더 아껴요' : save1 > 0 ? '한도가 겹치지 않아 각자 가장 싼 조합이에요' : '') + '</span></section>' +
-      by.map((c) => { const rows = r.rows.filter((x) => x.card === c); return '<section class="panel pad pay1"><div class="row wrap">' + (c ? mcard(c) : gp('nodisc')) + '<span class="grow"><b class="cname">' + (c ? esc(c) : '아무 카드나') + '</b><span class="cap">' + (c ? '이 카드로 결제' : '할인되는 카드가 없어요') + '</span></span>' + (c ? '<b class="mono save-t">−' + fmt(rows.reduce((a, x) => a + x.amt, 0)) + '원</b>' : '') + '</div>' + rows.map((x) => '<div class="row wrap buy1">' + thumb(x.p, 'sm') + '<span class="grow"><b>' + esc(x.p.name) + '</b><span class="cap">' + SNAME[x.s] + '</span></span><b class="mono">' + fmt(x.final) + '원</b></div>').join('') + '</section>'; }).join('')
+    (r ? '<section class="result t-cream" aria-label="계산 결과">' + (save1 > 0 ? '<span class="win">카드 없이 살 때보다</span><div class="mono bigp">' + fmt(save1) + '<span>원 아껴요</span></div><b>모두 <span class="mono nb">' + fmt(r.total) + '원</span>에 살 수 있어요</b>' : '<span class="win">모두 합쳐서</span><div class="mono bigp">' + fmt(r.total) + '<span>원</span></div><b>할인되는 내 카드가 없어요</b>') + (r.rows.some((x) => x.check) ? CHECK : '') + '<span class="cap">' + (r.gain > 0 ? '따로 고를 때보다 ' + fmt(r.gain) + '원 더 아껴요' : save1 > 0 ? '한도가 겹치지 않아 각자 가장 싼 조합이에요' : '') + '</span></section>' +
+      by.map((c) => { const rows = r.rows.filter((x) => x.card === c); return '<section class="panel pad pay1"><div class="row wrap">' + (c ? mcard(c) : gp('nodisc')) + '<span class="grow"><b class="cname">' + (c ? esc(c) : '아무 카드나') + '</b><span class="cap">' + (c ? '이 카드로 결제' : '할인되는 카드가 없어요') + '</span>' + (rows.some((x) => x.check) ? '<button class="link" data-act="cardinfo" data-arg="' + esc(c) + '">지난달 실적 확인하기</button>' : '') + '</span>' + (c ? '<b class="mono save-t">−' + fmt(rows.reduce((a, x) => a + x.amt, 0)) + '원</b>' : '') + '</div>' + rows.map((x) => '<div class="row wrap buy1">' + thumb(x.p, 'sm') + '<span class="grow"><b>' + esc(x.p.name) + '</b><span class="cap">' + SNAME[x.s] + '</span></span><b class="mono">' + fmt(x.final) + '원</b></div>').join('') + '</section>'; }).join('')
       : '<div class="empty panel">' + pic('spread') + '<b>두 개 이상 골라 주세요</b><span>고르면 바로 카드를 나눠 줄게요.</span></div>')));
 }
 
@@ -1569,20 +1587,31 @@ function viewRules() {
 const toB64 = (str) => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
 const fromB64 = (b) => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)));
 const makeBackup = () => 'CPK1.' + toB64(JSON.stringify({ mine: S.mine, usage: S.usage, targets: S.targets, hidden: S.hidden, own: S.own, records: S.records, benefits: S.ben, settings: S.settings }));
+// 되돌렸으면 true, 코드가 틀리면 false, 저장 공간이 모자라 원래대로 돌려놨으면 null
 function applyBackup(code) {
   const c = String(code || '').trim().replace(/\s+/g, ''); if (!c.startsWith('CPK1.')) return false;
   let v; try { v = JSON.parse(fromB64(c.slice(5))); } catch (e) { return false; }
-  if (!isObj(v)) return false;
+  if (!isObj(v) || !Array.isArray(v.mine) || ['records', 'own', 'hidden'].some((k) => k in v && !Array.isArray(v[k])) || ['usage', 'benefits', 'targets', 'settings'].some((k) => k in v && !isObj(v[k]))) return false;
+  v = { usage: S.usage, targets: S.targets, hidden: S.hidden, own: S.own, records: S.records, benefits: S.ben, settings: S.settings, ...v }; // 예전 코드에 없는 항목은 지금 것을 지켜요
+  try { if ((v.records.length && !cleanRecords(v.records).length) || (v.own.length && !cleanOwn(v.own).length)) return false; } catch (e) { return false; } // 속이 모두 틀린 코드
+  try { if (half) unhalf(); localStorage.setItem(K.half, JSON.stringify(Object.fromEntries(Object.values(K).concat(window.CPA.KEY).filter((k) => k !== K.half).map((k) => [k, localStorage.getItem(k)])))); } catch (e) { return null; }
+  const old = { ...S }; let broken = false; saveFail = false;
+  try {
   S.ben = cleanBenefits(v.benefits); buildCards(S.ben); save.ben();
   S.records = cleanRecords(v.records); save.records(); S.own = cleanOwn(v.own); save.own();
   setMine(cleanMine(v.mine) || S.mine.filter((n) => CARD[n])); S.usage = rollUsage(cleanUsage(v.usage), S.records, S.month); save.usage();
   const al = cleanAlerts(v, S.own); S.targets = al.targets; S.hidden = al.hidden; save.alerts();
-  const st = window.CPA.clean(v.settings); window.CPA.save(st); S.settings = st; S.cart = []; S.c = NOCALC(); startEnd();
-  return true;
+  const st = window.CPA.clean(v.settings); if (!window.CPA.save(st)) saveFail = true; S.settings = st; S.cart = []; S.c = NOCALC(); startEnd(); if (!saveFail) localStorage.removeItem(K.half);
+  } catch (e) { broken = true; }
+  if (!saveFail && !broken) return true;
+  clearTimeout(lostTimer); Object.assign(S, old); buildCards(S.ben);
+  half = true; try { unhalf(); } catch (e) { lost(); }
+  remind(); return broken ? false : null;
 }
 
 // ───────── 화면: 설정 ─────────
 function viewSettings() {
+  if (S.backup) S.backup = makeBackup(); // 펼쳐 둔 사이에 바뀐 내용도 들어가게
   const set = S.settings, dark = document.documentElement.getAttribute('data-theme') === 'dark';
   const pickOne = (list, key, label) => '<div class="seg" role="group" aria-label="' + label + '">' + list.map(([k, l, a]) => '<button data-act="set" data-arg="' + key + ':' + k + '" aria-pressed="' + (set[key] === k) + '"' + (a ? ' aria-label="' + a + '"' : '') + '>' + l + '</button>').join('') + '</div>';
   const sw = (id, i, t, b, on, act, dis) => '<div class="row setl">' + gp(i, 'sm') + '<span class="grow"><b id="' + id + '">' + t + '</b>' + (b ? '<span class="cap">' + b + '</span>' : '') + '</span>' + (dis ? '' : '<button class="switch" role="switch" aria-labelledby="' + id + '" aria-checked="' + on + '" data-act="' + act + '"></button>') + '</div>';
@@ -1604,7 +1633,7 @@ function viewSettings() {
       row('offline', '앱 정보', '', 'sopen', 'info', is('info'), '<span class="cap">한 번 열어 두면 인터넷이 없어도 쓸 수 있어요. 캡처 읽기는 처음 한 번만 도구를 받아요.</span><span class="cap">카드·페이 ' + CARDS.length + '종</span><span class="cap mono" id="device">' + deviceLine() + '</span>', '<span class="mono">' + VERSION + '</span>'), 'feedback'));
 }
 const fbEmpty = () => { toast('의견을 먼저 적어 주세요.'); const t = document.getElementById('fbtext'); if (t) t.focus(); };
-const VERSION = '2.5.1';
+const VERSION = '2.5.2';
 function deviceLine() { return '화면 폭 ' + window.innerWidth + 'px · 글자 배율 ' + window.CPA.fs() + ' · 화면 밀도 ' + (window.devicePixelRatio || 1); }
 
 // ───────── 그리기 ─────────
@@ -1677,7 +1706,7 @@ document.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataT
 document.addEventListener('drop', (e) => { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); const f = pickImage(e.dataTransfer.files); if (f) readShot(f); else toast('사진 파일만 넣을 수 있어요.'); });
 
 // ───────── 동작 ─────────
-const setSetting = (o) => { const c = window.CPA.clean({ ...S.settings, ...o }); window.CPA.save(c); S.settings = c; window.CPA.apply(c); };
+const setSetting = (o) => { const c = window.CPA.clean({ ...S.settings, ...o }); if (!window.CPA.save(c)) lost(); S.settings = c; window.CPA.apply(c); };
 const pushLog = (p) => { const v = ranking(p, S.mine)[0].final, d = ymd(), l = p.log[p.log.length - 1]; if (l && l.d === d) l.v = v; else p.log.push({ d, v }); };
 const snap = (o) => JSON.parse(JSON.stringify(o));
 const openRules = (n) => { const c = CARD[n]; S.rerr = ''; S.rd = { n, isNew: false, custom: !!c.custom, name: n, color: c.color || 0, req: c.req, mcap: c.mcap, r: c.r.map((r) => ({ store: r.store, type: r.type, unit: r.amt ? '원' : '%', val: r.amt ? fmt(r.amt) : String(r.rate), cap: r.cap, min: r.min })) }; if (!S.rd.r.length) S.rd.r = [NEWRULE()]; S.ropen = S.rd.r.length === 1 ? 0 : -1; go('rules'); };
@@ -1718,7 +1747,7 @@ const ACT = {
     const o = { s: c.s, base: c.base, coupon: c.coupon, ship: c.ship, at: ymd(), url: c.url }; p.offers = [...p.offers.filter((x) => x.s !== c.s), o]; pushLog(p); save.own();
     S.c = NOCALC(); S.pid = p.id; S.open = null; const pr = S.stack[S.stack.length - 1];
     if (pr && pr.screen === 'product' && pr.pid === p.id) navBack(); else show('product');
-    toast(saveFail ? '저장 공간이 막혀 있어서 앱을 닫으면 사라져요.' : SNAME[o.s] + ' 가격을 저장했어요.');
+    toast(SNAME[o.s] + ' 가격을 저장했어요.');
   },
   addprice: () => { const p = prod(S.pid), s = Object.keys(SSHORT).find((k) => !p.offers.some((o) => o.s === k)); openCalc({ pid: p.id, s }, {}); },
   editprice: (a) => { const o = prod(S.pid).offers.find((x) => x.s === a); openCalc({ pid: S.pid, s: a, base: o.base, coupon: o.coupon, ship: o.ship, url: o.url }, {}); },
@@ -1777,8 +1806,8 @@ const ACT = {
   set: (a) => { const [k, v] = a.split(':'); setSetting({ [k]: v }); },
   sopen: (a) => { S.sopen = S.sopen === a ? '' : a; render(); },
   bkmake: () => { S.backup = S.backup ? '' : makeBackup(); S.backupIn = false; render(); }, bkin: () => { S.backupIn = !S.backupIn; S.backup = ''; render(); },
-  bkcopy: () => { const t = document.getElementById('bkout'), fail = () => { if (t) { t.focus(); t.select(); } toast('코드를 길게 눌러 복사해 주세요.'); }; try { navigator.clipboard.writeText(S.backup).then(() => { markBackup(); render(); toast('복사했어요. 메모장이나 메신저에 붙여 넣어 두세요.'); }, fail); } catch (e) { fail(); } },
-  bkapply: () => { const t = document.getElementById('bkinput'); if (applyBackup(t && t.value)) { S.backupIn = false; markBackup(); window.CPA.apply(S.settings); toast('백업 코드로 되돌렸어요.'); } else toast('백업 코드가 올바르지 않아요. 전체를 복사했는지 확인해 주세요.'); },
+  bkcopy: () => { const t = document.getElementById('bkout'); S.backup = makeBackup(); if (t) t.value = S.backup; const fail = () => { if (t) { t.focus(); t.select(); } toast('코드를 길게 눌러 복사해 주세요.'); }; try { navigator.clipboard.writeText(S.backup).then(() => { markBackup(); render(); toast('복사했어요. 메모장이나 메신저에 붙여 넣어 두세요.'); }, fail); } catch (e) { fail(); } },
+  bkapply: () => { const t = document.getElementById('bkinput'), done = applyBackup(t && t.value); if (done === null) toast('저장 공간이 모자라서 되돌리지 못했어요. 지금 정보는 그대로예요.'); else if (done) { S.backupIn = false; markBackup(); window.CPA.apply(S.settings); toast('백업 코드로 되돌렸어요.'); } else toast('백업 코드가 올바르지 않아요. 전체를 복사했는지 확인해 주세요.'); },
   bk: () => { setSetting({ bk: S.settings.bk === false }); toast(S.settings.bk ? '백업 알림을 켰어요.' : '백업 알림을 껐어요.'); },
   bklater: () => { S.bk = { ...S.bk, later: ymd() }; write(K.bk, S.bk); render(); toast('30일 뒤에 다시 알려줄게요.'); },
   gobackup: () => { go('settings'); const e = document.getElementById('backup'); if (e) e.scrollIntoView({ block: 'start' }); },
@@ -1848,8 +1877,9 @@ render(); remind();
 if (window.ReactNativeWebView) try { const tell = (type) => window.ReactNativeWebView.postMessage(JSON.stringify({ type })); tell('ready'); requestAnimationFrame(() => requestAnimationFrame(() => tell('shown'))); } catch (e) {} // shown: 첫 화면이 그려졌으니 앱의 시작 덮개를 걷어도 돼요
 // 폰에 설치한 웹앱으로 '공유'하면 상품 이름과 링크가 주소로 들어와요
 (() => { const u = new URLSearchParams(location.search);
-  if (u.has('shot') && 'caches' in window) caches.open('cpa-share').then(async (c) => { const r = await c.match('shot'); await c.delete('shot'); if (r) readShot(await r.blob()); }).catch(() => {});
-  const q = [u.get('title'), u.get('text'), u.get('url')].filter(Boolean).filter((v, i, a) => !a.some((w, j) => j !== i && w.includes(v) && (w.length > v.length || j < i))).join(' ').slice(0, 1000); if (location.search) nav(() => history.replaceState(null, '', location.pathname)); if (q) search(q); })();
+  const said = (l) => { const q = l.filter(Boolean).filter((v, i, a) => !a.some((w, j) => j !== i && w.includes(v) && (w.length > v.length || j < i))).join(' ').slice(0, 1000); if (q) search(q); };
+  if ((u.has('shot') || u.has('share')) && 'caches' in window) caches.open('cpa-share').then(async (c) => { const r = await c.match('shot'), w = await c.match('words'); await c.delete('shot'); await c.delete('words'); if (r) readShot(await r.blob()); else if (w) said(await w.json()); }).catch(() => {});
+  if (location.search) nav(() => history.replaceState(null, '', location.pathname)); said([u.get('title'), u.get('text'), u.get('url')]); })(); // 주소에 담긴 글은 예전 서비스워커가 보낸 것
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 <!-- 그림: design/art/build.py가 채워 넣어요(직접 고치지 마세요). 맨 끝에 둬서 느린 통신에서도 글자와 단추가 먼저 뜨고, 그림이 뒤이어 채워져요 -->

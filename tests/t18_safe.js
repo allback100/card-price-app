@@ -1,0 +1,70 @@
+// 2.5.2에서 고친 여섯 가지: 빈 백업, 저장 실패 안내, 펼쳐 둔 백업 코드, 카드 나눠 쓰기의 최저가, 실적 확인 표시, 공유한 글이 서버로 가지 않는지
+const { chromium, open } = require('./lib'), URL0 = process.env.APP_URL || 'http://127.0.0.1:8765/index.html';
+(async () => {
+  const b = await chromium.launch(); let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; if (!c) console.log('  ✗', n, x); };
+  const T = (name, f) => async () => { try { await f(); } catch (e) { t(name, false, e.message.split('\n')[0]); } };
+  const FILL = `(() => { const S = window.__app.S; S.first = false; S.start = false; S.ben = cleanBenefits({ '내카드': { req: 300000, mcap: 10000, r: [{ store: 'all', type: 'bill', rate: 10 }] } }); buildCards(S.ben); save.ben(); setMine(['내카드']); S.records = cleanRecords([{ id: 'a', d: ymd(), card: '내카드', s: 'ssg', pay: 1000, got: 50 }]); save.records(); S.own = cleanOwn([{ id: 'u1', name: '가', offers: [{ s: 'ssg', base: 30000 }] }, { id: 'u2', name: '나', offers: [{ s: 'ssg', base: 40000 }] }]); save.own(); S.targets.u1 = 20000; save.alerts(); setSetting({ size: 'large' }); })()`;
+  const page = async () => { const { ctx, page: p, errs } = await open(b); await p.evaluate(FILL); return { ctx, p, errs, at: (s, x = {}) => p.evaluate(([s, x]) => { const A = window.__app; Object.assign(A.S, { stack: [] }, x); A.S.screen = s; A.render(); }, [s, x]) }; };
+  const DUMP = `JSON.stringify(Object.keys(localStorage).filter((k) => k !== K.bk).sort().map((k) => [k, localStorage[k]]))`, MEM = `JSON.stringify([S.mine, S.ben, S.records, S.own, S.usage, S.targets, S.hidden, S.settings])`;
+
+  await Promise.all([
+    T('백업', async () => { const { ctx, p, errs, at } = await page();
+      const r = await p.evaluate(([D, M]) => { const a = [(0, eval)(D), (0, eval)(M)], C = (v) => 'CPK1.' + toB64(JSON.stringify(v)); return ['{}', '{"mine":"x"}', '{"mine":[],"records":{}}', '{"mine":[],"benefits":[]}', '{"mine":[],"own":null}', '{"mine":[],"records":[{}]}', '{"mine":[],"own":[{}]}', '{"mine":[],"records":[],"hidden":[{"toString":null}]}', '{"mine":[],"records":[{"d":"2026-12-01","card":"A","pay":{"toString":null}}]}'].map((j) => [j, applyBackup(C(JSON.parse(j))), (0, eval)(D) === a[0] && (0, eval)(M) === a[1]]); }, [DUMP, MEM]);
+      r.forEach(([j, x, same]) => t('내용이 빠지거나 틀린 백업은 거부하고 그대로 둠 ' + j, x === false && same, x + ' ' + same));
+      t('예전 코드에 없는 항목은 지금 것을 지킴', await p.evaluate(() => applyBackup('CPK1.' + toB64('{"mine":["신한카드"]}')) === true && S.mine.join() === '신한카드' && S.records.length === 1 && read(K.records).length === 1 && !!S.ben['내카드'] && S.own.length === 2 && S.targets.u1 === 20000 && S.settings.size === 'large'));
+      t('빈 상태로 만든 진짜 백업은 읽음', await p.evaluate(() => { const c = makeBackup(), v = JSON.parse(fromB64(c.slice(5))); return applyBackup('CPK1.' + toB64(JSON.stringify({ ...v, mine: [], records: [], own: [], benefits: {} }))) && S.records.length === 0 && !S.ben['내카드']; }));
+      await p.evaluate(FILL); await at('settings', { backup: '', backupIn: false }); await p.evaluate(() => { window.__c = ''; navigator.clipboard.writeText = async (x) => { window.__c = x; }; });
+      await p.click('[data-act=bkmake]'); await p.evaluate(() => { S.records.push({ id: 'n', d: ymd(), card: '내카드', s: 'ssg', name: '', pay: 9, got: 1, cnt: true }); }); await p.click('[data-act=bkcopy]'); await p.waitForTimeout(100);
+      t('펼쳐 둔 코드를 복사해도 새 기록이 들어감', await p.evaluate(() => JSON.parse(fromB64(window.__c.slice(5))).records.length === S.records.length && /바뀐 내용이 없어요/.test(bkLine())));
+      await p.evaluate(() => { S.records.pop(); }); await at('home'); await at('settings'); t('다시 열면 칸의 코드도 새것', await p.evaluate(() => JSON.parse(fromB64(document.getElementById('bkout').value.slice(5))).records.length === S.records.length));
+      t('오류 없음 백업', !errs.length, errs.join()); await ctx.close(); }),
+
+    T('저장 실패', async () => { const { ctx, p, errs, at } = await page(), say = () => p.locator('#toast').innerText(), block = (f = '() => true') => p.evaluate((f) => { const set = window.__set = window.__set || Storage.prototype.setItem, hit = (0, eval)(f); Storage.prototype.setItem = function (k, v) { if (hit(k, v)) throw new DOMException('q', 'QuotaExceededError'); return set.call(this, k, v); }; }, f);
+      const LOST = /저장하지 못했어요/; await block(); await at('calc', { c: { s: 'ssg', base: 50000, coupon: 0, ship: 0, name: '', pid: null, url: '' } }); await p.click('[data-act=paid]'); await p.waitForTimeout(80); let s = await say();
+      t('결제 기록', LOST.test(s) && !/기록했어요/.test(s) && /되돌리기/.test(s), s); await p.click('[data-act=undo]'); t('되돌리기도 됨', await p.evaluate(() => S.records.length === 1));
+      await at('cardinfo', { cinfo: '내카드', uDraft: null }); await p.click('[data-act=ulast][data-arg=yes]'); await p.waitForTimeout(80); s = await say(); t('실적(원래 안내가 없던 단추)', LOST.test(s), s);
+      await p.evaluate(() => ACT.editcard('내카드')); await p.click('[data-act=rsave]'); await p.waitForTimeout(120); s = await say(); t('혜택', LOST.test(s) && !/혜택을 저장/.test(s), s);
+      await p.evaluate(() => ACT.set('theme:dark')); await p.waitForTimeout(50); t('설정', LOST.test(await say()));
+      await block("(k) => k.endsWith(':records')"); await p.evaluate(() => { ACT.delrec('a'); save.own(); }); await p.waitForTimeout(80); s = await say(); t('다른 저장이 성공해도 실패를 숨기지 않음', LOST.test(s), s);
+      // 되돌리는 도중에 막히면 하나도 바뀌지 않아야 해요
+      await block('() => false'); await p.evaluate(FILL); for (const k of ['records', 'own', 'alerts', 'settings']) { await block('() => false');
+        const c = await p.evaluate(() => 'CPK1.' + toB64(JSON.stringify({ mine: ['신한카드'], benefits: {}, own: [], records: [], usage: {}, targets: {}, hidden: ['2'], settings: { theme: 'dark' } }))), before = await p.evaluate(([D, M]) => [(0, eval)(D), (0, eval)(M)], [DUMP, MEM]);
+        await at('settings', { backup: '', backupIn: true }); await p.fill('#bkinput', c); await p.evaluate((k) => { let once = true; const set = Storage.prototype.setItem; Storage.prototype.setItem = function (n, v) { if (once && n.endsWith(':' + k)) { once = false; throw new DOMException('q', 'QuotaExceededError'); } return set.call(this, n, v); }; }, k);
+        await p.click('[data-act=bkapply]'); await p.waitForTimeout(60); s = await say(); const after = await p.evaluate(([D, M]) => [(0, eval)(D), (0, eval)(M)], [DUMP, MEM]); t('백업 되돌리기가 중간에 막히면 원래대로: ' + k, /그대로예요/.test(s) && before.join() === after.join(), s); }
+      // 되돌리다가 저장이 계속 막혀도(n번째부터), 다시 열거나 다음에 저장할 때 원래 값이 돌아와야 해요
+      for (const n of [1, 2, 3, 5, 8]) for (const how of ['다시 열기', '다음 저장']) { await block('() => false'); await p.evaluate(FILL); const before = await p.evaluate(DUMP);
+        const g = await p.evaluate(async ([n, how]) => { const c = 'CPK1.' + toB64(JSON.stringify({ mine: ['신한카드'], benefits: {}, own: [], records: [], usage: {}, targets: {}, hidden: [], settings: { size: 'small' } })), set = Storage.prototype.setItem; let i = 0; Storage.prototype.setItem = function (k, v) { if (++i >= n) throw new DOMException('q', 'QuotaExceededError'); return set.call(this, k, v); }; const r = applyBackup(c); Storage.prototype.setItem = set; await new Promise((z) => setTimeout(z, 20)); if (how === '다음 저장') save.records(); return { r, mem: S.records.length }; }, [n, how]);
+        if (how === '다시 열기') { await p.reload(); await p.waitForTimeout(80); } const after = await p.evaluate(DUMP); t('되돌리기가 ' + n + '번째부터 계속 막혀도 ' + how + ' 뒤 원래대로', g.r === null && g.mem === 1 && after === before && await p.evaluate(() => S.records.length === 1 && S.settings.size === 'large' && document.documentElement.dataset.size === 'large'), JSON.stringify(g) + after); }
+      t('오류 없음 저장', !errs.length, errs.join()); await ctx.close(); }),
+
+    T('나눠 쓰기', async () => { const { ctx, p } = await page();
+      const r = await p.evaluate(() => { const use = (b) => { S.ben = cleanBenefits(b); buildCards(S.ben); S.records = []; S.usage = {}; return Object.keys(b); }, out = {};
+        let b = { A: { mcap: 1000, r: [{ store: 'all', type: 'bill', amt: 1000 }] } }; for (let i = 0; i < 14; i++) b['B' + i] = { mcap: 990, r: [{ store: 'coupang', type: 'bill', amt: 990 }, { store: 'ssg', type: 'bill', amt: 900 }] };
+        out.qa = splitPlan([{ offers: [O('coupang', 20000)] }, ...Array.from({ length: 7 }, () => ({ offers: [O('ssg', 10000)] }))], use(b)).total;
+        b = { A: { mcap: 10000, r: [{ store: 'all', type: 'bill', amt: 10000 }] }, B: { r: [{ store: 'coupang', type: 'bill', amt: 9000 }] } }; for (let i = 0; i < 10; i++) b['C' + i] = { r: [{ store: 'naver', type: 'bill', amt: 5000 }] };
+        out.critic = splitPlan([{ offers: [O('coupang', 60000)] }, ...Array.from({ length: 7 }, () => ({ offers: [O('naver', 50000)] }))], use(b)).total;
+        // 무작위 300가지: 모든 경우를 세어 본 값과 비교(상품 4, 쇼핑몰 2~3, 카드 4: 정률·정액, 한도 있음·없음)
+        let x = 5; const rnd = (n) => ((x = (x * 1103515245 + 12345) % 2147483648) >> 8) % n, SH = ['coupang', 'naver', 'ssg']; out.same = 0; out.sum = 0;
+        for (let q = 0; q < 300; q++) { const names = use(Object.fromEntries([0, 1, 2, 3].map((i) => ['R' + i, { mcap: rnd(4) ? 1000 + rnd(12) * 1000 : 0, r: SH.filter(() => rnd(3)).map((s) => ({ store: s, type: 'bill', ...(rnd(2) ? { amt: 1000 + rnd(9) * 500 } : { rate: 1 + rnd(12) }) })) }]))), ps = [0, 1, 2, 3].map(() => ({ offers: SH.slice(rnd(2)).map((s) => O(s, 20000 + rnd(80) * 1000, 0, rnd(2) * 2500)) }));
+          let min = Infinity; const go = (i, sum, used) => { if (i === 4) { let z = sum; for (const n in used) z -= Math.min(used[n], CARD[n].mcap || Infinity); min = Math.min(min, z); return; } for (const o of ps[i].offers) { go(i + 1, sum + o.base + o.ship, used); for (const n of names) { const f = Math.max(0, ...CARD[n].r.filter((r) => r.store === o.s).map((r) => ruleAmt(r, o.base))); if (f) go(i + 1, sum + o.base + o.ship, { ...used, [n]: (used[n] || 0) + f }); } } }; go(0, 0, {});
+          const w = splitPlan(ps, names); if (w.total === min) out.same++; if (w.rows.reduce((a, z) => a + z.final, 0) === w.total) out.sum++; }
+        // 가장 무거운 경우: 카드 60장이 모두 한도가 있고 상품 8개가 쇼핑몰 여덟 곳에 있음
+        const ALL = Object.keys(SSHORT), names = use(Object.fromEntries(Array.from({ length: 60 }, (_, i) => ['H' + i, { mcap: 5000 + rnd(40) * 1000, r: ALL.map((s) => ({ store: s, type: 'bill', rate: 1 + rnd(150) / 10 })) }]))), ps = Array.from({ length: 8 }, () => ({ offers: ALL.map((s) => O(s, 50000 + rnd(9000) * 10)) })), t0 = performance.now(); splitPlan(ps, names); out.ms = Math.round(performance.now() - t0);
+        // 비싼 곳일수록 많이 할인돼서 남길 방법이 많은 경우(GPT 점검에서 나온 유형)
+        const step = use(Object.fromEntries(Array.from({ length: 17 }, (_, c) => ['K' + c, { mcap: 120000 + rnd(50) * 4000, r: ALL.map((s, j) => ({ store: s, type: 'bill', rate: 2 + j * 2 + rnd(10) / 10 })) }]))), sp = Array.from({ length: 8 }, () => ({ offers: ALL.map((s, j) => O(s, Math.round(50000 * (1 + j * .01) * (1 + rnd(100) / 2000)) * 10)) })), t1 = performance.now(); splitPlan(sp, step); out.ms = Math.max(out.ms, Math.round(performance.now() - t1)); return out; });
+      t('카드 15장·12장 예에서 가장 싼 값', r.qa === 82610 && r.critic === 361000, JSON.stringify(r)); t('무작위 300가지가 전수 계산과 같음', r.same === 300 && r.sum === 300, JSON.stringify(r)); t('가장 무거운 경우도 1.5초 안', r.ms < 1500, r.ms + 'ms'); console.log('  가장 무거운 나눠 쓰기', r.ms + 'ms'); await ctx.close(); }),
+
+    T('실적 확인 표시', async () => { const { ctx, p, at, errs } = await page(), C = { s: 'ssg', base: 50000, coupon: 0, ship: 0, name: '', pid: null, url: '' }, box = () => p.locator('section.result').innerText(), mini = () => p.locator('#calc-mini').innerText();
+      await at('calc', { c: C }); t('계산: 큰 금액 옆과 아래 줄', /확인 필요/.test(await box()) && /실적 확인 필요/.test(await mini()), await box()); await at('cart', { cart: ['u1', 'u2'] }); t('나눠 쓰기: 합계 옆과 카드 칸', /확인 필요/.test(await box()) && await p.locator('.pay1 [data-act=cardinfo]').count() === 1);
+      await p.click('.pay1 [data-act=cardinfo]'); await p.click('[data-act=ulast][data-arg=yes]'); await at('cart'); t('확인하면 사라짐', !/확인/.test(await box()) && !await p.locator('.pay1 [data-act=cardinfo]').count()); await at('calc', { c: C }); t('계산 화면도 사라짐', !/확인/.test(await box() + await mini()));
+      await p.evaluate(() => { S.usage = {}; setSetting({ perf: false }); }); await at('cart'); t('실적 관리를 끄면 안 나옴', !/확인/.test(await box())); t('오류 없음 실적', !errs.length, errs.join()); await ctx.close(); }),
+
+    T('공유', async () => { const ctx = await b.newContext(), p = await ctx.newPage(), seen = []; ctx.on('request', (r) => { if (r.method() === 'GET') seen.push(decodeURIComponent(r.url())); }); await p.route(/fonts\.g/, (r) => r.abort());
+      await p.goto(URL0); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => !!navigator.serviceWorker.controller); seen.length = 0;
+      await Promise.all([p.waitForNavigation(), p.evaluate(() => { const f = document.createElement('form'); f.method = 'post'; f.action = './share'; f.enctype = 'multipart/form-data'; f.innerHTML = '<input name="title" value="비밀이름"><input name="text" value="https://www.coupang.com/vp/1?trackId=SECRET1">'; document.body.append(f); f.submit(); })]); await p.waitForTimeout(500);
+      t('주소로 나간 요청이 잡힘', seen.some((u) => u.startsWith(URL0.replace('index.html', ''))), seen.join()); t('공유한 글이 서버 주소에 없음', !seen.some((u) => /SECRET1|비밀이름|trackId/.test(u)), seen.join(' '));
+      const c = await p.evaluate(() => ({ ...window.__app.S.c, screen: window.__app.S.screen, q: location.search })); t('공유한 링크로 계산 화면이 열림', c.screen === 'calc' && c.s === 'coupang' && /SECRET1/.test(c.url) && c.name === '비밀이름' && !c.q, JSON.stringify(c)); t('꺼낸 글은 바로 지움', await p.evaluate(async () => (await (await caches.open('cpa-share')).keys()).length === 0));
+      await p.goto(URL0 + '?text=' + encodeURIComponent('쿠팡 289,000')); await p.waitForTimeout(200); t('예전 서비스워커가 보낸 주소도 읽음', await p.evaluate(() => window.__app.S.c.base === 289000 && !location.search)); await ctx.close(); }),
+  ].map((f) => f()));
+  console.log(`안전 수정 ${ok}/${ok + bad} 통과`); await b.close(); process.exit(bad ? 1 : 0);
+})();
