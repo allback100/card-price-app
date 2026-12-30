@@ -9,8 +9,8 @@ async function fonts(page) {
   await page.route(/fonts\.googleapis\.com/, (r) => r.fulfill({ contentType: 'text/css', headers: head, body: css }));
   await page.route(/fonts\.gstatic\.com/, (r) => { const m = r.request().url().match(/com\/([^/]+)\/(.+)$/); return r.fulfill({ headers: head, body: fs.readFileSync(path.join(dir(m[1]), 'files', m[2])) }); });
 }
-async function open(b, { width = 390, height = 844, theme = 'light', size = 'normal', init = '', colorScheme } = {}) {
-  const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme });
+async function open(b, { width = 390, height = 844, theme = 'light', size = 'normal', init = '', colorScheme, dpr = 1 } = {}) {
+  const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, colorScheme });
   await ctx.addInitScript(([t, s, extra]) => { try { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); localStorage.setItem('card-price-app-v1:settings', JSON.stringify({ theme: t, size: s })); } } catch (e) {} if (extra) (0, eval)(extra); }, [theme, size, init]);
   const page = await ctx.newPage(); const errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
