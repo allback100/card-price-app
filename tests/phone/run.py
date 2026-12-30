@@ -143,7 +143,10 @@ def main(apk):
 
     # 새 아이콘이 있는 바탕 화면을 사진으로 남겨요(사람이 눈으로 보려고)
     sh('input keyevent 3'); time.sleep(3); snap('앱_아이콘')
-    start(); ok = wait(r'어떤 카드로', 90); step('앱이 켜지고 홈이 보임', ok, '' if ok else texts())
+    start(); ok = wait(r'어떤 카드로', 90); note = ''
+    # 막 켠 가상 폰에서는 구글 서비스가 스스로 다시 켜지면서, 옛 웹 엔진(113)이 물려 있는 우리 앱도 같이 꺼질 때가 있어요. 폰 기록에 그 까닭이 적혀 있을 때만 한 번 더 켜고, 결과에 적어요
+    if not ok and re.search(r'Killing \d+:' + re.escape(PKG) + r'.*depends on provider com\.google\.android\.gms', adb('logcat', '-d')): note = '처음에는 구글 서비스와 함께 꺼져서 한 번 더 켰음'; start(); ok = wait(r'어떤 카드로', 60)
+    step('앱이 켜지고 홈이 보임', ok, note if ok else note + ' ' + texts())
     opening(True); seam('제스처 막대 자리가 아래 메뉴와 이어짐 (어두운 폰)', '#18243A'); opening(False); seam('제스처 막대 자리가 아래 메뉴와 이어짐 (밝은 폰)', '#FFFFFF'); sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60)
     ver = sh(f'dumpsys package {PKG} | grep versionName').strip(); print(ver)
     perms = sorted(set(re.findall(r'android\.permission\.(\w+)', re.split(r'install permissions', sh(f'dumpsys package {PKG}').split('requested permissions:')[-1])[0]))); bad = [x for x in perms if re.search(r'CAMERA|RECORD_AUDIO|STORAGE|READ_MEDIA|ALERT_WINDOW|LOCATION|CONTACTS', x)]; step('카메라·사진 권한을 요구하지 않음', perms and not bad, ', '.join(perms))
@@ -181,7 +184,7 @@ def main(apk):
     else: step('파일 앱에서 공유 → 최저픽', False, '파일을 못 찾음: ' + texts())
     # 3-2) 아래쪽 입력 칸을 눌렀을 때 글자판(키보드)에 가려지지 않는지
     box = lambda n: list(map(int, re.findall(r'\d+', n['bounds']))) if n else [0, 0, 0, 0]; web = lambda ns: next((x for x in ns if 'WebView' in x.get('class', '')), None); edit = lambda ns: [x for x in ns if 'EditText' in x.get('class', '')]
-    sh('settings put secure show_ime_with_hard_keyboard 1'); sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60); n = wait(r'가격 직접 넣기', 20); n and tap(n); m = wait(r'쿠폰 · 배송비 · 상품 이름 넣기', 20)
+    sh('settings put secure show_ime_with_hard_keyboard 1'); sh(f'am force-stop {PKG}'); start(); wait(r'어떤 카드로', 60); n = wait(r'가격 직접 넣기', 20); n and tap(n); m = wait(r'\+ 상품 이름', 20)
     if m:
         tap(m); time.sleep(2); ns = nodes(); w0 = box(web(ns))[3]; e = max(edit(ns), key=lambda x: box(x)[1], default=None); e and tap(e); time.sleep(5); snap('글자판'); ns = nodes(); w1 = box(web(ns))[3]; foc = next((x for x in edit(ns) if x.get('focused') == 'true'), None)
         shown = bool(re.search(r'mInputShown=true|mIsInputViewShown=true', sh('dumpsys input_method'))); step('글자판이 입력 칸을 가리지 않음', shown and foc and w1 < w0 - 200 and box(foc)[3] <= w1, f'글자판 {shown} · 웹 화면 아래 끝 {w0} → {w1} · 입력 칸 {box(foc)[1]}~{box(foc)[3]}'); sh('input keyevent 4')
