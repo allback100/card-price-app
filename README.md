@@ -63,3 +63,10 @@ npx eas-cli build -p android --profile preview
 
 ## 개인정보처리방침
 `privacy.html` (웹 주소 뒤에 `/privacy.html`). Play 스토어에 낼 때 이 주소를 적어요.
+
+## 구글 플레이 비공개 테스트에 올리기
+
+1. Actions의 **스토어 파일(AAB) 만들기**를 돌립니다.
+2. 끝나면 실행 주소의 맨 끝 숫자를 **스토어 비공개 테스트에 올리기**의 `run`에 넣고, 출시 노트를 적고, `check`를 끄고 돌립니다. Secrets의 `PLAY_SERVICE_ACCOUNT`가 필요합니다.
+
+운영 출시는 하지 않습니다. 도구의 시험은 `home-navi` 저장소의 `tests/play.test.js`에 있습니다.
