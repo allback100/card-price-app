@@ -629,21 +629,22 @@ function parseShare(q) {
 const ALIAS = [[/쿠팡/, 'coupang'], [/네이버(쇼핑)?(?!페이)/, 'naver'], [/11번가/, '11st'], [/[gG지]마켓/, 'gmarket'], [/옥션/, 'auction'], [/ssg(\.com)?|쓱/i, 'ssg'], [/롯데(on|온)/i, 'lotteon']];
 // 숫자 바로 뒤에 붙으면 가격이 아니라 용량·수량·규격
 const UNIT = /^ ?(?:%|[㎖㎗ℓ㎏㎎㎜㎝㎡]|(?:ml|l|g|kg|mg|mm|cm|m|p|w|v|k|hz|mah|gb|tb|mb|ea|rpm)(?=x ?\d|[^a-z])|(?:매|개|정|장|입|롤|캡슐|포|인치|병|캔|팩|개입|매입|형|년|년형|리터|그램|미리|와트|억|건|명|회)(?:짜리|들이|입|캡형|세트|묶음|씩)?(?![가-힣]))/i;
-// 가격이 아닌 금액: 앞의 말(배송비·정가·리뷰 수), 뒤의 말(할인액). 할인액은 '89,000원 할인'처럼 가격일 때도 있어서 다른 숫자가 없으면 가격으로 봐요
-const NOTPRICE = /(?:배송비|배송료|택배비|(?:제주|도서산간|산간|추가|유료|반품|교환) ?배송|정가|정상가|원가|출고가|소비자가|시중가|리뷰|후기|판매|당) ?:? ?$/, OFFWORD = /^ ?(?:(?:추가|즉시|카드|쿠폰|중복|최대|특가|앱|첫구매|청구|타임|회원|장바구니) ?)*(?:할인|쿠폰|적립|캐시백|페이백)/;
+// 상품 가격이 아닐 때가 많은 금액: 배송비·정가·리뷰 수·단가(NOTPRICE), 할인액·적립금(OFFWORD, OFFBEFORE), 2025 같은 연도. '89,000원 할인'처럼 가격일 때도 있어서 다른 숫자가 없으면 가격으로 봐요
+const NOTPRICE = /(?:배송비|배송료|택배비|(?:제주|도서산간|산간|추가|유료|반품|교환) ?배송|(?:^|[^가-힣])(?:정가|정상가|원가|출고가|소비자가|시중가)|리뷰|후기|누적 ?판매|판매량|당) ?:? ?$/, OFFWORD = /^ ?(?:(?:추가|즉시|카드|쿠폰|중복|최대|특가|앱|첫구매|청구|타임|회원|장바구니) ?)*(?:할인|쿠폰|적립|캐시백|페이백)/, OFFBEFORE = /(?:쿠폰|적립금?|캐시백|페이백|포인트|최대|(?:추가|즉시|카드) ?할인) ?:? ?$/;
 // "쿠팡 89,000" "모니터 39만 5천원"처럼 적으면 바로 계산으로 보내요
 function parseQuick(q) {
-  let t = (' ' + q + ' ').replace(/\s+/g, ' '), store = null, x;
+  let t = (' ' + q + ' ').replace(/\s+/g, ' ').replace(/([^\d ]),(?=\d)/g, '$1 '), store = null, prev = 0, x;
   for (const [re, s] of ALIAS) if (re.test(t)) { store = s; t = t.replace(re, ' '); break; }
   // 숫자가 여럿이면 '원'이나 '만'이 붙은 것, 쉼표가 있는 것, 가장 큰 것 차례로 가격으로 봐요
-  const re = /(^|[^\d.,])(?:(\d{1,4}(?:\.\d)?) ?만(?: ?(\d) ?천| ?(\d,?\d{3})(?=원| 원))?( ?원)?(?!\d| ?(?:화소|mah|개|건|명|회|번|장))(?=원|[^가-힣]|에 |대 )|(\d{1,3}(?:,\d{3})+|\d{3,9})(?![\d,])( ?원)?)/gi, all = [], off = [];
+  const re = /(^|[^\d.,])(?:(\d{1,4}(?:\.\d)?) ?만(?: ?(\d) ?천| ?(\d,?\d{3})(?=원| 원))?( ?원)?(?!\d| ?(?:화소|mah|개|건|명|회|번|장))(?=원|[^가-힣]|에 |대 )|(\d{1,3}(?:,\d{3})+|\d{3,9})(?![\d,])( ?원)?)/gi, all = [], off = [], last = [];
   while ((x = re.exec(t))) {
     const before = t.slice(Math.max(0, x.index - 10), x.index) + x[1], after = t.slice(re.lastIndex), num = (s) => +(s || '0').replace(',', '');
     const c = { i: x.index + x[1].length, end: re.lastIndex, won: !!(x[2] || x[7]), comma: /,/.test(x[6]), v: x[2] ? Math.round(x[2] * 10000) + num(x[3]) * 1000 + num(x[4]) : +x[6].replace(/,/g, '') };
-    if (NOTPRICE.test(before) || (!c.won && (UNIT.test(after) || /^만|^ 만 ?(?:화소|mah|개|건|명|회|번|장)/i.test(after) || /^20\d{6}$/.test(x[6]) || /^20\d\d[-./] ?\d{1,2}[-./]/.test(x[6] + after.slice(0, 5))))) continue;
-    (OFFWORD.test(after) || /(?:쿠폰|적립|최대|(?:추가|즉시|카드) ?할인) ?$/.test(before) ? off : all).push(c);
+    if (!c.won && (UNIT.test(after) || /^만|^ 만 ?(?:화소|mah|개|건|명|회|번|장)/i.test(after) || /^20\d{6}$/.test(x[6]) || /^20\d\d[-./] ?\d{1,2}[-./]/.test(x[6] + after.slice(0, 5)))) continue;
+    const cut = / 할인 ?$/.test(before) && prev > c.v * 3; prev = c.v; // '12,900원 할인 2,000원'은 할인액, '15,000원 할인 12,000원'은 가격
+    (NOTPRICE.test(before) ? last : cut || (!c.won && /^20\d\d$/.test(x[6])) || OFFWORD.test(after) || OFFBEFORE.test(before) ? off : all).push(c);
   }
-  const max = (a) => a.sort((a, b) => b.v - a.v)[0], m = all.find((c) => c.won) || all.find((c) => c.comma) || max(all) || max(off);
+  const max = (a) => a.sort((a, b) => b.v - a.v)[0], m = all.find((c) => c.won) || all.find((c) => c.comma) || max(all) || max(off) || max(last);
   if (!m || !m.v || m.v > 100000000) return null;
   const sure = m.won || m.comma, name = text(t.slice(0, m.i) + ' ' + t.slice(m.end));
   if (!(sure || store || (m.v >= 1000 && (!name || m.v >= 10000)))) return null;
@@ -859,13 +860,13 @@ let saveFail = false, lostTimer = null, half = null;
 // 저장에 실패하면, 방금 누른 동작이 '저장했어요'라고 말한 뒤에 사실대로 고쳐 말해요(되돌리기 단추는 그대로)
 const lost = () => { saveFail = true; clearTimeout(lostTimer); lostTimer = setTimeout(() => toast('저장 공간이 막혀서 저장하지 못했어요. 방금 바꾼 내용은 앱을 닫으면 사라져요.', undoFn, 6000), 0); };
 // 백업 코드로 바꾸기 직전의 저장값(K.half). 바꾸다 멈추면 원래 값으로 돌려놔요. 아직 못 돌려놓은 동안에는 half에 담아 두고 read가 그 값을 읽어요
-const halfOf = () => { try { const v = JSON.parse(localStorage.getItem(K.half)), keys = Object.values(K).concat(window.CPA.KEY); return isObj(v) && Object.keys(v).length && Object.entries(v).every(([k, x]) => keys.includes(k) && k !== K.half && (x === null || typeof x === 'string')) ? v : null; } catch (e) { return null; } };
+const halfOf = () => { const raw = localStorage.getItem(K.half), keys = Object.values(K).concat(window.CPA.KEY).filter((k) => k !== K.half); try { const v = JSON.parse(raw); return isObj(v) && Object.keys(v).length === keys.length && keys.every((k) => v[k] === null || typeof v[k] === 'string') ? v : null; } catch (e) { return null; } }; // 읽기가 막히면 오류를 그대로 던져서 사본을 지우지 않아요
 function unhalf(old = halfOf()) {
   const get = (k) => localStorage.getItem(k) || ''; // 줄어드는 것부터 써서 자리가 모자라지 않아요
   if (old) Object.entries(old).sort(([a, x], [b, y]) => (x || '').length - get(a).length - (y || '').length + get(b).length).forEach(([k, x]) => (x === null ? localStorage.removeItem(k) : localStorage.setItem(k, x)));
   localStorage.removeItem(K.half); half = null;
 }
-half = halfOf(); if (half) { try { unhalf(); } catch (e) {} window.CPA.apply(window.CPA.clean(read(window.CPA.KEY))); } // 지난번에 바꾸다 멈췄어요
+try { half = halfOf(); } catch (e) {} if (half) { try { unhalf(); } catch (e) {} window.CPA.apply(window.CPA.clean(read(window.CPA.KEY))); } // 지난번에 바꾸다 멈췄어요
 window.addEventListener('storage', (e) => { if (e.key === K.half && e.newValue === null) location.reload(); }); // 다른 탭에서 백업으로 바꿨으면 새로 읽어요
 const write = (k, v, quiet) => { try { if (half) unhalf(); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { if (!quiet) lost(); } };
 const LAST = ['yes', 'no', 'unknown'];
@@ -1831,7 +1832,7 @@ const ACT = {
   fbmail: () => { if (!S.fb.trim()) return fbEmpty(); toast('메일 앱이 안 열리면 ‘의견 글 복사’를 눌러 주세요.'); location.href = fbUrl(); },
   fbcopy: () => { if (!S.fb.trim()) return fbEmpty(); const fail = () => { const t = document.getElementById('fbtext'); if (t) { t.focus(); t.select(); } toast('글을 길게 눌러 복사해 주세요.'); }; try { navigator.clipboard.writeText(fbText()).then(() => toast('복사했어요. ' + MAILTO + '로 보내 주세요.'), fail); } catch (e) { fail(); } },
   askreset: () => { S.asking = !S.asking; render(); }, cancelreset: () => { S.asking = false; render(); },
-  doreset: () => { half = null; try { Object.values(K).concat(window.CPA.KEY).forEach((k) => localStorage.removeItem(k)); } catch (e) {} S.ben = {}; buildCards({}); const al = cleanAlerts(null); Object.assign(S, { mine: DEFAULT_MINE.slice(), first: true, usage: {}, records: [], own: [], targets: al.targets, hidden: [], cart: [], c: NOCALC(), rd: null, qk: null, uDraft: null, backup: '', backupIn: false, asking: false, pid: '1', q: '', cardTab: 'cards', bk: cleanBk(null), fb: '', start: false, sopen: '' }); S.settings = window.CPA.clean(null); window.CPA.apply(S.settings); remind(); toast('모두 지우고 처음 상태로 되돌렸어요.'); },
+  doreset: () => { let done = true; half = null; try { Object.values(K).concat(window.CPA.KEY).forEach((k) => localStorage.removeItem(k)); } catch (e) { done = false; } S.ben = {}; buildCards({}); const al = cleanAlerts(null); Object.assign(S, { mine: DEFAULT_MINE.slice(), first: true, usage: {}, records: [], own: [], targets: al.targets, hidden: [], cart: [], c: NOCALC(), rd: null, qk: null, uDraft: null, backup: '', backupIn: false, asking: false, pid: '1', q: '', cardTab: 'cards', bk: cleanBk(null), fb: '', start: false, sopen: '' }); S.settings = window.CPA.clean(null); window.CPA.apply(S.settings); remind(); toast(done ? '모두 지우고 처음 상태로 되돌렸어요.' : '저장 공간에 문제가 있어서 다 지우지 못했어요. 앱을 다시 연 뒤 한 번 더 해 주세요.'); },
 };
 document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; e.preventDefault(); const f = Object.prototype.hasOwnProperty.call(ACT, el.dataset.act) && ACT[el.dataset.act]; if (f) { if (rollMonth() && el.dataset.act === 'usave') { render(); toast('달이 바뀌어서 저장하지 않았어요. 이번 달 금액으로 다시 넣어 주세요.', null, 6000); } else f(el.dataset.arg); } }); // 화면을 켠 채 달이 바뀌었으면 새 달 한도로 계산해요
 document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); if (f.dataset.form === 'nf') ACT.nfgo(); else search(f.q.value); });
