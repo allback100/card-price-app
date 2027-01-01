@@ -37,6 +37,26 @@ const { chromium, open } = require('./lib'), URL0 = process.env.APP_URL || 'http
         if (how === '다시 열기') { await p.reload(); await p.waitForTimeout(80); } const after = await p.evaluate(DUMP); t('되돌리기가 ' + n + '번째부터 계속 막혀도 ' + how + ' 뒤 원래대로', g.r === null && g.mem === 1 && after === before && await p.evaluate(() => S.records.length === 1 && S.settings.size === 'large' && document.documentElement.dataset.size === 'large'), JSON.stringify(g) + after); }
       t('오류 없음 저장', !errs.length, errs.join()); await ctx.close(); }),
 
+    // 2.5.4: 쓰기·지우기 어느 단계에서 멈추고, 막힌 채 다시 열어도 예전 값과 새 값이 섞이지 않아야 해요
+    T('되돌리기 보호', async () => { const { ctx, p, errs, at } = await page(), NEW = { mine: ['신한카드'], benefits: {}, own: [], records: [{ id: 'q', d: '2026-01-02', card: '신한카드', s: 'ssg', pay: 7, got: 1 }], usage: {}, targets: {}, hidden: [], settings: { size: 'small' } };
+      // sessionStorage의 stop번째 쓰기·지우기부터 모두 실패(다시 열어도 계속)
+      await ctx.addInitScript(() => { let i = 0; for (const f of ['setItem', 'removeItem']) { const real = Storage.prototype[f]; Storage.prototype[f] = function (...a) { if (this === localStorage && sessionStorage.stop && ++i >= +sessionStorage.stop) throw new DOMException('q', 'QuotaExceededError'); window.__ops = i; return real.apply(this, a); }; } window.__zero = () => { i = 0; }; });
+      const free = () => p.evaluate(() => { delete sessionStorage.stop; }), open1 = async () => { await p.reload(); await p.waitForFunction(() => window.__app); }, OLD = () => p.evaluate(() => S.records.map((r) => r.id).join() + '|' + S.mine.join() + '|' + !!S.ben['내카드'] + '|' + S.own.length + '|' + S.targets.u1 + '|' + S.settings.size + '|' + document.documentElement.dataset.size), WANT = 'a|내카드|true|2|20000|large|large';
+      const go1 = (stop) => p.evaluate(([v, stop]) => { const c = 'CPK1.' + toB64(JSON.stringify(v)); window.__zero(); sessionStorage.stop = stop; return applyBackup(c); }, [NEW, stop]);
+      await open1(); await p.evaluate(FILL); t('막히지 않으면 되돌려짐', await go1(999) === true); const ops = await p.evaluate(() => window.__ops); await free(); let seen = 0;
+      for (let n = 1; n <= ops; n++) { await p.evaluate(FILL); const r = await go1(n), m0 = await OLD(); await p.evaluate(() => { sessionStorage.stop = 1; }); const half = await p.evaluate(() => !!localStorage.getItem(K.half)); if (half) seen++;
+        await open1(); const m1 = await OLD(); await free(); if (n % 2) await p.evaluate(() => { S.records.push({ ...S.records[0], id: 'b' }); save.records(); }); else await p.evaluate(() => setSetting({ theme: 'dark' }));
+        await open1(); const m2 = await OLD(), w2 = n % 2 ? WANT.replace('a|', 'a,b|') : WANT;
+        t(n + '번째 단계에서 멈추고 막힌 채 다시 열어도 섞이지 않음', r === null && m0 === WANT && m1 === WANT && m2 === w2 && await p.evaluate((n) => !localStorage.getItem(K.half) && (n % 2 || S.settings.theme === 'dark'), n), JSON.stringify([r, m0, m1, m2])); await p.evaluate(() => setSetting({ theme: 'system' })); }
+      t('원래대로 돌리지 못한 상태도 시험함', seen >= 5, seen + '/' + ops);
+      await p.evaluate(FILL); for (const x of ['{', '{}', '[]', '{"모르는키":"1"}', '{"card-price-app-v1:records":5}']) { await p.evaluate((x) => localStorage.setItem(K.half, x), x); await open1(); t('깨진 사본은 쓰지 않음 ' + x, await OLD() === WANT, await OLD()); } await p.evaluate(() => localStorage.removeItem(K.half));
+      // 되돌리는 도중 다른 탭이 원래대로 돌려놓음
+      const mid = await p.evaluate((v) => { const old = Object.fromEntries(Object.entries(localStorage)), real = Storage.prototype.setItem; Storage.prototype.setItem = function (k, x) { real.call(this, k, x); if (k === K.own) { Storage.prototype.setItem = real; localStorage.clear(); for (const z in old) localStorage.setItem(z, old[z]); } }; const r = applyBackup('CPK1.' + toB64(JSON.stringify(v))); Storage.prototype.setItem = real; return r; }, NEW); await open1();
+      t('도중에 다른 탭이 끼어들면 성공이라고 하지 않고 원래대로', mid === null && await OLD() === WANT, mid + await OLD());
+      const p2 = await ctx.newPage(); await p2.route(/fonts\.g/, (r) => r.abort()); await p2.goto(URL0); await p2.waitForFunction(() => window.__app); await at('settings', { backup: '', backupIn: true }); await p.fill('#bkinput', await p.evaluate((v) => 'CPK1.' + toB64(JSON.stringify(v)), NEW)); await p.click('[data-act=bkapply]'); await p2.waitForFunction(() => window.__app && window.__app.S.records[0].id === 'q', null, { timeout: 5000 });
+      t('다른 탭도 바뀐 정보를 읽음', await p2.evaluate(() => S.mine.join() === '신한카드' && S.settings.size === 'small')); t('이 탭은 성공', /되돌렸어요/.test(await say2()), ''); async function say2() { return p.locator('#toast').innerText(); }
+      t('오류 없음 보호', !errs.length, errs.join()); await ctx.close(); }),
+
     T('나눠 쓰기', async () => { const { ctx, p } = await page();
       const r = await p.evaluate(() => { const use = (b) => { S.ben = cleanBenefits(b); buildCards(S.ben); S.records = []; S.usage = {}; return Object.keys(b); }, out = {};
         let b = { A: { mcap: 1000, r: [{ store: 'all', type: 'bill', amt: 1000 }] } }; for (let i = 0; i < 14; i++) b['B' + i] = { mcap: 990, r: [{ store: 'coupang', type: 'bill', amt: 990 }, { store: 'ssg', type: 'bill', amt: 900 }] };
